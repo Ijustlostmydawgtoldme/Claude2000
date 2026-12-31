@@ -311,6 +311,7 @@
   const DOOT_L = [0.075, -0.2, 0.27, 2], DOOT_R = [-0.075, -0.12, 0.34, 2];
   // dance moves used for the party truce and the dance emote
   Po.dance = (r, t, style = 0) => {
+    if (style === 4) return Po.clap(r, t); // somebody started a slow clap
     const b = t * 2.1 * PI, s = sin(b), c = cos(b), h = abs(sin(b)); r.jaw(0.15 + 0.2 * h);
     if (style === 0) { r.hips(0.09 * s, -0.09 + 0.06 * h, 0, 0, 0.3 * s, 0.1 * s); r.torso(0.05, -0.35 * s, -0.12 * s); r.head(0.2 * h, 0.25 * s, 0.12 * s); r.armL(1.7 + 0.5 * s, 0.5, 0.2, 1.4 + 0.4 * c); r.armR(1.7 - 0.5 * s, 0.5, 0.2, 1.4 - 0.4 * c); r.legL(0.15 + 0.2 * s, 0.22, 0.3, 0.35 + 0.25 * s, 0.1); r.legR(0.15 - 0.2 * s, 0.22, 0.3, 0.35 - 0.25 * s, 0.1); r.handL = r.handR = 2; }
     else if (style === 1) { r.hips(0, -0.18 + 0.1 * h, 0, 0, 0, 0); r.torso(0.25, 0, 0.16 * s); r.head(-0.1 + 0.45 * h, 0, 0); r.armL(0.55, 0.9 + 0.4 * s, 0, 1.7); r.armR(0.55, 0.9 - 0.4 * s, 0, 1.7); r.legL(0.5 + 0.35 * s, 0.35, 0.3, 0.9, 0.2); r.legR(0.5 - 0.35 * s, 0.35, 0.3, 0.9, 0.2); }

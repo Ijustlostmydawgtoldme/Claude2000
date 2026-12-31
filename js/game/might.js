@@ -133,7 +133,7 @@
   };
   // o: intro (the whole show), level (the sandbox may start anywhere), from (where to go back to)
   M.enter = (o = {}) => {
-    const s = save(); if (!o.level) s.seen = 1; HY.store(); M.from = o.from || (HY.place.id === 'hell' ? M.from : HY.place.id); M.test = !!o.level; M.on = true; M.level = o.level || (s.at || 0) + 1; M.gifts = o.level ? { ...(M.test && o.gifts ? o.gifts : {}) } : { ...s.gifts }; M.lives = M.gifts.lives || 0; M.force = o.force || ''; rules(M.level); HY.travel('hell'); start(M.level, o.intro !== false);
+    const s = save(); if (HY.truce) HY.nye.leave(); if (!o.level) s.seen = 1; HY.store(); M.from = o.from || (HY.place.id === 'hell' ? M.from : HY.place.id); M.test = !!o.level; M.on = true; M.level = o.level || (s.at || 0) + 1; M.gifts = o.level ? { ...(M.test && o.gifts ? o.gifts : {}) } : { ...s.gifts }; M.lives = M.gifts.lives || 0; M.force = o.force || ''; rules(M.level); HY.travel('hell'); start(M.level, o.intro !== false);
   };
   const start = (L, intro) => {
     M.dead = 0; M.boss = false; M.foes.length = 0; for (const h of M.haz) if (h.end) h.end(); M.haz = []; things.length = 0; claps.length = 0; noPillars(); M.block = -1; HY.spawner.hold = true; HY.law.off = true; fit(); P.hp = P.maxHp; P.wishYaw = P.yaw = PI; HY.hud.wheel(false); HY.game.music(); M.gen = play(L, intro); M.wait = 0;
