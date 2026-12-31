@@ -43,7 +43,7 @@
   HY.resetSave = () => { const o = HY.save.opt; for (const k in HY.save) delete HY.save[k]; Object.assign(HY.save, fresh(), { opt: o }); HY.store(); };
 
   // the graphics chip's name says more than anything else about how fast this machine is
-  const gpuName = () => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!g) return ''; const e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)), l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return n; } catch (e) { return ''; } };
+  const gpuName = (g) => { try { const e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ''; } };
   const guess = (g, ua, cores, mem, phone) => {
     if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(g)) return 'low';
     if (phone || /iPhone|iPad|Android/i.test(ua)) { const ios = /(?:iPhone|iPad).*? OS (\d+)_/.exec(ua) || (/Macintosh/.test(ua) ? [0, 17] : null); return (ios ? +ios[1] >= 16 : cores >= 6 && mem >= 6) ? 'medium' : 'low'; }
@@ -52,8 +52,8 @@
     return cores >= 4 && mem >= 4 ? 'high' : 'medium';
   };
   HY.guessTier = guess;
-  HY.pickTier = () => {
-    const t = save.opt.tier; if (TIERS[t]) return { ...TIERS[t] }; const g = (HY.gpu = gpuName()), a = save.auto;
+  HY.pickTier = (gl) => { // gl: the game's own context, so no second one is ever opened
+    const t = save.opt.tier; if (TIERS[t]) return { ...TIERS[t] }; const g = (HY.gpu = gpuName(gl)), a = save.auto;
     return { ...TIERS[a && a.gpu === g && TIERS[a.tier] ? a.tier : guess(g, navigator.userAgent, navigator.hardwareConcurrency || 4, navigator.deviceMemory || 8, HY.touch)] };
   };
 })();

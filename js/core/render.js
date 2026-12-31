@@ -21,8 +21,10 @@
   const VS = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const R = (HY.R = { scale: 1, fx: { ca: 0, radial: 0, hurt: 0, gray: 0, uncanny: 0, flash: 0, vig: 1, exposure: 1.16, bloom: 0.8, sat: 1.08 }, flashCol: new THREE.Color(1, 1, 1) });
 
+  // open the graphics context once. Browsers sometimes refuse for a moment (right after a reload, or with many tabs), so ask again
+  R.open = async (canvas) => { for (let i = 0; i < 6; i++) { const g = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: false, powerPreference: i < 4 ? 'high-performance' : 'default' }); if (g && !g.isContextLost()) return (R.gl = g); await new Promise((r) => setTimeout(r, 250 + i * 250)); } return null; };
   R.init = (canvas, q) => {
-    const r = (R.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }));
+    const r = (R.r = new THREE.WebGLRenderer({ canvas, context: R.gl, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }));
     r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.info.autoReset = false;
     r.shadowMap.enabled = q.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
     R.q = q; R.scene = new THREE.Scene(); R.scene.matrixWorldAutoUpdate = true; R.cam = new THREE.PerspectiveCamera(62, 1, 0.12, q.far);
