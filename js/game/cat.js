@@ -27,10 +27,11 @@
   HY.on('playerkill', () => { if (HY.might.on || C.st !== 'gone' || C.pending > 0) return; if (Math.random() < C.CHANCE) C.pending = 45; });
   // o.offer false: it only claps
   C.appear = (o = {}) => {
-    const s = o.at || spot(); if (!s) return false; C.pending = 0; [C.x, C.y, C.z] = s; C.yaw = atan2(P.x - C.x, P.z - C.z); C.st = 'rise'; C.t = 0; C.up = 0; C.offer = o.offer !== false; C.beat = 0; C.asked = C.shown = 0; C.hot = 0; C.look.dis = 0; C.rig.h.live = false; C.hole = HY.hole(C.x, C.y, C.z, { r: 1.5 }); C.seen++;
+    const s = o.at || spot(); if (!s) return false; C.pending = 0; [C.x, C.y, C.z] = s; C.yaw = atan2(P.x - C.x, P.z - C.z); C.st = 'rise'; C.t = 0; C.up = 0; C.offer = o.offer !== false; C.beat = 0; C.asked = C.shown = 0; C.hot = 0; C.look.dis = 0; C.rig.h.live = false; if (C.hole) C.hole.want = 0.01; C.hole = HY.hole(C.x, C.y, C.z, { r: 1.5 }); C.seen++;
     const F = HY.fx; HY.audio.play('hole', { x: C.x, y: C.y, z: C.z, vol: 1.2, ref: 24, pri: true }); HY.audio.play('thunder', { vol: 0.5, delay: 0.1 }); F.quake(C.x, C.y, C.z, 0.7); F.ring(C.x, C.y + 0.1, C.z, 6, 0.6, [4, 1, 0.15], [0, 1, 0], 0.9); HY.sky.light(C.x, C.y + 1.5, C.z, 0xff6a20, 90, 1.4, 22); for (let i = 0; i < F.n(26); i++) { const a = rand(6.28), v = rand(2, 6); F.p(C.x + cos(a), C.y + 0.1, C.z + sin(a), cos(a) * v, rand(4, 11), sin(a) * v, { size: rand(0.1, 0.35), life: rand(0.5, 1.1), color: [0.2, 0.14, 0.12], add: 0, frame: F.F.shard, grav: 18, spin: rand(-9, 9) }); }
     for (const f of HY.foes) if (!f.dead && !f.boss && f.D < 24 && ['free', 'atk', 'shoot', 'cheer', 'hit'].includes(f.st)) { f.cancelTaunt(); f.set('gawk'); f.gawk = rand(2, 4.5); f.gx = C.x; f.gz = C.z; } HY.emit('cat', 'appear'); return true;
   };
+  HY.on('travel', () => { for (const h of holes) { h.on = false; h.mesh.visible = false; } C.hole = null; C.st = 'gone'; C.waiting = false; C.pending = 0; }); // it does not travel with you
   C.leave = () => { if (C.st === 'gone' || C.st === 'sink') return; C.st = 'sink'; C.t = 0; C.waiting = false; };
   const accept = () => { C.waiting = false; C.st = 'take'; C.t = 0; HY.might.descend(); };
 
