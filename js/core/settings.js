@@ -29,7 +29,7 @@
   const KEY = 'hell-yeah-save-v1';
   const fresh = () => ({
     v: 1, money: 500, done: {}, unlocked: { snap: false, dragon: true, jetpack: true }, weapons: { fists: 1, sword: 1 }, ammo: { shotgun: 0, rifle: 0, minigun: 0, launcher: 0, grenade: 3, fireworkGun: 0, champagne: 0 },
-    look: { bone: 'classic', hat: 'none', fit: 'none', owned: ['classic', 'none'] }, femurs: [], stats: { kills: 0, best: 0, flips: 0, fling: 0, busted: 0, boned: 0, snaps: 0, time: 0 }, nye: {}, armor: 0, tips: {}, shakes: [],
+    look: { bone: 'classic', hat: 'none', fit: 'none', owned: ['classic', 'none'], trophies: {} }, bosses: {}, femurs: [], stats: { kills: 0, best: 0, flips: 0, fling: 0, busted: 0, boned: 0, snaps: 0, time: 0 }, nye: {}, armor: 0, tips: {}, shakes: [],
     opt: { level: '', tier: 'auto', music: 0.7, sfx: 0.9, sens: 1, invert: false, shake: 1, flash: true, assist: true },
   });
   const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; return a; };

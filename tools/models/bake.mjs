@@ -18,7 +18,7 @@ const cacheDir = path.join(process.env.BAKE_CACHE || path.join(here, '.cache'));
 fs.mkdirSync(cacheDir, { recursive: true });
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 
-const sources = ['bones.mjs', 'gear.mjs', 'vehicles.mjs', 'props.mjs'].filter((f) => fs.existsSync(path.join(here, f)));
+const sources = ['bones.mjs', 'gear.mjs', 'vehicles.mjs', 'props.mjs', 'bosses.mjs'].filter((f) => fs.existsSync(path.join(here, f)));
 const parts = [];
 for (const s of sources) parts.push(...(await import('./' + s)).PARTS);
 

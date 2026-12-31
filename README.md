@@ -16,8 +16,14 @@ No install, no build step. Open `index.html` in Chrome, Edge, Firefox or Safari 
   - *Yummers*: poke somebody and he becomes a milkshake, right when his scream gets cut off. Works on brutes, on cars (driver included) and as the final blow on bosses. Carry up to 12, throw them (slippery puddle) or drink them to heal.
   - *Gucci*: the BONUCCI outfit in the Skin Shop has an immense aura. Triple damage, and it soaks up every hit until it breaks.
   - *Becoming Uncanny*: ten original skull faces. Your HUD portrait gets more uncanny as you get hurt.
+- **Three bosses that fight nothing like you.** Every attack is painted on the floor before it lands, and the difficulty decides which moves they use:
+  - *Mr. Skin*: a stalker who only moves while Johnny is not facing him, then a creature with arms that never end.
+  - *The Mad Tibia*: a golden gauntlet with six kidney stones. The stone that glows tells you what comes next. He throws you across town, stops time and drops the moon.
+  - *King Kalcium*: first his army (bodyguards, archers, knights on choppers, a battering ram), then the giant himself, with spike gardens, belly flops and boiling milk with cookies to stand on.
+  - Chill uses a few slow moves and tells you what to do. Hell uses all of them, with hardly any warning, and switches off the aura, the poke, the Snap, emote protection, cars and the dragon.
+  - The **BOSS GUIDE** in the menu explains every move, its warning and the answer to it, and has a FIGHT button for every boss you have met. Lost? Try again at once. Beating a boss on Hell wins a trophy to wear.
 - **Three difficulties**: Chill, Normal and Hell. The game asks once on the first PLAY; change it any time in Settings. It never gets harder on its own.
-- **Crime life**: 7 story missions, 3 bosses, wanted skulls (cops, SWAT, gunship, tank), shops, skins, hats, 20 golden femurs, a race and a survival arena.
+- **Crime life**: 7 story missions, wanted skulls (cops, SWAT, gunship, tank), shops, skins, hats, 20 golden femurs, a race and a survival arena.
 - **Clavicles**, a rideable fire-breathing bone dragon, and a jetpack.
 - **HELL YEAH mode**: epic things fill the meter. When it is full, unleash it.
 
@@ -42,7 +48,7 @@ Any other day: **NEW YEAR'S PARTY** in the menu starts it with midnight 75 secon
 | Vehicle / talk / grenade | F / E / G | ENTER / USE / BOMB |
 | Weapons / radio / map | 1-9 or wheel / R / M | WEAPON / RADIO / MAP |
 
-While you emote, everybody stops to watch and nothing can hurt you.
+While you emote, everybody stops to watch and nothing can hurt you (except in boss fights on Hell).
 
 In the air, let go of the gas and tap W/S to flip, A/D to roll.
 
@@ -55,7 +61,7 @@ Plain scripts, loaded in order by `index.html`. Everything visible and audible i
 | `js/core` | renderer (HDR, bloom, grading), materials, input, audio, sound synthesis, settings and saving |
 | `js/world` | town generator, collision and navigation, sky and lava, props, painted textures |
 | `js/actors` | skeleton rig, poses, instanced drawing |
-| `js/game` | player, combat, enemies, vehicles, police, dragon, emotes, missions, shops, New Year's event, HUD, menus |
+| `js/game` | player, combat, enemies, vehicles, police, dragon, emotes, missions, shops, New Year's event, HUD, menus. Boss fights: `zones.js` (warnings on the floor), `bosses.js` (rules per difficulty, move scripts, retry), `boss-*.js` (one file per boss, with the guide texts next to the moves) |
 | `js/data` | generated: sculpted meshes, song lengths, embedded pictures |
 | `tools` | generators: `models/bake.mjs` (sculpts), `render-music.mjs` (soundtrack), `render-faces.cjs` (uncanny faces), `vendor-three.sh` |
 
@@ -68,6 +74,8 @@ To change a sculpt, edit `tools/models/*.mjs`, run `npm i meshoptimizer` in `too
 - No paid asset services were used.
 - The New Year's event has no boss, on purpose.
 - Difficulty is a setting and never ramps up by itself.
+- Boss moves are switched on by difficulty. On Hell every single move has an answer, but together they are nearly too much: a test robot that knows every answer and reacts in 0.2 seconds wins about one fight in seven.
+- The boss tutorial is text, on purpose.
 - The milkshake swap has no visual effects, on purpose. One moment he is there, the next he is a milkshake.
 - The designer outfit uses a made-up brand.
 

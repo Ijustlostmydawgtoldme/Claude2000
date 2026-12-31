@@ -14,6 +14,7 @@
     vest: [J.torso, ID], swatvest: [J.torso, ID], jetpack: [J.torso, ID], belt: [J.hips, ID],
     shield: [J.foreL, M4(0.05, -0.17, 0.0, 0, H, 0)],
     fleshHead: [J.head, ID], hairdo: [J.head, ID], tee: [J.torso, ID], jeansTop: [J.hips, ID],
+    skinMask: [J.head, ID], kingShield: [J.foreL, M4(0.05, -0.17, 0.0, 0, H, 0)],
     guitar: [J.torso, M4(0.02, 0.02, 0.24, 0.1, 0, -0.95)],
     trumpet: [J.head, M4(0, -0.115, 0.19)],
   };
@@ -47,7 +48,7 @@
     SK.scene = scene; SK.q = q; SK.baseLod = base; SK.mk = mk;
   };
   // gear batches appear the first time something is worn
-  const CAPS = { wheel: [28, 110], wheelBig: [8, 16], wheelBike: [10, 24], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
+  const CAPS = { skinSeg: [44, 44], spike: [70, 70], arrow: [40, 40], tooth: [90, 90], gem: [12, 24], cookie: [8, 8], wheel: [28, 110], wheelBig: [8, 16], wheelBike: [26, 26], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
   const gearBatch = (name, l, mirror) => {
     const k = name + l + (mirror ? 'm' : ''), c = CAPS[name] || [16, 48];
     return (SK.gear[k] = SK.gear[k] || SK.mk(mirror ? HY.models.mirrored(name, l + SK.baseLod) : HY.models.geo(name, l + SK.baseLod), c[l], { shadow: SK.q.shadows }));
@@ -72,11 +73,15 @@
     if (k.weapon) SK.wear(rig, k.weapon, c, lod, dis, fl, seed);
     if (k.off) SK.wear(rig, k.off, c, lod, dis, fl, seed);
   };
+  // the golden gauntlet: cuff, hand plate and six kidney stones (rig.lit = the one that glows right now)
+  const GEMS = [[0.0255, -0.066, 0.0285, 0.62, [1.1, 0.25, 2]], [0.0255, -0.066, 0.0095, 0.62, [0.2, 0.7, 2.2]], [0.0255, -0.066, -0.0095, 0.62, [2.1, 0.16, 0.12]], [0.0255, -0.066, -0.027, 0.58, [2, 0.75, 0.1]], [0.0175, -0.034, 0.047, 0.6, [0.2, 1.8, 0.4]], [0.0295, -0.027, 0, 1.2, [2, 1.55, 0.2]]].map(([x, y, z, s, c]) => [M4(x, y, z, 0, 0, 0, s), c]);
+  const gauntlet = (rig, lod, dis, fl, seed) => { gearBatch('gauntCuff', lod).add(mul(tmp, rig.m, J.foreL * 16, ID), 1, 1, 1, 0, dis, fl, seed, 0); gearBatch('gauntHand', lod).add(mul(tmp, rig.m, J.handL * 16, ID), 1, 1, 1, 0, dis, fl, seed, 0); GEMS.forEach(([m, k], i) => { const on = rig.lit === i, q = on ? 1.8 : 1; gearBatch('gem', lod).add(mul(tmp, rig.m, J.handL * 16, m), k[0] * q, k[1] * q, k[2] * q, on ? 3.2 : 0.55, dis, 0, seed, 0); }); };
   SK.wear = (rig, name, c, lod, dis = 0, fl = 0, seed = 0) => {
+    if (name === 'gauntlet') return gauntlet(rig, lod, dis, fl, seed); if (name === 'shield' && rig.royal) name = 'kingShield';
     const P = PAIRS[name];
     if (P) { for (let s = 0; s < 2; s++) gearBatch(name, lod, s === 1).add(mul(tmp, rig.m, P[s][0] * 16, P[s][1]), c[0], c[1], c[2], 0, dis, fl, seed, 0); return; }
     const a = ATT[name]; if (!a) return;
-    mul(tmp, rig.m, a[0] * 16, a[1]); if (name === 'shield' && rig.sh.w > 0.02) for (let i = 0; i < 16; i++) tmp[i] += (rig.shM[i] - tmp[i]) * rig.sh.w;
+    mul(tmp, rig.m, a[0] * 16, a[1]); if ((name === 'shield' || name === 'kingShield') && rig.sh.w > 0.02) for (let i = 0; i < 16; i++) tmp[i] += (rig.shM[i] - tmp[i]) * rig.sh.w;
     if (name === 'shake') { const k = HY.shakeHeld; for (let i = 0; i < 11; i++) if (i % 4 !== 3) tmp[i] *= k.s; c = k.t; }
     gearBatch(name, lod).add(tmp, c[0], c[1], c[2], 0, dis, fl, seed, 0);
     if (name === 'minigun') { HY.mmul(tmp2, tmp, 0, spinM(SK.spin || 0)); gearBatch('minigunBarrels', lod).add(tmp2, 1, 1, 1, 0, dis, fl, seed, SK.barrelHeat || 0); }

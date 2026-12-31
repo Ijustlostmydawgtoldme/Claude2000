@@ -26,7 +26,7 @@
   };
   Y.start = () => {
     if (P.car || P.dragon || P.dead) return; if (HY.truce) { HY.hud.hint('PARTY TRUCE! No turning guests into drinks.', 2); HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; }
-    if (Y.cd > 0) { HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; } if (!['free', 'swing'].includes(P.st) || !P.onG) return;
+    if (HY.pure) return HY.boss.deny('No poking a boss on Hell. Pure skill.'); if (Y.cd > 0) { HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; } if (!['free', 'swing'].includes(P.st) || !P.onG) return;
     const B = target(); P.cancel(); P.set('yum'); P.aiming = false; HY.time.t = 0; Object.assign(Y, { T: B ? B.o : null, car: !!(B && B.car), hit: false, swapped: false, lethal: true, cut: CUT }); Y.cd = B ? Y.WAIT : 1.6; HY.save.tips.yum = 1;
     HY.audio.clip('yummers', { vol: 3, duck: B ? 2.6 : 1.2 }); HY.emit('yum', Y.T); if (!B) { HY.hud.hint('Get within arm\'s reach of somebody first', 2.5); return; }
     const T = Y.T; if (Y.car) T.hold = 2.2; else { T.cancelTaunt(); T.scream = 0; T.set('poke'); }
