@@ -14,8 +14,8 @@
     // accelerate toward a desired horizontal velocity
     steer(dt, wx, wz, acc) { const dx = wx - this.vx, dz = wz - this.vz, d = hypot(dx, dz), m = acc * dt; if (d <= m || d < 1e-4) { this.vx = wx; this.vz = wz; } else { this.vx += (dx / d) * m; this.vz += (dz / d) * m; } }
     physics(dt, step = 0.6) {
-      const W = HY.world; this.vy -= HY.GRAV * dt; if (this.vy < -60) this.vy = -60; this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.hitWall = false;
-      if (W.push(this, this.r, 1.8 * this.s, step)) { const n = W.n, d = this.vx * n.x + this.vz * n.z; if (d < 0) { this.vx -= d * n.x; this.vz -= d * n.z; if (d < -2) this.hitWall = true; } this.wallV = -d; }
+      const W = HY.world; if (this.s < 0.5) step = max(0.2, step * this.s * 2); this.vy -= HY.GRAV * dt; if (this.vy < -60) this.vy = -60; this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.hitWall = false;
+      if (!this.thru && W.push(this, this.r, 1.8 * this.s, step)) { const n = W.n, d = this.vx * n.x + this.vz * n.z; if (d < 0) { this.vx -= d * n.x; this.vz -= d * n.z; if (d < -2) this.hitWall = true; } this.wallV = -d; }
       const g = W.ground(this.x, this.z, this.y, step), was = this.onG;
       if (this.y <= g || (was && this.vy <= 0 && this.y - g < 0.45)) { if (!was && this.y <= g + 0.05) this.landed(-this.vy); this.y = g; this.vy = 0; this.onG = true; this.air = 0; } else { this.onG = false; this.air += dt; }
       if (this.y < -1.7 && HY.terrain(this.x, this.z) < -1.7) this.lava(dt);

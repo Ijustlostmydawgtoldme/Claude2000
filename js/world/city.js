@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   const HY = window.HY, { LAY, map: MAP, world: World, rng, clamp } = HY, { sin, cos, PI, max, min, abs, round, floor, hypot } = Math;
-  const City = (HY.city = { blips: [], lamps: [], props: [], spots: {}, bones: [], buildings: [], glows: [], rings: [], smoke: [], ads: [] });
+  const City = (HY.city = { refill: [], blips: [], lamps: [], props: [], spots: {}, bones: [], buildings: [], glows: [], rings: [], smoke: [], ads: [] });
 
   // ---------------------------------------------------------------- geometry builder
   class Geo {
@@ -235,13 +235,13 @@
   City.signMesh = (scene, ads) => {
     const sg = { p: [], u: [], c: [], i: [] };
     for (const a of ads) { const uv = HY.signs.uv[a.name], c = cos(a.yaw), s = sin(a.yaw), k = sg.p.length / 3, hw = a.w / 2, hh = a.h / 2; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sg.p.push(a.x + u * hw * c, a.y + v * hh, a.z - u * hw * s); sg.u.push(u < 0 ? uv[0] : uv[2], v < 0 ? uv[1] : uv[3]); sg.c.push(a.k, a.k, a.k); } sg.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sg.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(sg.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(sg.c, 3)); g.setIndex(sg.i); const sm = (City.signMat = City.signMat || new THREE.MeshBasicMaterial({ map: HY.signs.tex, vertexColors: true, toneMapped: false })); sm.color.setScalar(1.25); scene.add(new THREE.Mesh(g, sm));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sg.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(sg.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(sg.c, 3)); g.setIndex(sg.i); const sm = (City.signMat = City.signMat || new THREE.MeshBasicMaterial({ map: HY.signs.tex, vertexColors: true, toneMapped: false })); sm.color.setScalar(1.25); const am = new THREE.Mesh(g, sm); am.ads = ads; City.adMesh = City.adMesh || am; scene.add(am);
   };
   // giant bones, instanced per model
   City.boneMeshes = (scene, bones, q) => {
     const by = {}, eyes = []; for (const b of bones) (by[b.model] = by[b.model] || []).push(b); const e = new THREE.Euler(), qn = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), M4 = new THREE.Matrix4();
-    for (const k in by) for (const flip of [1, -1]) for (const big of [0, 1]) { const list = by[k].filter((b) => b.sx === flip && (b.s > 40 || k.startsWith('dragon') ? 1 : 0) === big); if (!list.length) continue; const lod = q.lodBias + 1 - big, batch = new HY.Batch(scene, flip < 0 ? HY.models.mirrored(k, lod) : HY.models.geo(k, lod), HY.mats.sculpt, list.length, { shadow: q.shadows }); for (const b of list) { e.set(b.rx, b.yaw, b.rz, 'YXZ'); M4.compose(P.set(b.x, b.y, b.z), qn.setFromEuler(e), Sc.set(b.s, b.s, b.s)); batch.add(M4.elements, b.tint[0], b.tint[1], b.tint[2], 0, 0, 0, b.x * 0.1, b.heat); if (b.eyes) eyes.push([Float32Array.from(M4.elements), b.eyes]); } batch.end(); }
-    if (eyes.length) { const mk = (x) => { const g2 = new THREE.SphereGeometry(0.0172, 14, 10); g2.translate(x, -0.0125, 0.079); return g2; }, b = new HY.Batch(scene, THREE.mergeGeometries([mk(0.0405), mk(-0.0405)]), HY.mats.eye, eyes.length, { shadow: false, receive: false }); for (const [m, c] of eyes) b.add(m, c[0], c[1], c[2], 1.6); b.end(); }
+    for (const k in by) for (const flip of [1, -1]) for (const big of [0, 1]) { const list = by[k].filter((b) => b.sx === flip && (b.s > 40 || k.startsWith('dragon') ? 1 : 0) === big); if (!list.length) continue; const lod = q.lodBias + 1 - big, batch = new HY.Batch(scene, flip < 0 ? HY.models.mirrored(k, lod) : HY.models.geo(k, lod), HY.mats.sculpt, list.length, { shadow: q.shadows }); const fill = (first) => { batch.begin(); for (const b of list) { if (b.off) continue; e.set(b.rx, b.yaw, b.rz, 'YXZ'); M4.compose(P.set(b.x, b.y, b.z), qn.setFromEuler(e), Sc.set(b.s, b.s, b.s)); batch.add(M4.elements, b.tint[0], b.tint[1], b.tint[2], 0, 0, 0, b.x * 0.1, b.heat); if (first && b.eyes) eyes.push([Float32Array.from(M4.elements), b.eyes, b]); } batch.end(); }; fill(true); City.refill.push(fill); }
+    if (eyes.length) { const mk = (x) => { const g2 = new THREE.SphereGeometry(0.0172, 14, 10); g2.translate(x, -0.0125, 0.079); return g2; }, b = new HY.Batch(scene, THREE.mergeGeometries([mk(0.0405), mk(-0.0405)]), HY.mats.eye, eyes.length, { shadow: false, receive: false }); const fill = () => { b.begin(); for (const [m, c, w] of eyes) if (!w.off) b.add(m, c[0], c[1], c[2], 1.6); b.end(); }; fill(); City.refill.push(fill); }
   };
   City.kit = { col, bone, prop, sign, building, house };
 

@@ -13,7 +13,7 @@
     for (const p of HY.city.props) Props.add(p.type, p.x, p.y, p.z, p.yaw, p.s, p.tint);
     for (const l of HY.city.lamps) Props.add('lamp', l[0], l[1], l[2], l[3]);
     const count = {}; for (const p of Props.list) count[p.type] = (count[p.type] || 0) + 1; const far = Q.name === 'low' ? 0.5 : Q.name === 'medium' ? 0.7 : 1;
-    for (const t in count) { INFO[t].R = INFO[t].range * far; Props.batches[t] = [0, 1].map((l) => new HY.Batch(scene, HY.models.geo(t, l + Q.lodBias), HY.mats.sculpt, Math.min(count[t], l ? 260 : 40), { shadow: Q.shadows })); }
+    for (const t in count) { INFO[t].R = INFO[t].range * far; Props.batches[t] = [0, 1].map((l) => new HY.Batch(scene, HY.models.geo(t, l + Q.lodBias), HY.mats.sculpt, l ? Math.min(count[t], 260) + 120 : 40, { shadow: Q.shadows })); }
     // pools of light under the lamps, painted as additive discs
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = (Props.poolMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uTime: HY.uniforms.uTime }, vertexShader: 'varying vec2 v; varying float d; void main(){ v = uv - .5; vec4 p = viewMatrix * instanceMatrix * vec4(position, 1.); d = -p.z; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec2 v; varying float d; uniform float uTime; void main(){ float r = length(v) * 2.; float a = pow(max(1. - r, 0.), 2.) * smoothstep(210., 60., d); gl_FragColor = vec4(vec3(1.25, .36, .05) * a * .5 * (.93 + .07 * sin(uTime * 9.)), 1.); }' }));
     Props.pools = new THREE.InstancedMesh(g, m, 420); Props.pools.frustumCulled = false; Props.pools.count = 0; Props.pools.renderOrder = 1; scene.add(Props.pools);
@@ -31,5 +31,5 @@
   // visit standing props near a point
   Props.each = (x, z, r, fn) => { for (let i = Math.floor((x - r) / CS); i <= Math.floor((x + r) / CS); i++) for (let j = Math.floor((z - r) / CS); j <= Math.floor((z + r) / CS); j++) { const l = Props.grid.get(i * 4096 + j); if (l) for (const p of l) if (p.on && HY.dist2(p.x, p.z, x, z) < (r + p.info.r) ** 2) fn(p); } };
   Props.smash = (p, vx, vy, vz, by) => { if (!p.on) return; p.on = false; p.respawn = 45; Props.dead.push(p); Props.dirty = true; HY.emit('smash', p, vx, vy, vz, by); };
-  Props.hurt = (p, dmg, vx, vy, vz, by) => { p.hp -= dmg; if (p.hp <= 0) Props.smash(p, vx, vy, vz, by); };
+  Props.hurt = (p, dmg, vx, vy, vz, by) => { p.hp -= HY.sandbox.big(dmg, by, p); if (p.hp <= 0) Props.smash(p, vx, vy, vz, by); };
 })();

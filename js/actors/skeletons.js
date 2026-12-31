@@ -36,7 +36,7 @@
     const mat = HY.mats.sculpt, base = q.lodBias | 0, caps = q.instCaps || [18, 90];
     const mk = (geo, cap, o) => { const b = new Batch(scene, geo, mat, cap, o); SK.all.push(b); return b; };
     for (let l = 0; l < 2; l++) {
-      const L = l + base, C = caps[l], o = { shadow: q.shadows };
+      const L = l + base, C = l ? Math.max(130, caps[l]) : caps[l], o = { shadow: q.shadows };
       const S = { L };
       for (const p of ['pelvis', 'torso', 'skull', 'jaw']) S[p] = mk(HY.models.geo(p, L), C, o);
       for (const p of ['upperArm', 'forearm', 'thigh', 'shin', 'foot']) S[p] = mk(HY.models.geo(p, L), C * 2, o);
@@ -49,9 +49,9 @@
     SK.scene = scene; SK.q = q; SK.baseLod = base; SK.mk = mk;
   };
   // gear batches appear the first time something is worn
-  const CAPS = { catHead: [4, 6], catJaw: [4, 6], catShades: [4, 6], catTorso: [4, 6], catHips: [4, 6], catArm: [8, 12], catFore: [8, 12], catThigh: [8, 12], catShin: [8, 12], catFoot: [8, 12], catPaw: [8, 12], catFist: [8, 12], furSeg: [36, 60], pillar: [14, 14], skinSeg: [44, 44], spike: [70, 70], arrow: [40, 40], tooth: [90, 90], gem: [12, 24], cookie: [8, 8], wheel: [28, 110], wheelBig: [8, 16], wheelBike: [26, 26], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
+  const CAPS = { catHead: [4, 40], catJaw: [4, 40], catShades: [4, 40], catTorso: [4, 40], catHips: [4, 40], catArm: [8, 80], catFore: [8, 80], catThigh: [8, 80], catShin: [8, 80], catFoot: [8, 80], catPaw: [8, 80], catFist: [8, 80], furSeg: [36, 360], pillar: [14, 14], skinSeg: [44, 44], spike: [70, 70], arrow: [40, 40], tooth: [90, 90], gem: [12, 24], cookie: [8, 8], wheel: [28, 420], wheelBig: [8, 16], wheelBike: [26, 26], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
   const gearBatch = (name, l, mirror) => {
-    const k = name + l + (mirror ? 'm' : ''), c = CAPS[name] || [16, 48];
+    const k = name + l + (mirror ? 'm' : ''), c = CAPS[name] || [16, 130];
     return (SK.gear[k] = SK.gear[k] || SK.mk(mirror ? HY.models.mirrored(name, l + SK.baseLod) : HY.models.geo(name, l + SK.baseLod), c[l], { shadow: SK.q.shadows }));
   };
   SK.warm = (names) => { for (const n of names) { gearBatch(n, 0); gearBatch(n, 1); } };
@@ -105,7 +105,7 @@
   SK.part = (name, e, t, o = {}, lod = 1) => {
     const S = SK.lods[lod]; let b = S[name];
     if (!b) { if (name === 'handL') b = S.hand[0][0]; else if (name === 'handR') b = S.hand[1][0]; else b = gearBatch(name, lod, o.mirror); }
-    b.add(e, t[0], t[1], t[2], o.glow || 0, o.dis || 0, o.flash || 0, o.seed || 0, o.heat || 0);
+    if (b.add(e, t[0], t[1], t[2], o.glow || 0, o.dis || 0, o.flash || 0, o.seed || 0, o.heat || 0) < 0 && !lod) SK.part(name, e, t, o, 1); // the good ones are used up
   };
   SK.eyes = (e, c, a = 1, lod = 0) => SK.lods[lod].eyes.add(e, c[0], c[1], c[2], a);
   SK.PART_OF = ['pelvis', 'torso', 'skull', 'jaw', 'upperArm', 'forearm', 'handL', 'upperArm', 'forearm', 'handR', 'thigh', 'shin', 'foot', 'thigh', 'shin', 'foot'];

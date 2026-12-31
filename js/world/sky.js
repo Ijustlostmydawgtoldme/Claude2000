@@ -4,12 +4,12 @@
   const HY = window.HY, S = HY.sunDir;
   const Sky = (HY.sky = { night: 0, hell: 0, lightning: 0, wind: 1 }); // night: party night in the city, hell: 1 while we are down there
   Sky.init = (scene, q) => {
-    const U = HY.uniforms, u = { uTime: U.uTime, uNoise: U.uNoise, uNight: (U.uNight = U.uNight || { value: 0 }), uHell: (U.uHell = { value: 0 }), uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(1, 0.3, 0) }, sun: { value: S } };
+    const U = HY.uniforms, u = { uTime: U.uTime, uNoise: U.uNoise, uNight: (U.uNight = U.uNight || { value: 0 }), uHell: (U.uHell = { value: 0 }), uFlash: { value: 0 }, uMoon: { value: 1 }, uFlashDir: { value: new THREE.Vector3(1, 0.3, 0) }, sun: { value: S } };
     Sky.u = u;
     const dome = (Sky.dome = new THREE.Mesh(new THREE.SphereGeometry(q.far * 0.9, 40, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: u, defines: q.skyHQ ? { HQ: 1 } : {},
       vertexShader: 'varying vec3 p; void main(){ p = position; vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; }',
-      fragmentShader: `varying vec3 p; uniform sampler2D uNoise; uniform float uTime, uNight, uHell, uFlash; uniform vec3 sun, uFlashDir;
+      fragmentShader: `varying vec3 p; uniform sampler2D uNoise; uniform float uTime, uNight, uHell, uFlash; uniform vec3 sun, uFlashDir; uniform float uMoon;
         float n(vec2 u){ return texture2D(uNoise, u).b; }
         void main(){ vec3 d = normalize(p); float y = max(d.y, 0.); float sd = max(dot(d, sun), 0.);
           vec3 hor = mix(vec3(1.15, .30, .045), vec3(.36, .055, .07), uNight), mid = mix(vec3(.42, .045, .010), vec3(.085, .012, .07), uNight), zen = mix(vec3(.07, .006, .006), vec3(.008, .004, .018), uNight);
@@ -31,9 +31,9 @@
           vec3 cc = mix(dk, lit, edge * edge * (.25 + .75 * exp(-y * 1.8))); cc += lit * exp(-y * 10.) * .3; float hz = smoothstep(0., .10, y); c = mix(c, cc, cl * hz * .94);
           // eclipse
           float ang = acos(clamp(dot(d, sun), -1., 1.)); vec3 sx = normalize(cross(vec3(0., 1., 0.), sun)), sy = cross(sun, sx); float aa = atan(dot(d, sy), dot(d, sx));
-          float ray = .55 + .45 * texture2D(uNoise, vec2(aa * .3183 * 1.5, uTime * .006)).r * 2.; float cor = exp(-max(ang - .066, 0.) * 15.) * ray; float disc = smoothstep(.069, .066, ang);
+          float ray = .55 + .45 * texture2D(uNoise, vec2(aa * .3183 * 1.5, uTime * .006)).r * 2.; float cor = exp(-max(ang - .066, 0.) * 15.) * ray; float disc = smoothstep(.069, .066, ang) * uMoon;
           c += vec3(3.6, 1.35, .28) * mix(vec3(1.), vec3(.8, .5, .4), uHell) * cor * (1. - disc) * (1. - uNight * .55); c += vec3(1.1, .34, .05) * exp(-ang * 3.4) * .55 * (1. - uNight * .7) * (1. - uHell * .6); c = mix(c, vec3(.012, .002, .002), disc);
-          c += vec3(6., 3., 1.) * smoothstep(.0035, .0, abs(ang - .067)) * (.6 + .4 * ray);
+          c += vec3(6., 3., 1.) * smoothstep(.0035, .0, abs(ang - .067)) * (.6 + .4 * ray) * uMoon; c += vec3(9., 5.4, 2.1) * (1. - uMoon) * smoothstep(.074, .05, ang); // somebody took the moon: there is the sun
           // far mountains
           float az = atan(d.x, d.z); float m = n(vec2(az * .35, .31)) * .10 + n(vec2(az * 1.7, .77)) * .035 - .045; float mt = smoothstep(m + .004, m - .004, d.y); c = mix(c, mix(vec3(.16, .026, .012), vec3(.9, .24, .04), smoothstep(m, -.02, d.y) * .75), mt);
           c += vec3(1.5, .7, .5) * uFlash * (.12 + cl * pow(max(dot(d, uFlashDir), 0.), 7.) * 2.2);

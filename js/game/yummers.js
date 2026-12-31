@@ -15,8 +15,8 @@
   // ---------------------------------------------------------------- the poke
   const target = () => {
     const yaw = hypot(HY.input.mx, HY.input.my) > 0.2 ? P.wishYaw : HY.cam.yaw; let best = 1e9, B = null;
-    for (const f of HY.foes) { if (f.dead || ['dust', 'rise', 'fling'].includes(f.st)) continue; const dx = f.x - P.x, dz = f.z - P.z, d = hypot(dx, dz) - f.r; if (d > 3.5 || abs(f.y - P.y) > 2) continue; const a = abs(wrap(atan2(dx, dz) - yaw)); if ((a > 1.5 && d > 1.3) || !HY.world.clear(P.x, P.y + 1.3, P.z, f.x, f.y + 1.2, f.z)) continue; const s = d + a * 1.3; if (s < best) { best = s; B = { o: f, car: false }; } }
-    if (!B) for (const c of HY.cars) { if (c.gone || c.dead) continue; const d = c.dist(P.x, P.y + 0.9, P.z); if (d > 2.6 || abs(c.y - P.y) > 3) continue; const s = d + abs(wrap(atan2(c.x - P.x, c.z - P.z) - yaw)) * 0.8; if (s < best) { best = s; B = { o: c, car: true }; } }
+    for (const f of HY.foes) { if (f.dead || f.friendly || ['dust', 'rise', 'fling'].includes(f.st)) continue; const dx = f.x - P.x, dz = f.z - P.z, d = hypot(dx, dz) - f.r; if (d > 3.5 * max(1, P.s) || abs(f.y - P.y) > 2 * max(1, P.s)) continue; const a = abs(wrap(atan2(dx, dz) - yaw)); if ((a > 1.5 && d > 1.3) || !HY.world.clear(P.x, P.y + 1.3, P.z, f.x, f.y + 1.2, f.z)) continue; const s = d + a * 1.3; if (s < best) { best = s; B = { o: f, car: false }; } }
+    if (!B) for (const c of HY.cars) { if (c.gone || c.dead) continue; const d = c.dist(P.x, P.y + 0.9, P.z); if (d > 2.6 * max(1, P.s) || abs(c.y - P.y) > 3 * max(1, P.s)) continue; const s = d + abs(wrap(atan2(c.x - P.x, c.z - P.z) - yaw)) * 0.8; if (s < best) { best = s; B = { o: c, car: true }; } }
     return B;
   };
   const q = [0, 0, 0], pokePoint = () => { // the finger's destination, in the world
@@ -25,13 +25,13 @@
     const dx = P.x - T.x, dz = P.z - T.z, d = hypot(dx, dz) || 1; p[0] = T.x + (dx / d) * 0.1 * T.s; p[1] = T.y + min(1.03 * T.s, 1.55); p[2] = T.z + (dz / d) * 0.1 * T.s; return p;
   };
   Y.start = () => {
-    if (P.car || P.dragon || P.dead) return; if (HY.truce) { HY.hud.hint('PARTY TRUCE! No turning guests into drinks.', 2); HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; }
-    if (HY.pure) return HY.boss.deny('No poking a boss on Hell. Pure skill.'); if (Y.cd > 0) { HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; } if (!['free', 'swing'].includes(P.st) || !P.onG) return;
+    if (P.car || P.dragon || P.dead) return; if (HY.truce && !HY.sandbox.on) { HY.hud.hint('PARTY TRUCE! No turning guests into drinks.', 2); HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; }
+    if (HY.pure) return HY.boss.deny('No poking a boss on Hell. Pure skill.'); if (Y.cd > 0) { HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); return; } if (!['free', 'swing'].includes(P.st) || (!P.onG && !HY.hellfire.flying)) return;
     const B = target(); P.cancel(); P.set('yum'); P.aiming = false; HY.time.t = 0; Object.assign(Y, { T: B ? B.o : null, car: !!(B && B.car), hit: false, swapped: false, lethal: true, cut: CUT }); Y.cd = B ? Y.WAIT : 1.6; HY.save.tips.yum = 1;
     HY.audio.clip('yummers', { vol: 3, duck: B ? 2.6 : 1.2 }); HY.emit('yum', Y.T); if (!B) { HY.hud.hint('Get within arm\'s reach of somebody first', 2.5); return; }
     const T = Y.T; if (Y.car) T.hold = 2.2; else { T.cancelTaunt(); T.scream = 0; T.set('poke'); }
     // a two-shot from the side (his right first, that is the poking arm), unless there is a brawl going on around you
-    const big = Y.car ? 2 : T.s; if (Y.uses++ < 3 || !HY.foes.some((f) => f !== T && f.aggro && !f.dead && f.D < 10)) {
+    const big = Y.car ? 2 : T.s; if (P.s === 1 && (Y.uses++ < 3 || !HY.foes.some((f) => f !== T && f.aggro && !f.dead && f.D < 10))) {
       const p = pokePoint(), g = atan2(p[0] - P.x, p[2] - P.z), D = 2.35 + 1.05 * (big - 1), H = 1.12 + 0.34 * (big - 1); let side = 0; for (const s of [-1, 1]) { const x = p[0] - sin(g) * 0.35 + cos(g) * s * (D + 0.4), z = p[2] - cos(g) * 0.35 - sin(g) * s * (D + 0.4); if (HY.world.clear(p[0] - sin(g) * 0.35, P.y + 1.3, p[2] - cos(g) * 0.35, x, P.y + H, z)) { side = s; break; } }
       if (side) HY.cam.play(END + 0.25, (t, a) => { const k = sat(t / 1.6), mx = p[0] - sin(g) * 0.33, mz = p[2] - cos(g) * 0.33, d = D * (1.08 - 0.1 * k); a.x = mx + cos(g) * side * d - sin(g) * 0.45; a.y = P.y + H; a.z = mz - sin(g) * side * d - cos(g) * 0.45; a.tx = mx + sin(g) * 0.12 * big; a.ty = P.y + 0.98 + 0.3 * (big - 1) - (0.3 + 0.1 * big) * HY.smooth(1.25, 1.6, t); a.tz = mz + cos(g) * 0.12 * big; a.fov = 44; }, { blend: 0.22, id: 'yum' });
     }
@@ -39,7 +39,7 @@
   const bossDmg = (f) => f.maxHp * (HY.aura.on ? 0.2 : 0.12);
   const touch = () => {
     Y.hit = true; const T = Y.T; if (Y.car) { if (T.driver) HY.audio.clip('ack', { at: CLIP_AT, vol: 0.9, x: T.x, y: T.y, z: T.z, ref: 26, duck: 2 }); else { const h = HY.audio.play('horn', { x: T.x, y: T.y, z: T.z, vol: 0.7, pri: true }); if (h) HY.later(CUT, () => h.stop(0.004)); } return; }
-    if (T.boss && T.hp > bossDmg(T)) { Y.lethal = false; T.set('free'); T.cool = 1.4; T.hurt(bossDmg(T), { src: P, type: 'poke', heavy: true, knock: 0, dx: sin(P.yaw), dz: cos(P.yaw), x: Y.p[0], y: Y.p[1], z: Y.p[2] }); HY.audio.play('roar', { x: T.x, y: T.y + 2, z: T.z, vol: 1, rate: 1.25, ref: 24 }); HY.hud.caption(BOSSLINE[T.boss.name] || 'Hey!', 2.2, T.boss.name); HY.yeah('POKED A BOSS', 16, { money: 100 }); return; }
+    if (T.boss && T.hp > bossDmg(T) && !HY.sandbox.strong()) { Y.lethal = false; T.set('free'); T.cool = 1.4; T.hurt(bossDmg(T), { src: P, type: 'poke', heavy: true, knock: 0, dx: sin(P.yaw), dz: cos(P.yaw), x: Y.p[0], y: Y.p[1], z: Y.p[2] }); HY.audio.play('roar', { x: T.x, y: T.y + 2, z: T.z, vol: 1, rate: 1.25, ref: 24 }); HY.hud.caption(BOSSLINE[T.boss.name] || 'Hey!', 2.2, T.boss.name); HY.yeah('POKED A BOSS', 16, { money: 100 }); return; }
     const rate = T.s > 1.4 ? 0.8 : rand(0.96, 1.07); Y.cut = CUT / rate; T.scream = 1; HY.audio.clip('ack', { at: CLIP_AT, vol: 0.85, rate, x: T.x, y: T.y + 1, z: T.z, ref: 24, duck: 2 });
   };
   // no flash, no smoke, no nothing. One moment he is there and the next he is a milkshake
@@ -66,10 +66,10 @@
   };
 
   // ---------------------------------------------------------------- milkshakes on the ground
-  S.add = (x, y, z, size, fl, k) => { if (S.list.length > 24) S.list.shift(); S.list.push({ x, y, z, vy: 0, size, k: k || GROUND[size], n: fl[0], c: fl[1], i: fl[2], yaw: atan2(P.x - x, P.z - z), t: 0 }); };
+  S.add = (x, y, z, size, fl, k) => { if (S.list.length > (HY.sandbox.on ? 140 : 24)) S.list.shift(); S.list.push({ x, y, z, vy: 0, size, k: k || GROUND[size], n: fl[0], c: fl[1], i: fl[2], yaw: atan2(P.x - x, P.z - z), t: 0 }); };
   const count = () => HY.save.shakes.length; S.count = count;
   S.sync = () => { const h = HY.save.shakes, b = h[h.length - 1]; if (b) { HY.shakeHeld.s = HELD[b.s]; HY.shakeHeld.t = b.c; HY.save.weapons.shake = 1; } else delete HY.save.weapons.shake; HY.store(); };
-  S.give = (size, fl) => { if (count() >= S.MAX) { HY.hud.hint(`${S.MAX} milkshakes is your limit. Throw one or drink one.`, 2); return false; } HY.save.shakes.push({ s: size, n: fl[0], c: fl[1], i: fl[2] }); S.sync(); return true; };
+  S.give = (size, fl) => { if (count() >= (HY.sandbox.endless() ? 99 : S.MAX)) { HY.hud.hint(`${S.MAX} milkshakes is your limit. Throw one or drink one.`, 2); return false; } HY.save.shakes.push({ s: size, n: fl[0], c: fl[1], i: fl[2] }); S.sync(); return true; };
   S.flavour = (i) => [...FL[i], i];
   const take = (b) => {
     if (!S.give(b.size, [b.n, b.c, b.i])) return false; HY.audio.play('pickup', { vol: 0.8, rate: 1.1 }); HY.audio.any('clack', { vol: 0.5, rate: 1.7 }); HY.hud.pop(`+1 ${b.size > 2 ? 'GIANT ' : b.size > 1 ? 'LARGE ' : ''}${b.n} MILKSHAKE`, 0, 0, { small: true });
@@ -99,7 +99,7 @@
   HY.slickAt = (x, z, y) => { for (const s of S.slicks) if ((x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r && abs(y - s.y) < 1.3) return s; return null; };
 
   // ---------------------------------------------------------------- drinking: P.st === 'drink'
-  S.drink = () => { if (!count() || P.st !== 'free' || !P.onG) return; if (P.hp >= P.maxHp) { HY.hud.hint('You are full of calcium already. Save it, or throw it.', 2.5); return; } P.set('drink'); S.sip = 0; };
+  S.drink = () => { if (!count() || P.st !== 'free' || (!P.onG && !HY.hellfire.flying)) return; if (P.hp >= P.maxHp && !HY.sandbox.on) { HY.hud.hint('You are full of calcium already. Save it, or throw it.', 2.5); return; } P.set('drink'); S.sip = 0; };
   S.drinkUpdate = (dt) => {
     P.steer(dt, 0, 0, 30); if (S.sip < 1 && P.t > 0.2) { S.sip = 1; HY.audio.play('slurp', { vol: 0.9, rate: rand(0.95, 1.08) }); HY.audio.duck(1.4); }
     if (S.sip < 2 && P.t > 1.0) { S.sip = 2; const b = HY.save.shakes.pop(); if (b) { P.heal(b.s > 1 ? 999 : 45); if (b.s > 2) { P.armor = 100; HY.style.meter = min(100, HY.style.meter + 35); } HY.hud.pop(b.s > 2 ? 'CALCIUM OVERLOAD' : '+CALCIUM', 6, 0, {}); HY.audio.clip('yummers', { vol: 2.2, duck: 1 }); } }

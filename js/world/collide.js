@@ -44,6 +44,9 @@
   };
   World.remove = (b) => { b.on = false; for (const l of cells.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } const i = boxes.indexOf(b); if (i >= 0) boxes.splice(i, 1); World.version++; };
   const at = (x, z) => cells.get(key(floor(x / CELL), floor(z / CELL)));
+  // take many boxes out at once (a flattened house) and put them back later
+  World.drop = (l) => { const s = new Set(l); for (const b of s) b.on = false; for (const c of cells.values()) for (let i = c.length - 1; i >= 0; i--) if (s.has(c[i])) c.splice(i, 1); for (let i = boxes.length - 1; i >= 0; i--) if (s.has(boxes[i])) boxes.splice(i, 1); World.version++; };
+  World.back = (l) => { for (const b of l) { if (b.on) continue; b.on = true; const ex = abs(b.c) * b.hx + abs(b.s) * b.hz, ez = abs(b.s) * b.hx + abs(b.c) * b.hz; for (let i = floor((b.cx - ex) / CELL); i <= floor((b.cx + ex) / CELL); i++) for (let j = floor((b.cz - ez) / CELL); j <= floor((b.cz + ez) / CELL); j++) { const k = key(i, j); let q = cells.get(k); if (!q) cells.set(k, (q = [])); q.push(b); } boxes.push(b); } World.version++; };
   World.near = at; World.discs = []; // round platforms that come and go: {x, z, r, y}
   const topAt = (b, lz) => (b.slope ? b.slope[0] + (b.slope[1] - b.slope[0]) * clamp((lz + b.hz) / (2 * b.hz), 0, 1) : b.y1);
 
