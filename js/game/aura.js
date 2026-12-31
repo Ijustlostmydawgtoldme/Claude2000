@@ -18,6 +18,7 @@
   };
   let look = 0, spark = 0, ring = 0; A.tick = (dt) => {
     if (!A.worn()) { if (A.on) { A.on = false; A.v = 0; HY.game.music(); } A.back = 0; return; } if (P.dead) { A.on = false; A.v = 0; A.back = 6; return; }
+    if (HY.pure) { if (A.on) { A.on = false; A.v = 0; HY.audio.play('auraOff', { vol: 0.7 }); HY.game.music(); } A.back = 1; return; } // boss fights on Hell are for bones, not for brands
     if (!A.on) { A.back -= dt; if (A.back <= 0 && P.st !== 'cut') start(); return; } A.quiet += dt; if (A.quiet > 8) A.v = min(A.MAX, A.v + 10 * dt);
     if ((look -= dt) < 0 && !P.car && !P.dragon && !HY.truce) { look = 0.4; for (const f of HY.foes) if (!f.awed && !f.dead && !f.boss && f.st === 'free' && f.D < 11) { f.awed = true; if (chance(0.42)) { f.set('gawk'); f.gawk = rand(1.4, 2.6); f.gx = P.x; f.gz = P.z; if (chance(0.6)) HY.hud.say(f, pick(AWE), 2.2); } } } // some of them just have to look
   };

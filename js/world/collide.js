@@ -41,7 +41,7 @@
   };
   World.remove = (b) => { b.on = false; for (const l of cells.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } const i = boxes.indexOf(b); if (i >= 0) boxes.splice(i, 1); World.version++; };
   const at = (x, z) => cells.get(key(floor(x / CELL), floor(z / CELL)));
-  World.near = at;
+  World.near = at; World.discs = []; // round platforms that come and go: {x, z, r, y}
   const topAt = (b, lz) => (b.slope ? b.slope[0] + (b.slope[1] - b.slope[0]) * clamp((lz + b.hz) / (2 * b.hz), 0, 1) : b.y1);
 
   const hit = (World.g = { h: 0, box: null }); // last ground query
@@ -49,6 +49,7 @@
   World.ground = (x, z, y = 1e9, step = 0.55) => {
     let h = terrain(x, z); hit.box = null; const l = at(x, z);
     if (l) for (let i = 0; i < l.length; i++) { const b = l[i], dx = x - b.cx, dz = z - b.cz, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c; if (abs(lx) > b.hx || abs(lz) > b.hz) continue; const t = topAt(b, lz); if (t > h && t <= y + step) { h = t; hit.box = b; } }
+    for (const d of World.discs) if (d.y > h && d.y <= y + step && (x - d.x) ** 2 + (z - d.z) ** 2 < d.r * d.r) { h = d.y; hit.box = d; }
     hit.h = h; return h;
   };
   World.normal = (x, z, y, out) => { const e = 0.35, a = World.ground(x - e, z, y), b = World.ground(x + e, z, y), c = World.ground(x, z - e, y), d = World.ground(x, z + e, y); let nx = (a - b) / (2 * e), nz = (c - d) / (2 * e); if (abs(nx) > 2.5) nx = 0; if (abs(nz) > 2.5) nz = 0; const l = 1 / sqrt(nx * nx + 1 + nz * nz); out.x = nx * l; out.y = l; out.z = nz * l; return out; };
