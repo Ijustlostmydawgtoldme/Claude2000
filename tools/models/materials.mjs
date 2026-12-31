@@ -1,0 +1,27 @@
+// Material table shared by all sculpted models.
+// c: colour (sRGB hex), m: metalness, r: roughness, e: emissive strength, p: 1 = tinted by the instance colour
+export const MATERIALS = [
+  { name: 'bone', c: '#93683f', m: 0, r: 0.56, e: 0, p: 1 },
+  { name: 'teeth', c: '#e2cfa4', m: 0, r: 0.35, e: 0, p: 0 },
+  { name: 'paint', c: '#ffffff', m: 0.55, r: 0.3, e: 0, p: 1 },
+  { name: 'black', c: '#141110', m: 0.2, r: 0.55, e: 0, p: 0 },
+  { name: 'rubber', c: '#0d0c0c', m: 0, r: 0.9, e: 0, p: 0 },
+  { name: 'chrome', c: '#cfc4b8', m: 1, r: 0.16, e: 0, p: 0 },
+  { name: 'steel', c: '#a89c92', m: 0.72, r: 0.38, e: 0, p: 0 },
+  { name: 'darksteel', c: '#3a3431', m: 0.7, r: 0.45, e: 0, p: 0 },
+  { name: 'gold', c: '#e8a32e', m: 1, r: 0.26, e: 0, p: 0 },
+  { name: 'glass', c: '#1a0a06', m: 0.9, r: 0.08, e: 0, p: 0 },
+  { name: 'leather', c: '#1c1311', m: 0.05, r: 0.5, e: 0, p: 0 },
+  { name: 'wood', c: '#4a2614', m: 0, r: 0.7, e: 0, p: 0 },
+  { name: 'headlight', c: '#ffd9a0', m: 0, r: 0.3, e: 3.2, p: 0 },
+  { name: 'taillight', c: '#ff1a08', m: 0, r: 0.3, e: 2.6, p: 0 },
+  { name: 'ember', c: '#ff3c06', m: 0, r: 0.4, e: 2.4, p: 0 },
+  { name: 'redcloth', c: '#8a1410', m: 0, r: 0.85, e: 0, p: 1 },
+  { name: 'navy', c: '#151a2c', m: 0.05, r: 0.7, e: 0, p: 0 },
+  { name: 'white', c: '#e8e0d4', m: 0, r: 0.5, e: 0, p: 0 },
+  { name: 'sirenred', c: '#ff2010', m: 0, r: 0.3, e: 2, p: 0 },
+  { name: 'sirenblue', c: '#2050ff', m: 0, r: 0.3, e: 2, p: 0 },
+  { name: 'stone', c: '#4c403a', m: 0, r: 0.9, e: 0, p: 1 },
+  { name: 'horn', c: '#33201a', m: 0, r: 0.42, e: 0, p: 0 },
+  { name: 'olive', c: '#3b3a24', m: 0.3, r: 0.65, e: 0, p: 1 },
+];

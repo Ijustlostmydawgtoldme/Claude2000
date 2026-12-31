@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>model preview</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script src="../js/vendor/three.bundle.js"></script><script src="../js/data/models.js"></script>
+<script src="../js/core/util.js"></script><script src="../js/core/models.js"></script><script src="../js/core/materials.js"></script>
+<script>
+window.boot = async (w, h, pbr = true) => {
+  await HY.models.load(); HY.mats.init({ pbr, hq: pbr, detail: 512 });
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h); document.body.append(r.domElement);
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  const bg = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { n: HY.uniforms.uNoise }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform sampler2D n;void main(){vec3 d=normalize(p);vec2 u=vec2(atan(d.x,d.z)*.32,d.y*.6);float a=texture2D(n,u).b*.6+texture2D(n,u*2.7+.3).r*.4;vec3 c=mix(vec3(.10,.008,.0),vec3(1.,.14,.015),smoothstep(.35,.68,a));c=mix(c,vec3(2.2,.75,.12),smoothstep(.62,.8,a));gl_FragColor=vec4(c*.8,1.);}' }));
+  scene.add(bg);
+  const pm = new THREE.PMREMGenerator(r); scene.environment = pbr ? pm.fromScene(scene, 0.02).texture : null; scene.environmentIntensity = 0.55;
+  scene.add(new THREE.HemisphereLight(0xff8a50, 0x30100a, 0.8));
+  const key = new THREE.DirectionalLight(0xffdcb4, 4.4); key.position.set(-2.4, 3.6, 3.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 2.5; key.shadow.camera.bottom = -2.5; key.shadow.bias = -0.0008; key.shadow.normalBias = 0.01; scene.add(key);
+  const back = new THREE.DirectionalLight(0xff4010, 3.2); back.position.set(3, 2, -3); scene.add(back);
+  const cam = new THREE.PerspectiveCamera(32, w / h, 0.01, 200);
+  window.S = { r, scene, cam, pbr, batches: {} };
+};
+window.put = (name, m, lod = 0, o = {}) => {
+  const k = name + lod + (o.mirror ? 'm' : ''); const b = S.batches[k] = S.batches[k] || new HY.Batch(S.scene, o.mirror ? HY.models.mirrored(name, lod) : HY.models.geo(name, lod), HY.mats.sculpt, 64);
+  const t = o.tint || [1, 1, 1]; b.add(m.elements, t[0], t[1], t[2], o.glow || 0, o.dis || 0, o.flash || 0, o.seed || 0.3, o.heat || 0);
+};
+const eyeGeo = (() => { const mk = (x) => { const g = new THREE.SphereGeometry(0.0172, 20, 14); g.translate(x, -0.0125, 0.079); return g; }; return THREE.mergeGeometries([mk(0.0405), mk(-0.0405)]); })();
+window.eyes = (m, c = [1, .42, .06], a = 1) => { const b = S.batches.eyes = S.batches.eyes || new HY.Batch(S.scene, eyeGeo, HY.mats.eye, 64, { shadow: false }); b.add(m.elements, ...c, a); };
+window.shot = (px, py, pz, tx, ty, tz, fov = 32) => { S.cam.fov = fov; S.cam.updateProjectionMatrix(); S.cam.position.set(px, py, pz); S.cam.lookAt(tx, ty, tz); for (const k in S.batches) S.batches[k].end(); S.r.render(S.scene, S.cam); };
+window.clearAll = () => { for (const k in S.batches) S.batches[k].begin(); };
+</script>

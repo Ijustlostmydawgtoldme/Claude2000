@@ -1,0 +1,4 @@
+node_modules
+tools/models/.cache
+tools/out
+*.wav
