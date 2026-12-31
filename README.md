@@ -74,7 +74,7 @@ To change a sculpt, edit `tools/models/*.mjs`, run `npm i meshoptimizer` in `too
 - No paid asset services were used.
 - The New Year's event has no boss, on purpose.
 - Difficulty is a setting and never ramps up by itself.
-- Boss moves are switched on by difficulty. On Hell a perfect player should win about one fight in ten: every single move has an answer, together they are nearly too much.
+- Boss moves are switched on by difficulty. On Hell every single move has an answer, but together they are nearly too much: a test robot that knows every answer and reacts in 0.2 seconds wins about one fight in seven.
 - The boss tutorial is text, on purpose.
 - The milkshake swap has no visual effects, on purpose. One moment he is there, the next he is a milkshake.
 - The designer outfit uses a made-up brand.
