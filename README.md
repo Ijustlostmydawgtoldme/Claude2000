@@ -12,8 +12,11 @@ No install, no build step. Open `index.html` in Chrome, Edge, Firefox or Safari 
 - **Meme powers and emotes**
   - *Skeleton Banging Shield*: the RAAAAAH emote is timed to every bang in the clip. The locals do it too, and so does a 14 metre golden statue.
   - *FUS RO DAH*: the blast lands exactly on "DAH". It measures how far you fling people.
-  - *I don't feel so good*: THE SNAP turns half of all nearby enemies to dust.
+  - *I don't feel so good*: THE SNAP sends a golden wave over the whole city. Half of everyone turns to dust, drivers and gunship included, and the streets stay half empty for a while.
+  - *Yummers*: poke somebody and he becomes a milkshake, right when his scream gets cut off. Works on brutes, on cars (driver included) and as the final blow on bosses. Carry up to 12, throw them (slippery puddle) or drink them to heal.
+  - *Gucci*: the BONUCCI outfit in the Skin Shop has an immense aura. Triple damage, and it soaks up every hit until it breaks.
   - *Becoming Uncanny*: ten original skull faces. Your HUD portrait gets more uncanny as you get hurt.
+- **Three difficulties**: Chill, Normal and Hell. The game asks once on the first PLAY; change it any time in Settings. It never gets harder on its own.
 - **Crime life**: 7 story missions, 3 bosses, wanted skulls (cops, SWAT, gunship, tank), shops, skins, hats, 20 golden femurs, a race and a survival arena.
 - **Clavicles**, a rideable fire-breathing bone dragon, and a jetpack.
 - **HELL YEAH mode**: epic things fill the meter. When it is full, unleash it.
@@ -33,15 +36,19 @@ Any other day: **NEW YEAR'S PARTY** in the menu starts it with midnight 75 secon
 | Jump, jetpack | Space, hold in the air | JUMP, hold in the air |
 | Sprint, nitro | Shift | push the stick all the way, NITRO |
 | FUS RO DAH / Snap | Q / X | FUS / SNAP |
+| Yummers poke | T | YUM |
+| Milkshake in hand | left mouse throws, right mouse drinks (0 to equip) | THROW / DRINK |
 | Emotes / dragon / HELL YEAH | B / V / H | EMOTE / DRAGON / HELL YEAH |
 | Vehicle / talk / grenade | F / E / G | ENTER / USE / BOMB |
 | Weapons / radio / map | 1-9 or wheel / R / M | WEAPON / RADIO / MAP |
+
+While you emote, everybody stops to watch and nothing can hurt you.
 
 In the air, let go of the gas and tap W/S to flip, A/D to roll.
 
 ## How it is made
 
-Plain scripts, loaded in order by `index.html`. Everything visible and audible is made in code, apart from two sound clips and two billboard pictures supplied by the owner.
+Plain scripts, loaded in order by `index.html`. Everything visible and audible is made in code, apart from four sound clips and two billboard pictures supplied by the owner.
 
 | Folder | What is in it |
 |---|---|
@@ -60,7 +67,10 @@ To change a sculpt, edit `tools/models/*.mjs`, run `npm i meshoptimizer` in `too
 - Tuned for gaming PCs and phones; quality is picked automatically and the resolution adapts to keep the frame rate up.
 - No paid asset services were used.
 - The New Year's event has no boss, on purpose.
+- Difficulty is a setting and never ramps up by itself.
+- The milkshake swap has no visual effects, on purpose. One moment he is there, the next he is a milkshake.
+- The designer outfit uses a made-up brand.
 
 ## Credits
 
-three.js (MIT). Fonts: Metal Mania, New Rocker, Anton, Barlow Condensed (SIL Open Font License). *Auld Lang Syne* is traditional. The shield clip, the FUS RO DAH clip and the two billboard pictures were provided by the owner and belong to their respective rights holders.
+three.js (MIT). Fonts: Metal Mania, New Rocker, Anton, Barlow Condensed (SIL Open Font License). *Auld Lang Syne* is traditional. The shield, FUS RO DAH, Yummers and Ack clips and the two billboard pictures were provided by the owner and belong to their respective rights holders.

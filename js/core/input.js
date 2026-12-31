@@ -3,7 +3,7 @@
 (() => {
   const HY = window.HY, { clamp } = HY;
   const I = (HY.input = { mx: 0, my: 0, dx: 0, dy: 0, hold: {}, hit: {}, wheel: 0, slot: 0, locked: false, enabled: false, lastLook: 0, lastTouch: HY.isTouch && HY.touch });
-  const KEYS = { ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyQ: 'shout', KeyX: 'snap', KeyF: 'enter', Enter: 'enter', KeyE: 'use', KeyG: 'grenade', KeyB: 'emote', KeyT: 'emote', KeyV: 'dragon', KeyH: 'hell', KeyR: 'radio', KeyM: 'map', KeyC: 'crouch' }; // never Ctrl: Ctrl+W closes the tab
+  const KEYS = { ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyQ: 'shout', KeyX: 'snap', KeyF: 'enter', Enter: 'enter', KeyE: 'use', KeyG: 'grenade', KeyB: 'emote', KeyT: 'yum', KeyY: 'yum', KeyV: 'dragon', KeyH: 'hell', KeyR: 'radio', KeyM: 'map', KeyC: 'crouch' }; // never Ctrl: Ctrl+W closes the tab
   const down = {}, press = (a) => { if (!I.hold[a]) I.hit[a] = true; I.hold[a] = true; }, release = (a) => { I.hold[a] = false; };
   I.press = press; I.release = release; I.down = down;
   const typing = (e) => e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';

@@ -181,6 +181,7 @@
     } else if (hold === 3) { r.armR(0.34, 0.2, 0.42, 1.2); r.armL(0.75, 0, 0.75, 1.05); r.grip(0, -0.17, 0.05 + k, 0.24, 0.66, -0.28 + run * 0.35, 0.7, 0, 1, 0.2, false, r.fore); }
     else if (hold === 4) { r.armR(-0.12, 0.26, 0.1, 1.42); r.armL(0.62, 0, 0.75, 0.9); r.grip(0, -0.24, 0.0 + k, 0.13, 0.16, -0.18, 0.97, 0, 1, 0.1, false, r.fore); }
     else if (hold === 5) { r.armR(0.72, 0.38, 0.25, 1.9); r.armL(1.05, 0.2, 0.5, 1.45); r.grip(0, -0.215, 0.36 + k, 0.13, 0.03, 0.3, 0.95, 0, 1, -0.2, false, r.fore); }
+    else if (hold === 6) { r.armL(-0.05 + k, 0.32, 0.4, 0.5); r.armR(0.3, 0.3, 0.2, 1.4); r.grip(0, -0.27, 0.14 + k - run * 0.03, 0.33, 0.02, 1, 0.1 + run * 0.12, 0, 0, 1, true); } // carrying a milkshake without spilling
   };
   // walk / jog / sprint cycle: p = phase, v = speed in m/s
   Po.move = (r, t, p, v, hold = 0, strafe = 0) => {
@@ -277,6 +278,18 @@
     r.torso(-0.06 * up, 0.12 * up, 0); r.head(-0.08 * up, 0.12 * up, 0.05 * up); r.jaw(0.03);
     r.armL(1.3 * up, 0.42, 0.2, 1.15 * up + 0.35 + 0.1 * s, -0.25 * s, 0, 0.3 * s); r.armR(-0.05, 0.28, 0.35, 0.4); r.handL = u < 0.9 ? 0 : 1;
   };
+  // "Yummers": a smug look, then one finger into the belly. goal = the poke point in torso space, contact at 1.0
+  const POKE = [-0.2, 0.2, 0.3];
+  Po.poke = (r, u, goal) => {
+    const up = smooth(0.05, 0.4, u) * (1 - smooth(1.42, 1.7, u)), k = kf(u, 0.84, 0, 1.0, 1, 1.34, 1, 1.6, 0), wag = sin(u * 13) * 0.03 * up * (1 - k);
+    r.hips(0, -0.04 - 0.03 * k, 0.03 * k, 0, 0, 0); r.torso(0.1 * up + 0.2 * k, 0.32 * up + 0.1 * k, 0); r.head(-0.05 * up, -0.3 * up, 0.24 * up - 0.1 * k); r.jaw(kf(u, 0.14, 0.03, 0.22, 0.3, 0.36, 0.26, 0.44, 0.02, 0.5, 0.03, 0.56, 0.2, 0.66, 0.12, 0.78, 0.04)); r.legL(0.12 + 0.2 * k, 0.12, 0.2, 0.2 + 0.2 * k, 0.05); r.legR(-0.12 - 0.12 * k, 0.14, 0.3, 0.18, 0.25);
+    r.armL(-0.28 * up, 0.42, 0.9, 0.9 * up + 0.3); // the other hand rests on the hip
+    const g = goal || [-0.1, 0.05, 0.62], L = (i) => lerp(POKE[i], g[i], k) + (i === 1 ? wag : 0); let dx = g[0] - POKE[0], dy = g[1] - POKE[1], dz = g[2] - POKE[2]; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; const rise = (1 - k) * 0.55; r.armR(0.9 * up, 0.25, 0.3, 1.5 * up); if (up > 0.25) r.grip(0, L(0), L(1), L(2), dx, dy + rise, dz, 0, 1, -0.3, false); r.handR = 3;
+  };
+  // the moment it dawns on you that you are about to be dairy
+  Po.shocked = (r, t, k) => { const q = sin(t * 61) * 0.03 * k; r.hips(0, 0.03 * k, -0.05 * k, 0, 0, 0); r.torso(-0.3 * k, 0, q); r.head(-0.35 * k + 0.4 * (1 - k), 0, q); r.jaw(0.05 + 0.85 * k); r.armL(0.9 * k, 0.3 + 1.0 * k, 0, 0.4 + 0.9 * k); r.armR(0.9 * k, 0.3 + 1.0 * k, 0, 0.4 + 0.9 * k); r.legL(0.1, 0.12 + 0.1 * k, 0.1, 0.15); r.legR(-0.05, 0.12 + 0.1 * k, 0.1, 0.15); r.handL = r.handR = 1; };
+  // straw to the teeth, head back
+  Po.drink = (r, u) => { const k = smooth(0, 0.22, u) * (1 - smooth(0.86, 1, u)), g = sin(u * 60) * 0.012 * k; r.torso(-0.1 * k, 0, 0); r.head(-0.2 * k + g, 0.05 * k, 0); r.jaw(0.05 + 0.08 * k + g * 2); r.armL(-0.05, 0.35, 0.5, 0.7); r.armR(0.9, 0.3, 0.2, 1.6); r.grip(0, lerp(-0.27, -0.09, k), lerp(0.14, 0.42, k) + g, lerp(0.33, 0.3, k), lerp(0.02, 0.12, k), lerp(1, 0.86, k), lerp(0.1, -0.42, k), 0, 0, 1, true); };
   Po.tpose = (r, t) => { const b = sin(t * 2) * 0.008; r.hips(0, b, 0); r.torso(0, 0, 0); r.head(0, 0, 0); r.jaw(0); r.legL(0, 0.0, 0, 0); r.legR(0, 0.0, 0, 0); r.armL(0, PI / 2, 0, 0); r.armR(0, PI / 2, 0, 0); r.handL = r.handR = 1; };
   Po.guitar = (r, t) => { // power stance, windmill every fourth beat
     const bt = t * 2.6, b = bt % 1, bar = Math.floor(bt) % 8, hb = sin(b * PI), wind = bar === 7;

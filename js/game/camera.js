@@ -33,6 +33,8 @@
     if (abs(cam.fov - f2) > 0.02) { cam.fov = f2; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     const R = HY.R.fx, sp = car ? sat((car.speed - 26) / 48) : drag ? sat((drag.speed - 22) / 50) * 0.7 : P.sprinting ? 0.1 : 0; C.rad = damp(C.rad || 0, sp * 0.75 + (car && car.nitroOn ? 0.55 : 0) + (C.burst || 0), 6, rdt); C.burst = max(0, (C.burst || 0) - rdt * 1.8); R.radial = C.rad; R.ca = damp(R.ca, q * 0.012 + sp * 0.003 + (C.burst || 0) * 0.01, 10, rdt);
   };
+  // in close-ups nobody gets to stand between the camera and Johnny
+  const CLOSE = { yum: 1, emote: 1, snap: 1, hell: 1 }; C.blocks = (x, z, r) => { const S = C.shot; if (!S || !CLOSE[S.id]) return false; const c = HY.R.cam.position, P = HY.player, dx = P.x - c.x, dz = P.z - c.z, l2 = dx * dx + dz * dz || 1, u = ((x - c.x) * dx + (z - c.z) * dz) / l2; if (u > 0.86 || u < -0.2) return false; return Math.hypot(x - c.x - dx * u, z - c.z - dz * u) < r + 0.55; };
   // project a world point to the screen (for labels); false when behind the camera
   const pj = new THREE.Vector3(); C.project = (x, y, z, out) => { pj.set(x, y, z).applyMatrix4(HY.R.cam.matrixWorldInverse); if (pj.z > -0.2) return false; out.d = -pj.z; pj.applyMatrix4(HY.R.cam.projectionMatrix); out.x = (pj.x * 0.5 + 0.5) * HY.R.w; out.y = (-pj.y * 0.5 + 0.5) * HY.R.h; return true; };
 })();

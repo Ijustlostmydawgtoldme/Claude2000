@@ -43,18 +43,18 @@
 
   // ---------------------------------------------------------------- shared material for everything static
   HY.makeCityMat = (tex, q) => {
-    const m = q.pbr ? new THREE.MeshStandardMaterial({ envMapIntensity: 0.8 }) : new THREE.MeshLambertMaterial(), U = { uFac: { value: tex }, uTime: HY.uniforms.uTime, uNoise: HY.uniforms.uNoise, uNight: (HY.uniforms.uNight = HY.uniforms.uNight || { value: 0 }) };
+    const m = q.pbr ? new THREE.MeshStandardMaterial({ envMapIntensity: 0.8 }) : new THREE.MeshLambertMaterial(), U = { uFac: { value: tex }, uTime: HY.uniforms.uTime, uNoise: HY.uniforms.uNoise, uNight: (HY.uniforms.uNight = HY.uniforms.uNight || { value: 0 }), uSnap: HY.uniforms.uSnap };
     m.defines = { HY_CITY: 1 }; m.customProgramCacheKey = () => 'city' + m.type;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aB; attribute vec4 aC; varying vec2 vU; varying vec4 vB; varying vec3 vC; varying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU = uv; vB = aB; vC = aC.rgb * 1.992; vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal;');
       let f = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform highp sampler2DArray uFac; uniform sampler2D uNoise; uniform float uTime, uNight; varying vec2 vU; varying vec4 vB; varying vec3 vC; varying vec3 vW; varying vec3 vWN; float hyMask; vec3 hyEm;
+        uniform highp sampler2DArray uFac; uniform sampler2D uNoise; uniform float uTime, uNight; uniform vec4 uSnap; varying vec2 vU; varying vec4 vB; varying vec3 vC; varying vec3 vW; varying vec3 vWN; float hyMask; vec3 hyEm; // uSnap: where somebody snapped, how far the wave got, how many lights it puts out
         float hyH(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`)
         .replace('#include <color_fragment>', `
         float L = floor(vB.x + .5); vec4 tx = texture(uFac, vec3(vU, L)); vec4 nz = texture2D(uNoise, vW.xz * .013 + vW.y * .007);
-        vec3 bs = tx.rgb * vC * (.82 + nz.b * .7) * (L > 10.5 ? 1.45 : 1.12); hyMask = tx.a; hyEm = vec3(0.); float lit = vB.z;
-        if (lit < 1.01) { vec2 cell = floor(vU * 4. + .0005); float h = hyH(vec3(cell, vB.y)), h2 = hyH(vec3(cell + 19., vB.y + 3.)); float on = step(h, lit);
+        vec3 bs = tx.rgb * vC * (.82 + nz.b * .7) * (L > 10.5 ? 1.45 : 1.12); hyMask = tx.a; hyEm = vec3(0.); float lit = vB.z, sd = distance(vW.xz, uSnap.xy);
+        if (lit < 1.01) { vec2 cell = floor(vU * 4. + .0005); float h = hyH(vec3(cell, vB.y)), h2 = hyH(vec3(cell + 19., vB.y + 3.)); float on = step(h, lit); on *= 1. - step(sd, uSnap.z) * step(hyH(vec3(cell + 41., vB.y + 7.)), uSnap.w);
           vec3 wc = h2 < .55 ? vec3(1., .33, .06) : h2 < .82 ? vec3(1., .56, .17) : h2 < .94 ? vec3(1., .09, .025) : vec3(.55, .2, 1.);
           float fl = h2 > .8 && h > .1 ? .75 + .25 * sin(uTime * (6. + h * 20.) + h2 * 60.) : 1.;
           hyEm = wc * hyMask * on * (.55 + 1.5 * h2 * h2) * fl; bs *= mix(1., .55, hyMask);
@@ -65,6 +65,7 @@
             float s2 = smoothstep(.60, .70, st + smoothstep(140., 50., vr) * .12) * smoothstep(385., 260., vr); s2 *= 1. - smoothstep(12., 17., 13. - abs(vW.x - ${MAP.VX}.) + 14. ) * step(-730., vW.z) * step(0., vq.y);
             hyEm += mix(vec3(.9, .07, .005), vec3(3.4, 1.0, .12), fl2 * fl2 * 1.5) * s2 * (1.1 + smoothstep(230., 60., vr)); bs *= 1. - s2 * .8; }
         #endif
+        hyEm += (vec3(1.35, .52, .11) * exp(-abs(sd - uSnap.z) * .13) + vec3(.4, .1, .015) * step(sd, uSnap.z) * exp((sd - uSnap.z) * .03)) * step(.01, uSnap.w) * step(uSnap.z, 1040.);
         float ug = exp(-max(vW.y, 0.) * .16); hyEm += vec3(1., .16, .02) * ug * (1. - abs(vWN.y)) * .05 * (.4 + nz.r) * step(L, 11.5); hyEm += bs * vB.w * vec3(2.4, 1.0, .5);
         diffuseColor.rgb = bs;`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += hyEm;');
