@@ -44,7 +44,11 @@
     taunt() { this.set('taunt'); bangs++; this.clip = HY.audio.clip('shield', { x: this.x, y: this.y + 1, z: this.z, vol: 0.9, duck: 0.5 }); this.bang = 0; for (const f of HY.foes) if (f !== this && !f.dead && f.st === 'free' && HY.dist2(f.x, f.z, this.x, this.z) < 160 && f.type !== 'bomber') { f.set('cheer'); f.cheerT = rand(1.2, 2); } if (chance(0.5)) HY.hud.say(this, 'RAAAAAAAH!', 1.8); }
     cancelTaunt() { if (this.clip) { this.clip.stop(); this.clip = null; } }
     fear(t = 4) { if (this.dead || this.boss || this.st === 'dust' || this.st === 'fling') return; this.cancelTaunt(); this.set('fear'); this.fearT = t + rand(1.5); if (chance(0.35)) HY.audio.play('eek', { x: this.x, y: this.y, z: this.z, vol: 0.7, rate: rand(0.8, 1.3), gap: 0.15 }); }
-    goto(dt, dx, dz, sp, turn = 9) { const l = hypot(dx, dz) || 1; this.steer(dt, (dx / l) * sp, (dz / l) * sp, 34); this.face(atan2(dx, dz), turn, dt); }
+    goto(dt, dx, dz, sp, turn = 9) {
+      const l = hypot(dx, dz) || 1; let x = dx / l, z = dz / l;
+      if (this.round > 0) { this.round -= dt; const q = x; x = -z * this.side; z = q * this.side; } else if (this.onG && sp > 1 && this.D > 5 && this.speed < sp * 0.15) { if ((this.jam = (this.jam || 0) + dt) > 0.4) { this.jam = 0; this.round = rand(0.5, 0.9); this.side = -this.side; } } else this.jam = 0; // pushing against something without getting anywhere? Walk around it
+      this.steer(dt, x * sp, z * sp, 34); this.face(atan2(dx, dz), turn, dt);
+    }
 
     think(dt, D, dx, dz) {
       const k = this.k, T = this.prey || P.car || P.dragon || P; this.see -= dt; if (this.see <= 0) { this.see = rand(0.25, 0.45); this.seen = D < (k.gun ? k.gun.range : 40) && HY.world.clear(this.x, this.y + 1.6 * this.s, this.z, T.x, T.y + 1.2, T.z); const L = HY.LV; if (!this.aggro && angry < L.near && ((this.seen && D < 36 * L.sight) || D < 11 * L.sight)) { angry++; this.alert(); } }
