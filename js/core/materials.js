@@ -111,10 +111,13 @@
   `;
   const fragEmis = /* glsl */ `
   totalEmissiveRadiance += vMA.rgb * vMB.z * (.85 + .15 * sin(uTime * 7. + vOP.x * 9.));
+  #ifndef STANDARD
+    { vec3 rv = reflect(-normalize(vViewPosition), normal); vec3 sk = mix(vec3(.10, .02, .03), vec3(1.25, .50, .20), smoothstep(-.25, .85, rv.y)) + vec3(1.6, 1.2, .9) * pow(max(rv.y * .8 + rv.z * .35, 0.), 14.); totalEmissiveRadiance += sk * (hyBone > .5 ? .03 : .05 + hyMetal * .5) * mix(vec3(1.), hyBase * 1.4, hyMetal) * (1. - hyRough * .7) * hyAO; }
+  #endif
   { vec3 vv = normalize(vViewPosition); float fr = pow(1. - clamp(dot(vv, normal), 0., 1.), 3.2);
     totalEmissiveRadiance += uRim * uRimPow * fr * hyAO * (.35 + .65 * clamp(normal.y * .5 + .6, 0., 1.)) * (hyBase * 1.6 + .05);
     totalEmissiveRadiance += vTint.rgb * vTint.a * (.25 + 1.5 * fr);
-    totalEmissiveRadiance += vec3(1., .82, .55) * vFx.y * 1.4;
+    totalEmissiveRadiance += vec3(1., .72, .42) * vFx.y * (.22 + .9 * fr);
     float pulse = .72 + .28 * sin(uTime * 5. + vOP.y * 14. + vFx.z * 40.);
     float veins = max(smoothstep(.22, .8, hyDet.b), smoothstep(-.2, -.75, vSh.y) * .8);
     totalEmissiveRadiance += vec3(5.2, 1.25, .16) * veins * vFx.w * pulse * hyBone + vec3(1.1, .16, .02) * vFx.w * .16 * (1. - hyAO);

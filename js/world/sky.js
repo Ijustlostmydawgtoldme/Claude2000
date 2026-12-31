@@ -64,7 +64,7 @@
     const fill = (Sky.fill = new THREE.DirectionalLight(0xc85a86, q.pbr ? 1.5 : 1.25)); fill.position.set(-0.5, 0.55, 0.75).multiplyScalar(100); scene.add(fill); // magenta bounce so south-facing sides read
     const lamp = (Sky.lamp = new THREE.DirectionalLight(0xffe0c4, q.pbr ? 1.15 : 1.0)); scene.add(lamp, lamp.target); // soft light from behind the camera keeps characters readable
     if (q.shadows) { const c = sun.shadow.camera, r = Sky.range; sun.shadow.mapSize.set(q.shadowSize, q.shadowSize); c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 420; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2; }
-    Sky.pts = Array.from({ length: q.dragLights }, () => { const l = new THREE.PointLight(0xff6a20, 0, 40, 1.8); l.life = 0; scene.add(l); return l; });
+    Sky.pts = Array.from({ length: q.dragLights }, () => { const l = new THREE.PointLight(0xff6a20, 0, 40, 1.8); l.life = 0; l.peak = 0; scene.add(l); return l; });
 
     // embers drifting around the camera
     const n = q.embers, g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), R = new Float32Array(n); for (let i = 0; i < n; i++) { P[i * 3] = Math.random() * 60; P[i * 3 + 1] = Math.random() * 30; P[i * 3 + 2] = Math.random() * 60; R[i] = Math.random(); }
@@ -88,9 +88,9 @@
     Sky.lava.position.x = Math.round(cam.x / 100) * 100; Sky.lava.position.z = Math.round(cam.z / 100) * 100; Sky.embers.material.uniforms.px.value = HY.R.pr * HY.R.h / 720;
     nextBolt -= dt; if (nextBolt < 0) { nextBolt = HY.rand(9, 26); Sky.lightning = 1; u.uFlashDir.value.set(HY.rand(-1, 1), 0.32, HY.rand(-1, 1)).normalize(); HY.emit('thunder'); }
     Sky.lightning = Math.max(0, Sky.lightning - dt * 1.7); const L = Sky.lightning; u.uFlash.value = L * (0.55 + 0.45 * Math.sin(L * 43)) * (HY.save.opt.flash ? 1 : 0.25);
-    for (const l of Sky.pts) if (l.life > 0) { l.life -= dt; const k = Math.max(0, l.life / l.max); l.intensity = l.power * k * k; }
+    for (const l of Sky.pts) if (l.life > 0) { l.life -= Math.max(dt, 0.004); const k = Math.max(0, l.life / l.max); l.intensity = l.peak * k * k; }
   };
   let R0 = 0, H0 = 0;
   // borrow a real light for an explosion or muzzle flash
-  Sky.light = (x, y, z, color, power, life, dist = 34) => { const P = Sky.pts; if (!P.length) return; let b = P[0]; for (const l of P) if (l.life < b.life) b = l; b.position.set(x, y, z); b.color.set(color); b.power = power; b.intensity = power; b.life = b.max = life; b.distance = dist; };
+  Sky.light = (x, y, z, color, power, life, dist = 34) => { const P = Sky.pts; if (!P.length) return; let b = P[0]; for (const l of P) if (l.life < b.life) b = l; b.position.set(x, y, z); b.color.set(color); b.peak = b.intensity = power; b.life = b.max = life; b.distance = dist; };
 })();

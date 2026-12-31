@@ -24,6 +24,8 @@
   const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; return a; };
   let save = fresh();
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) save = merge(fresh(), s); } catch (e) { /* private mode: play without saving */ }
+  // when a new version of the published page loads itself, carry the running game's progress across
+  const hot = window.claude && window.claude.hot; try { if (hot && hot.data && hot.data.save && hot.data.save.v === 1) save = merge(fresh(), hot.data.save); if (hot && hot.snapshot) hot.snapshot(() => ({ save: HY.save })); } catch (e) { /* not running on claude.ai */ }
   HY.save = save;
   let timer = 0;
   HY.store = () => { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(HY.save)); } catch (e) { /* storage blocked */ } }, 400); };

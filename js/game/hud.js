@@ -42,7 +42,7 @@
 
   const pj = {}; H.update = (rdt) => {
     frame++; const S = HY.save, car = P.car, W = HY.WEAPONS[P.weapon]; cls(document.body, 'touch', !!I.lastTouch, 'touch'); if (HY.isTouch) vis(E.touch, !!I.lastTouch, 'tv');
-    cls(E.hud, 'cine', !!(HY.cam.shot && ['intro', 'boss'].includes(HY.cam.shot.id)), 'cine'); hintT -= rdt; if (hintT <= 0 && set.hintS) { E.hint.classList.remove('on'); set.hintS = ''; } capT -= rdt; if (capT <= 0) cls(E.caption, 'on', false, 'capx' + (capT > -rdt * 2 ? 1 : 0)); if (capT <= 0) E.caption.classList.remove('on');
+    cls(E.hud, 'cine', !!(HY.cam.shot && ['intro', 'boss', 'drop'].includes(HY.cam.shot.id)), 'cine'); hintT -= rdt; if (hintT <= 0 && set.hintS) { E.hint.classList.remove('on'); set.hintS = ''; } capT -= rdt; if (capT <= 0) cls(E.caption, 'on', false, 'capx' + (capT > -rdt * 2 ? 1 : 0)); if (capT <= 0) E.caption.classList.remove('on');
     if (H.moneyV === undefined) H.moneyV = S.money; const dm = S.money - H.moneyV; if (dm) { H.moneyV += abs(dm) < 3 ? dm : dm * min(1, rdt * 9); txt(E.money, HY.fmtMoney(round(H.moneyV)), 'mon'); } else txt(E.money, HY.fmtMoney(S.money), 'mon');
     if (set.st !== HY.law.stars) { set.st = HY.law.stars; [...E.stars.children].forEach((c, i) => c.classList.toggle('on', 4 - i < HY.law.stars)); } cls(E.stars, 'fade', HY.law.stars > 0 && !HY.law.seen && HY.law.hide > 1.5, 'stf');
     sx(E.hp, max(0, P.hp / P.maxHp), 'hp'); txt(E.hpt, String(max(0, Math.ceil(P.hp))), 'hpt'); sx(E.ar, P.armor / 100, 'ar'); sx(E.fu, P.fuel / 100, 'fu'); cls(E.vitals, 'low', P.hp < 28, 'low');

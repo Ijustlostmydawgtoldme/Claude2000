@@ -19,8 +19,10 @@
     // streets are big and made of stone
     verbSend = ctx.createConvolver(); const n = Math.floor(ctx.sampleRate * 1.5), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += ((Math.random() * 2 - 1) - lp) * (0.75 - 0.6 * t); d[i] = lp * Math.pow(1 - t, 2.6) * (i < 400 ? i / 400 : 1); } } verbSend.buffer = ir; const vg = ctx.createGain(); vg.gain.value = 0.3; verbSend.connect(vg); vg.connect(sfxBus);
     A.volume(); A.ready = true; if (ctx.state !== 'running') ctx.resume().catch(() => {});
-    // build the sounds a few at a time so nothing hitches
-    const names = Object.keys(HY.sfx).filter((k) => !HY.sfx[k].lazy); let i = 0; const step = () => { const t = performance.now(); while (i < names.length && performance.now() - t < 6) get(names[i++]); if (i < names.length) setTimeout(step, 30); else HY.emit('sfxready'); }; step(); loadClips();
+    // synthesise on a worker thread; without workers (double-clicked page) build a few at a time instead
+    const all = Object.keys(HY.sfx), names = all.filter((k) => !HY.sfx[k].lazy).concat(all.filter((k) => HY.sfx[k].lazy)); let i = 0; const step = () => { const t = performance.now(); while (i < names.length && performance.now() - t < 6) get(names[i++]); if (i < names.length) setTimeout(step, 40); };
+    try { const w = new Worker('js/core/sfxworker.js'); w.onmessage = (e) => { const [n, b] = e.data; if (!bufs[n]) bufs[n] = toBuf(b); if (++i >= names.length) w.terminate(); }; w.onerror = (e) => { e.preventDefault(); step(); }; w.postMessage(names); } catch (e) { step(); }
+    loadClips();
   };
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {}); });
   A.volume = () => { if (!ctx) return; const o = HY.save.opt; sfxBus.gain.setTargetAtTime(o.sfx * 0.95, ctx.currentTime, 0.05); musBus.gain.setTargetAtTime(o.music * 0.62, ctx.currentTime, 0.05); if (el) el.volume = clamp(o.music * 0.5, 0, 1); };

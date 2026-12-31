@@ -42,7 +42,7 @@
     goto(dt, dx, dz, sp, turn = 9) { const l = hypot(dx, dz) || 1; this.steer(dt, (dx / l) * sp, (dz / l) * sp, 34); this.face(atan2(dx, dz), turn, dt); }
 
     think(dt, D, dx, dz) {
-      const k = this.k, T = P.car || P.dragon || P; this.see -= dt; if (this.see <= 0) { this.see = rand(0.25, 0.45); this.seen = D < (k.gun ? k.gun.range : 40) && HY.world.clear(this.x, this.y + 1.6 * this.s, this.z, T.x, T.y + 1.2, T.z); if (!this.aggro && ((this.seen && D < 30) || D < 9)) this.alert(); }
+      const k = this.k, T = P.car || P.dragon || P; this.see -= dt; if (this.see <= 0) { this.see = rand(0.25, 0.45); this.seen = D < (k.gun ? k.gun.range : 40) && HY.world.clear(this.x, this.y + 1.6 * this.s, this.z, T.x, T.y + 1.2, T.z); if (!this.aggro && ((this.seen && D < 36) || D < 11)) this.alert(); }
       if (this.brain) { if (this.brain(dt, D, dx, dz) !== false) return; }
       if (!this.aggro || P.dead) { // stroll around town being menacing
         this.wt -= dt; if (this.wt <= 0) { this.wt = rand(2, 6); if (chance(0.35)) { this.wx = this.wz = 0; } else { const a = floor(rand(4)) * PI / 2 + rand(-0.2, 0.2); this.wx = sin(a); this.wz = cos(a); } if (P.dead && D < 26 && chance(0.7)) { this.set('dance'); this.danceT = 5; this.style = floor(rand(4)); return; } } const ax = this.x + this.wx * 2.4, az = this.z + this.wz * 2.4; if ((this.wx || this.wz) && !HY.nav.open(ax, az)) { this.wx = -this.wx; this.wz = -this.wz; } if (this.wx || this.wz) this.goto(dt, this.wx, this.wz, 1.7, 5); else this.steer(dt, 0, 0, 20); return;
@@ -86,7 +86,7 @@
     }
     render() { this.draw(); if (this.type === 'bomber' && this.st !== 'dust') { const m = this.rig.m, x = (m[96 + 12] + m[144 + 12]) / 2, y = (m[96 + 13] + m[144 + 13]) / 2 + 0.12, z = (m[96 + 14] + m[144 + 14]) / 2; BM[0] = BM[5] = BM[10] = 1.7; BM[12] = x; BM[13] = y; BM[14] = z; BM[15] = 1; HY.sk.part('skull', BM, [0.25, 0.2, 0.2], { heat: 1.4, flash: (sin(this.time * 24) > 0.4 ? 0.6 : 0) }); if (chance(0.7)) HY.fx.flame(x, y + 0.24, z, 0.42); } }
   }
-  const BM = new Float32Array(16); HY.Foe = Foe; HY.diff = 1;
+  const BM = new Float32Array(16); HY.Foe = Foe; HY.diff = 0.7;
   // bangs in the meme clip: three slow, three fast, three faster
   HY.BANGS = [0.5, 0.995, 1.495, 3.605, 3.853, 4.107, 5.494, 5.622, 5.748];
 
@@ -101,14 +101,15 @@
   S.spot = (rmin, rmax, bias = 0) => { for (let i = 0; i < 24; i++) { const sp = P.car ? P.car.speed : 0, base = sp > 8 ? atan2(P.car.vx, P.car.vz) : HY.cam.yaw, a = bias || sp > 8 ? base + rand(-1.1, 1.1) : rand(6.283), d = rand(rmin, rmax) + sp * 1.4, x = P.x + sin(a) * d, z = P.z + cos(a) * d; if (abs(x) > 388 || abs(z) > 388 || !HY.nav.open(x, z)) continue; const y = HY.world.ground(x, z, 3); if (y > 1.5 || y < -0.5) continue; return { x, y, z, d }; } return null; };
   S.inView = (x, y, z) => { const c = HY.cam, dx = x - P.x, dz = z - P.z, d = hypot(dx, dz) || 1; return (dx * c.fx + dz * c.fz) / d > 0.35 && HY.world.clear(HY.R.cam.position.x, HY.R.cam.position.y, HY.R.cam.position.z, x, y + 1.4, z); };
   S.type = () => { const w = HY.law ? HY.law.stars : 0, n = HY.save.stats.kills, r = Math.random(); if (w >= 3 && r < 0.55) return chance(0.7) ? 'swat' : 'cop'; if (w >= 1 && r < 0.42) return 'cop'; const q = Math.random(), h = min(1, n / 60 + Object.keys(HY.save.done).length * 0.12); if (q < 0.045 * h + 0.008 && !HY.foes.some((f) => f.s > 1.4)) return 'brute'; if (q < 0.1 + 0.08 * h) return 'bomber'; if (q < 0.3 + 0.06 * h) return 'banger'; if (q < 0.42 + 0.16 * h) return chance(0.6) ? 'gunner' : 'blaster'; return 'grunt'; };
-  S.update = (dt) => {
+  let navT = 0; S.update = (dt) => {
+    navT -= dt; if (navT <= 0) { navT = 0.3; HY.diff = 0.7 + 0.05 * Object.keys(HY.save.done).length; HY.nav.update(P.x, P.z, 34); }
     melees = shooters = bangs = 0; for (const f of HY.foes) { if (f.st === 'atk') melees++; if (f.st === 'shoot') shooters++; if (f.st === 'taunt') bangs++; }
     for (let i = HY.foes.length - 1; i >= 0; i--) { const f = HY.foes[i]; if (!f.alive || (f.D > (f.keep ? 400 : 125) && !f.boss && f.D !== undefined)) { f.cancelTaunt(); HY.foes.splice(i, 1); } }
     // keep them from standing inside each other
     const F = HY.foes; for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) { const a = F[i], b = F[j], dx = b.x - a.x, dz = b.z - a.z, r = (a.r + b.r) * 1.25, d = dx * dx + dz * dz; if (d > r * r || d < 1e-6 || abs(a.y - b.y) > 1.6) continue; const l = Math.sqrt(d), k = ((r - l) / l) * 0.5 * min(1, dt * 14); a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
     if (P.canBeHit() && P.st !== 'fling') for (const f of F) { const dx = P.x - f.x, dz = P.z - f.z, r = P.r + f.r, d = dx * dx + dz * dz; if (d < r * r && d > 1e-5 && abs(P.y - f.y) < 1.7 * f.s && f.st !== 'dust') { const l = Math.sqrt(d), k = (r - l) / l; P.x += dx * k * 0.6; P.z += dz * k * 0.6; f.x -= dx * k * 0.4; f.z -= dz * k * 0.4; } }
-    if (!S.on || S.hold || P.dead) return; S.t -= dt; const w = HY.law ? HY.law.stars : 0, cap = Math.round(HY.R.q.enemies * S.mult * (0.68 + w * 0.08)); if (S.t > 0 || F.length >= cap) return; S.t = w ? 0.45 : 0.8; const far = abs(P.x) > 420 || abs(P.z) > 420; if (far) return;
-    const p = S.spot(F.length < 5 ? 14 : 24, 62); if (!p) return; const vis = S.inView(p.x, p.y, p.z); if (vis && p.d > 40) return; const type = S.only ? pick(S.only) : S.type(); new Foe(type, p.x, p.z, { y: p.y, rise: vis, aggro: HY.law && HY.law.stars > 0 && TYPES[type].law });
+    if (!S.on || S.hold || P.dead) return; S.t -= dt; const w = HY.law ? HY.law.stars : 0, cap = Math.round(HY.R.q.enemies * S.mult * (0.8 + w * 0.06)); if (S.t > 0 || F.length >= cap) return; let close = 0; for (const f of F) if (f.D < 26 && f.aggro) close++; S.t = close < 3 ? 0.3 : w ? 0.5 : 0.9; const far = abs(P.x) > 420 || abs(P.z) > 420; if (far) return;
+    const p = S.spot(close < 3 ? 13 : 24, close < 3 ? 36 : 58); if (!p) return; const vis = S.inView(p.x, p.y, p.z); if (vis && p.d > 40) return; const type = S.only ? pick(S.only) : S.type(); new Foe(type, p.x, p.z, { y: p.y, rise: vis, aggro: (HY.law && HY.law.stars > 0 && TYPES[type].law) || (close < 4 && chance(0.8)) });
   };
   S.clear = (keep) => { for (const f of [...HY.foes]) if (!keep || !keep(f)) { f.cancelTaunt(); f.alive = false; } HY.foes = HY.foes.filter((f) => f.alive); };
 })();

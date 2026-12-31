@@ -30,7 +30,7 @@
     const gl = r.getContext(); R.half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
     const fs = (frag, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float; varying vec2 v;\n' + frag, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
     R.mBright = fs(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); float w = 0.;
-      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec3 s = min(texture2D(t, v + vec2(i, j) * px).rgb, vec3(14.)); float k = 1. / (1. + max(s.r, max(s.g, s.b))); c += s * k; w += k; }
+      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec3 s = min(texture2D(t, v + vec2(i, j) * px).rgb, vec3(9.)); float k = 1. / (1. + max(s.r, max(s.g, s.b))); c += s * k; w += k; }
       c /= w; float l = max(c.r, max(c.g, c.b)); float k = clamp(l - .62, 0., 1.4); k = k * k / 2.8; gl_FragColor = vec4(c * max(k, l - 1.15) / max(l, .0001), 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     R.mDown = fs(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = texture2D(t, v).rgb * 4.; c += texture2D(t, v + px).rgb + texture2D(t, v - px).rgb + texture2D(t, v + vec2(px.x, -px.y)).rgb + texture2D(t, v + vec2(-px.x, px.y)).rgb; gl_FragColor = vec4(c / 8., 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     R.mUp = fs(`uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec3 c = texture2D(t, v + vec2(-2., 0.) * px).rgb + texture2D(t, v + vec2(2., 0.) * px).rgb + texture2D(t, v + vec2(0., 2.) * px).rgb + texture2D(t, v + vec2(0., -2.) * px).rgb;
@@ -69,7 +69,7 @@
     r.setRenderTarget(R.main); r.clear(true, true, false); r.render(R.scene, R.cam); R.stats = { calls: r.info.render.calls, tris: r.info.render.triangles };
     pass(R.mBright, R.main, M[0]);
     for (let i = 1; i < M.length; i++) pass(R.mDown, M[i - 1], M[i]);
-    for (let i = M.length - 1; i > 0; i--) pass(R.mUp, M[i], M[i - 1], 0.92);
+    for (let i = M.length - 1; i > 0; i--) pass(R.mUp, M[i], M[i - 1], 0.84);
     const u = R.mFinal.uniforms; u.b.value = M[0].texture; u.time.value = time % 61; u.asp.value = R.w / R.h;
     for (const k of ['ca', 'radial', 'hurt', 'gray', 'uncanny', 'flash', 'vig', 'exposure', 'bloom', 'sat']) u[k].value = f[k];
     pass(R.mFinal, R.main, null);

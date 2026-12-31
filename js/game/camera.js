@@ -6,7 +6,7 @@
   const V = new THREE.Vector3(), T = new THREE.Vector3(); let idle = 0;
   C.reset = (yaw) => { C.yaw = yaw; C.pitch = -0.1; C.snap = true; C.shot = null; };
   // run a scripted shot: fn(t, cam, target) positions the camera; ends after dur seconds of real time
-  C.play = (dur, fn, o = {}) => { C.shot = { t: 0, dur, fn, blend: o.blend === undefined ? 0.35 : o.blend, id: o.id || '' }; C.sx = HY.R.cam.position.x; C.sy = HY.R.cam.position.y; C.sz = HY.R.cam.position.z; };
+  C.play = (dur, fn, o = {}) => { if (C.shot && C.shot.id === 'drop' && o.id !== 'nye') return;  C.shot = { t: 0, dur, fn, blend: o.blend === undefined ? 0.35 : o.blend, id: o.id || '' }; C.sx = HY.R.cam.position.x; C.sy = HY.R.cam.position.y; C.sz = HY.R.cam.position.z; };
   C.stop = (id) => { if (C.shot && (!id || C.shot.id === id)) C.shot = null; };
 
   C.update = (dt, rdt) => { // dt = game time, rdt = real time

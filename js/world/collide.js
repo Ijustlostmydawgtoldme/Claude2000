@@ -11,7 +11,7 @@
   M.inCanal = (x, z) => x > -179 && x < -157 && abs(z) < 392 && !bridge(z);
 
   // height of the bare ground (city slab, shore, volcano with its highway)
-  const highway = (z) => { const t = clamp((-428 - z) / 272, 0, 1); return 112 * t * (0.86 + 0.14 * t); };
+  const highway = (z) => { const t = clamp((-430 - z) / 270, 0, 1), a = 0.3; return (112 * (t < a ? (t * t) / (2 * a) : t - a / 2)) / (1 - a / 2); }; // eases out of the city, then climbs steadily
   M.highway = highway;
   const terrain = (HY.terrain = (x, z) => {
     const ax = abs(x), az = abs(z);

@@ -16,7 +16,7 @@
 
   // ---------------------------------------------------------------- taking damage
   P.hurt = (dmg, h = {}) => {
-    if (P.dead || P.god || P.safe > 0) return; if (P.hell > 0) dmg *= 0.35; const F = HY.fx, src = h.src;
+    if (P.dead || P.god || P.safe > 0) return; if (P.hell > 0) dmg *= 0.35; if (h.type === 'blast' && h.src !== P) dmg *= 0.5; const F = HY.fx, src = h.src;
     if (P.blocking && h.type !== 'fire' && -(h.dx * sin(P.yaw) + h.dz * cos(P.yaw)) > 0.15) { // shield up
       const perfect = P.blockT < 0.24; F.sparks(P.x + sin(P.yaw) * 0.6, P.y + 1.25, P.z + cos(P.yaw) * 0.6, perfect ? 26 : 9, perfect ? F.COL.gold : F.COL.FIRE, perfect ? 10 : 6); HY.audio.play(perfect ? 'parry' : 'clang', { vol: perfect ? 1 : 0.6, rate: rand(0.94, 1.08) }); if (perfect) { HY.slowmo(0.3, 0.35); HY.yeah('PARRY!', 14); if (src && src.stagger) src.stagger(1.3, h.dx, h.dz); return; } dmg *= h.type === 'blast' ? 0.4 : 0.1; P.vx += h.dx * 2; P.vz += h.dz * 2; if (h.type !== 'blast') { P.hp -= dmg; if (P.hp <= 0) P.die(h); return; } }
     let a = 0; if (P.armor > 0) { a = min(P.armor, dmg * 0.7); P.armor -= a; dmg -= a; } P.hp -= dmg; P.sinceHit = 0; P.look.flash = 0.8; HY.R.fx.hurt = min(1, HY.R.fx.hurt + dmg * 0.022 + 0.1); HY.emit('hurt', dmg + a, h); F.shake = min(1, F.shake + dmg * 0.012);
@@ -51,7 +51,7 @@
 
   // ---------------------------------------------------------------- melee
   const melee = () => {
-    const W = HY.WEAPONS[P.weapon]; if (P.st === 'swing' && P.t < P.sw.dur * 0.58) { P.queue = true; return; } if (P.st !== 'free' && P.st !== 'swing') return; P.queue = false; const i = P.comboT > 0 ? P.combo % W.moves.length : 0; P.combo = i + 1; P.comboT = 1.1; let kind = W.moves[i]; if (P.onG === false && P.vy < 4 && W.hold) kind = 6;
+    const W = HY.WEAPONS[P.weapon]; if (!W.moves) return; if (P.st === 'swing' && P.t < P.sw.dur * 0.58) { P.queue = true; return; } if (P.st !== 'free' && P.st !== 'swing') return; P.queue = false; const i = P.comboT > 0 ? P.combo % W.moves.length : 0; P.combo = i + 1; P.comboT = 1.1; let kind = W.moves[i]; if (P.onG === false && P.vy < 4 && W.hold) kind = 6;
     P.set('swing'); P.sw = { kind, dur: W.dur[i] * (P.hell > 0 ? 0.75 : 1), hit: false, i, slam: kind === 6 && !P.onG };
     // turn to the closest enemy in front and lunge at them
     const want = hypot(HY.input.mx, HY.input.my) > 0.2 ? P.wishYaw : HY.cam.yaw; let best = 1e9, T = null; for (const f of HY.foes) { if (f.dead || f.st === 'dust') continue; const dx = f.x - P.x, dz = f.z - P.z, d = hypot(dx, dz); if (d > W.range + 3.6 || abs(f.y - P.y) > 2) continue; const a = abs(wrap(atan2(dx, dz) - want)); if (a > 1.35 && d > 1.6) continue; const s = d + a * 2.4; if (s < best) { best = s; T = f; } } P.sw.T = T; P.sw.yaw = T ? atan2(T.x - P.x, T.z - P.z) : want; HY.audio.play(W.sfx, { rate: rand(0.9, 1.12) * (kind === 6 ? 0.8 : 1), vol: 0.8 });
@@ -69,6 +69,7 @@
   let wasFire = false;
   P.update = (dt, rdt) => {
     const I = HY.input, c = HY.cam, L = P.look; P.time += dt; P.t += dt; P.cd -= dt; P.fireT += dt; P.comboT -= dt; P.sinceHit += dt; P.safe -= dt; P.hype -= dt; P.kick = damp(P.kick || 0, 0, 16, dt); L.flash = max(0, L.flash - dt * 6); HY.R.fx.hurt = max(0, HY.R.fx.hurt - rdt * 1.6);
+    if (P.sinceHit > 4.5 && P.hp < 60 && !P.dead) P.hp = min(60, P.hp + 9 * dt); // catch your breath, up to a point
     if (P.hell > 0) { P.hell -= rdt; if (P.hell <= 0) HY.powers.hellEnd(); else HY.powers.hellTick(dt); } L.heat = damp(L.heat, P.hell > 0 ? 1.2 : P.baseHeat || 0, 5, dt); if (P.dead) return;
     if (P.car) { HY.vehicles.drive(P.car, I, dt); const k = P.car; P.x = k.x; P.y = k.y; P.z = k.z; P.yaw = k.yaw; P.vx = k.vx; P.vy = k.vy; P.vz = k.vz; if (I.hit.enter) P.exitCar(); if (I.hit.shout) HY.powers.shout(); return; }
     if (P.dragon) return; // steered by dragon.js
@@ -76,7 +77,7 @@
     if (P.st === 'fling') { const v = P.tumble(dt); if (v > 5) { HY.audio.any('crack', { vol: 0.6 }); if (v > 19) P.hurt((v - 17) * 1.4, { type: 'fall' }); if (P.dead) return; } if (P.t > 0.5 && P.onG && P.speed < 2.4) P.set('getup'); P.rig.reset(); Po.flail(P.rig, P.time); P.pose(dt, 12); return; }
     if (P.st === 'getup') { P.settle(dt); P.steer(dt, 0, 0, 30); P.vy = 0; P.y = HY.world.ground(P.x, P.z, P.y + 0.3); P.rig.reset(); Po.idle(P.rig, P.time, 0); if (P.t > 0.42) { P.tq.identity(); P.set('free'); P.safe = max(P.safe, 0.3); } P.pose(dt, 14); return; }
 
-    const W = HY.WEAPONS[P.weapon], gun = W.kind !== 'melee'; if (I.slot) { const w = HY.combat.order.find((k) => HY.WEAPONS[k].slot === I.slot); if (w) P.equip(w); } if (I.wheel) P.cycle(Math.sign(I.wheel)); if (I.hit.weapon) P.cycle(1);
+    if (I.slot) { const w = HY.combat.order.find((k) => HY.WEAPONS[k].slot === I.slot); if (w) P.equip(w); } if (I.wheel) P.cycle(Math.sign(I.wheel)); if (I.hit.weapon) P.cycle(1); const W = HY.WEAPONS[P.weapon], gun = W.kind !== 'melee';
     const m = hypot(I.mx, I.my), fx = sin(c.yaw), fz = cos(c.yaw), wx = fx * I.my - fz * I.mx, wz = fz * I.my + fx * I.mx; if (m > 0.1) P.wishYaw = atan2(wx, wz); else if (P.wishYaw === undefined) P.wishYaw = P.yaw;
     if (P.st === 'emote') { if (m > 0.35 || I.hit.jump || I.hit.fire || I.hit.aim) { HY.emotes.stop(); } else { HY.emotes.update(dt, rdt); P.steer(dt, 0, 0, 40); P.physics(dt); P.pose(dt); P.fuel = min(100, P.fuel + 30 * dt); return; } }
     if (I.hit.enter && P.tryEnter()) return; if (I.hit.shout) HY.powers.shout(); if (I.hit.snap) HY.powers.snap(); if (I.hit.hell) HY.powers.hell(); if (I.hit.dragon) HY.dragon.call(); if (I.hit.emote) HY.emotes.open(); if (I.hit.use) HY.emit('use');
@@ -108,6 +109,7 @@
     else if (P.st === 'shout') { Po.shout(r, P.t); a = 20; } else if (P.st === 'snap') { Po.snap(r, P.t); a = 20; } else if (P.st === 'hellin') { Po.hellyeah(r, P.t); }
     else if (P.throwT >= 0) { r.keepLegs(); Po.throwIt(r, P.throwT); r.backLegs(); a = 24; } else if (P.blocking) { r.keepLegs(); Po.block(r, P.time); if (moving) r.backLegs(); }
     else if (gun && (P.aiming || P.fireT < 0.45)) { const l = hypot(c.fx, c.fy, c.fz) || 1; const A = P.fireT < 0.45 && P.lock ? [aim[0] - P.x, aim[1] - P.y - 1.45, aim[2] - P.z] : [c.fx / l, c.fy / l, c.fz / l], q = hypot(A[0], A[1], A[2]) || 1; dir[0] = A[0] / q; dir[1] = A[1] / q; dir[2] = A[2] / q; Po.aim(r, P.time, hold, Math.asin(clamp(dir[1], -1, 1)), P.kick, dir); a = 24; }
+    P.look.off = P.st === 'snap' ? null : W.off || null;
     const g = P.look.gear, j = g.indexOf('jetpack'); if (P.hasJet > 0.25 && j < 0) g.push('jetpack'); else if (P.hasJet <= 0.25 && j >= 0) g.splice(j, 1); const b = g.indexOf('bracer'); if (P.st === 'snap' && b < 0) g.push('bracer'); else if (P.st !== 'snap' && b >= 0) g.splice(b, 1);
     P.pose(dt, a);
   };
