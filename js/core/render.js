@@ -54,18 +54,18 @@
   };
   R.resize = () => {
     const q = R.q, w = Math.max(2, innerWidth), h = Math.max(2, innerHeight); R.dirty = false; R.w = w; R.h = h;
-    const pr = clamp(Math.min(devicePixelRatio || 1, q.pr) * R.scale, 0.35, 3); R.pr = pr; R.r.setPixelRatio(1);
+    R.pr0 = Math.min(devicePixelRatio || 1, q.pr, Math.sqrt(q.maxPix / (w * h))); const pr = clamp(Math.min(R.pr0 * R.scale, devicePixelRatio || 1), 0.35, 3); R.pr = pr; R.r.setPixelRatio(1);
     const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); R.r.setSize(W, H, false);
     R.cam.aspect = w / h; R.cam.updateProjectionMatrix();
     if (R.main) { R.main.dispose(); for (const m of R.mips) m.dispose(); }
-    R.main = new THREE.WebGLRenderTarget(W, H, { type: R.half, samples: q.msaa, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, depthBuffer: true, stencilBuffer: false, generateMipmaps: false });
+    R.main = new THREE.WebGLRenderTarget(W, H, { type: R.half, samples: R.msaa === undefined ? q.msaa : R.msaa, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, depthBuffer: true, stencilBuffer: false, generateMipmaps: false });
     R.mips = []; let mw = W / q.bloomDiv, mh = H / q.bloomDiv;
     for (let i = 0; i < q.bloom && mw > 8 && mh > 8; i++) { R.mips.push(new THREE.WebGLRenderTarget(Math.round(mw), Math.round(mh), { type: R.half, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false })); mw /= 2; mh /= 2; }
   };
   const pass = (mat, src, dst, k) => { const u = mat.uniforms; u.t.value = src.texture; if (u.px) u.px.value.set(1 / src.width, 1 / src.height); if (u.k && k !== undefined) u.k.value = k; R.quad.material = mat; R.r.setRenderTarget(dst); R.r.render(R.qs, R.qc); };
   R.render = (time) => {
     if (R.dirty) R.resize();
-    const r = R.r, f = R.fx, M = R.mips; r.info.reset();
+    const r = R.r, f = R.fx, M = R.mips; r.info.reset(); r.shadowMap.autoUpdate = false; if (HY.frame % (R.shEvery || 1) === 0) r.shadowMap.needsUpdate = true;
     r.setRenderTarget(R.main); r.clear(true, true, false); r.render(R.scene, R.cam); R.stats = { calls: r.info.render.calls, tris: r.info.render.triangles };
     pass(R.mBright, R.main, M[0]);
     for (let i = 1; i < M.length; i++) pass(R.mDown, M[i - 1], M[i]);
@@ -74,11 +74,23 @@
     for (const k of ['ca', 'radial', 'hurt', 'gray', 'uncanny', 'flash', 'vig', 'exposure', 'bloom', 'sat']) u[k].value = f[k];
     pass(R.mFinal, R.main, null);
   };
-  // dynamic resolution: keep the frame rate up by scaling pixels, not gameplay
-  let slow = 0, fast = 0, hold = 0;
+  // Keeps the game smooth on whatever it runs on. Level 2 is the normal picture; below it the picture gets sharper than
+  // the tier asks for, above it first pixels, then edge smoothing, shadows and crowds are cut. One step at a time, and a
+  // step up that turned out too slow is not tried again.
+  const LEVELS = [{ s: 1.35 }, { s: 1.16 }, { s: 1 }, { s: 0.86 }, { s: 0.82, m: 0 }, { s: 0.72, m: 0, sh: 2, near: 0.75 }, { s: 0.62, m: 0, sh: 2, near: 0.6, crowd: 0.75 }, { s: 0.52, m: 0, sh: 3, near: 0.45, crowd: 0.55 }], BASE = 2, LAST = LEVELS.length - 1;
+  let lv = BASE, floor = 0, win = [], hold = 30, bad = 0, good = 0, trial = false, limit = 21.5, base = null, start = 0, stuck = 0;
+  const setLevel = (n, wait = 16) => {
+    const L = LEVELS[n], q = R.q; if (!base) base = { near0: q.near0, enemies: q.enemies, traffic: q.traffic }; lv = R.level = n; R.scale = L.s; R.msaa = L.m === undefined ? q.msaa : L.m; R.shEvery = L.sh || 1;
+    q.near0 = base.near0 * (L.near || 1); q.enemies = Math.round(base.enemies * (L.crowd || 1)); q.traffic = Math.round(base.traffic * (L.crowd || 1)); R.dirty = true; win = []; hold = wait; bad = good = 0;
+  };
+  R.level = BASE; R.setLevel = setLevel; R.resetAdapt = () => { floor = 0; limit = 21.5; start = stuck = 0; trial = false; setLevel(BASE); };
   R.adapt = (ms) => {
-    if (hold > 0) { hold--; return; } const q = R.q, target = 1000 / 58;
-    if (ms > target * 1.32) { slow++; fast = 0; } else if (ms < target * 1.06) { fast++; slow = 0; } else { slow = Math.max(0, slow - 1); fast = 0; }
-    if (slow > 24 && R.scale > q.prMin) { R.scale = Math.max(q.prMin, R.scale * 0.86); R.dirty = true; slow = 0; hold = 40; } else if (fast > 420 && R.scale < 1) { R.scale = Math.min(1, R.scale * 1.1); R.dirty = true; fast = 0; hold = 90; }
+    if (hold > 0) { hold--; return; } win.push(ms); if (win.length < 36) return; const m = win.sort((a, b) => a - b)[18]; win = [];
+    if (trial) { trial = false; if (m > limit) { floor = lv + 1; setLevel(lv + 1); return; } } // sharper was too slow: go back and stay there
+    if (m > limit) {
+      good = 0; if (++bad < (m > 30 ? 1 : 2)) return; if (lv <= BASE) start = m; if (lv < LAST) { setLevel(lv + 1); return; }
+      if (start && m > start * 0.94) { limit = m * 1.25; setLevel(BASE); start = 0; floor = BASE; } // cutting everything changed nothing, so the display itself is capped (battery saver): bring the picture back
+      else if (++stuck === 3 && m > 30) HY.emit('tooslow');
+    } else if (m < 18.2 || m < limit * 0.8) { bad = 0; if (++good >= 7) { good = 0; const n = lv - 1; if (n >= floor && (n >= BASE || R.pr0 * LEVELS[n].s <= (devicePixelRatio || 1) + 0.01)) { setLevel(n); trial = true; } } } else bad = good = 0;
   };
 })();
