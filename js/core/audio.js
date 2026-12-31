@@ -65,4 +65,7 @@
   };
   A.preload = (f) => { if (A.ready) song(f); };
   A.retry = () => { const f = want; want = ''; A.music(f); };
+  // browsers only allow sound after a tap, click or key, so the title music waits for the first one
+  const wake = () => { if (!A.ready) { A.init(); if (A.ready) A.retry(); } else if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
 })();

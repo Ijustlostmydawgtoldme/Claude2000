@@ -41,6 +41,6 @@
   W.update = (dt, rdt) => {
     if (P.st === 'shout') { while (cue < 3 && P.t >= CUES[cue][0]) HY.hud.shout(CUES[cue][1], cue++); if (P.t < 0.93) { const a = P.rig.point(2, 0, -0.1, 0.13, [0, 0, 0]); if (chance(0.7)) HY.fx.p(a[0] + rand(-1, 1), a[1] + rand(-0.8, 0.8), a[2] + rand(-1, 1), 0, 0, 0, { size: 0.12, size1: 0.02, life: 0.3, color: [0.9, 1.6, 3], frame: HY.fx.F.glow }); } if (!blown && P.t >= 0.93) { blown = true; dah(); } if (P.t > 1.85) P.set('free'); }
     else if (P.st === 'snap') { if (!W.snapped && P.t >= 0.9) { W.snapped = true; doSnap(); } if (P.t > 1.9) P.set('free'); }
-    else if (P.st === 'hellin') { if (!W.boomed && P.t > 0.22) { W.boomed = true; P.hell = 14; HY.hud.big('HELL YEAH!!!'); HY.fx.explode(P.x, P.y + 0.6, P.z, 1.1, { clean: true }); HY.fx.shake = 1; HY.R.flashCol.setRGB(1, 0.5, 0.1); HY.R.fx.flash = 0.5; HY.combat.melee(P, 8, 3.2, 45, 17, { heavy: true }); HY.fx.ring(P.x, P.y + 0.2, P.z, 12, 0.6, HY.fx.COL.FIRE, [0, 1, 0], 0.9); HY.emit('hellstart'); } if (P.t > 0.75) P.set('free'); }
+    else if (P.st === 'hellin') { if (!W.boomed && P.t > 0.22) { W.boomed = true; P.hell = 14; HY.hud.big('HELL YEAH!!!', 'top'); HY.fx.eruption(P.x, P.y, P.z, 3.8, sin(P.yaw + 0.3), cos(P.yaw + 0.3)); HY.audio.play('boom', { vol: 0.9, pri: true, slow: false }); HY.fx.shake = 1; HY.R.flashCol.setRGB(1, 0.5, 0.1); HY.R.fx.flash = 0.35; HY.combat.melee(P, 8, 3.2, 45, 17, { heavy: true }); HY.emit('hellstart'); } if (P.t > 0.75) P.set('free'); }
   };
 })();

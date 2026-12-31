@@ -3,7 +3,7 @@
 (() => {
   const HY = window.HY, { clamp } = HY;
   const I = (HY.input = { mx: 0, my: 0, dx: 0, dy: 0, hold: {}, hit: {}, wheel: 0, slot: 0, locked: false, enabled: false, lastLook: 0, lastTouch: HY.isTouch && HY.touch });
-  const KEYS = { ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyQ: 'shout', KeyX: 'snap', KeyF: 'enter', Enter: 'enter', KeyE: 'use', KeyG: 'grenade', KeyB: 'emote', KeyT: 'emote', KeyV: 'dragon', KeyH: 'hell', KeyR: 'radio', KeyM: 'map', KeyC: 'crouch', ControlLeft: 'crouch' };
+  const KEYS = { ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyQ: 'shout', KeyX: 'snap', KeyF: 'enter', Enter: 'enter', KeyE: 'use', KeyG: 'grenade', KeyB: 'emote', KeyT: 'emote', KeyV: 'dragon', KeyH: 'hell', KeyR: 'radio', KeyM: 'map', KeyC: 'crouch' }; // never Ctrl: Ctrl+W closes the tab
   const down = {}, press = (a) => { if (!I.hold[a]) I.hit[a] = true; I.hold[a] = true; }, release = (a) => { I.hold[a] = false; };
   I.press = press; I.release = release; I.down = down;
   const typing = (e) => e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';
@@ -19,16 +19,16 @@
   I.clear = () => { for (const k in down) down[k] = false; for (const k in I.hold) I.hold[k] = false; I.hit = {}; stick.id = -1; look.id = -1; I.sx = I.sy = 0; I.mx = I.my = 0; HY.emit('stick', 0, 0, false); };
 
   // ---- mouse ----
-  let canvas = null, denied = 0;
+  let canvas = null, denied = 0, ever = false, tries = 0, viaPromise = false;
   I.attach = (c) => {
     canvas = c;
-    c.addEventListener('mousedown', (e) => { if (!I.enabled || I.lastTouch) return; if (!I.locked && denied < 3) I.lock(); if (e.button === 0 && (I.locked || denied >= 3 || I.freeLook)) press('fire'); if (e.button === 2) press('aim'); if (e.button === 1) { press('shout'); e.preventDefault(); } });
+    c.addEventListener('mousedown', (e) => { if (!I.enabled || I.lastTouch) return; if (!I.locked && (ever || denied < 3)) I.lock(); if (e.button === 0 && (I.locked || denied >= 3 || I.freeLook)) press('fire'); if (e.button === 2) press('aim'); if (e.button === 1) { press('shout'); e.preventDefault(); } });
     addEventListener('mouseup', (e) => { if (e.button === 0) release('fire'); if (e.button === 2) release('aim'); if (e.button === 1) release('shout'); });
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (!I.enabled || I.lastTouch) return; if (I.locked || I.freeLook) { const m = 160; I.dx += clamp(e.movementX || 0, -m, m); I.dy += clamp(e.movementY || 0, -m, m); I.lastLook = performance.now(); I.cx = e.clientX; } });
     addEventListener('wheel', (e) => { if (I.enabled) I.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const was = I.locked; I.locked = document.pointerLockElement === canvas; if (I.locked) { denied = 0; I.freeLook = false; } else if (was && I.enabled) HY.emit('lostlock'); });
-    document.addEventListener('pointerlockerror', () => { denied++; if (denied >= 1) I.freeLook = true; });
+    document.addEventListener('pointerlockchange', () => { const was = I.locked; I.locked = document.pointerLockElement === canvas; if (I.locked) { denied = 0; ever = true; I.freeLook = false; } else if (was && I.enabled) HY.emit('lostlock'); });
+    document.addEventListener('pointerlockerror', () => { if (!viaPromise) refused(); });
     // ---- touch ----
     const T = document.getElementById('touch');
     T.addEventListener('touchstart', (e) => { if (!I.enabled) return; I.lastTouch = true; for (const t of e.changedTouches) { if (t.target.closest && t.target.closest('[data-act]')) continue; if (t.clientX < innerWidth * 0.45 && stick.id < 0) { stick.id = t.identifier; stick.x = t.clientX; stick.y = t.clientY; I.sx = I.sy = 0; HY.emit('stick', stick.x, stick.y, true, 0, 0); } else if (look.id < 0) { look.id = t.identifier; look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
@@ -43,7 +43,11 @@
       const up = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = -1; b.classList.remove('on'); release(a); } e.stopPropagation(); }; b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
     }
   };
-  I.lock = () => { if (I.lastTouch || !canvas.requestPointerLock) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { denied++; I.freeLook = true; }); } catch (e) { denied++; I.freeLook = true; } };
+  // Browsers refuse to recapture the mouse for about a second after Esc, so keep asking for a moment. Until it works
+  // (or for good, where capture is not allowed at all) plain mouse movement turns the camera.
+  const refused = () => { I.freeLook = true; if (!ever) { denied++; return; } if (tries++ < 8) setTimeout(() => { if (I.enabled && !I.locked && !I.lastTouch) ask(); }, 300); };
+  const ask = () => { try { const p = canvas.requestPointerLock(); viaPromise = !!(p && p.catch); if (viaPromise) p.catch(refused); } catch (e) { refused(); } };
+  I.lock = () => { if (I.lastTouch || !canvas.requestPointerLock) return; tries = 0; ask(); };
   I.unlock = () => { if (document.pointerLockElement) document.exitPointerLock(); };
   const stick = { id: -1, x: 0, y: 0 }, look = { id: -1, x: 0, y: 0 };
 
