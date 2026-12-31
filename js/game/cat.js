@@ -27,7 +27,7 @@
   HY.on('playerkill', () => { if (HY.might.on || C.st !== 'gone' || C.pending > 0) return; if (Math.random() < C.CHANCE) C.pending = 45; });
   // o.offer false: it only claps
   C.appear = (o = {}) => {
-    const s = o.at || spot(); if (!s) return false; C.pending = 0; [C.x, C.y, C.z] = s; C.yaw = atan2(P.x - C.x, P.z - C.z); C.st = 'rise'; C.t = 0; C.up = 0; C.offer = o.offer !== false; C.beat = 0; C.asked = 0; C.hot = 0; C.look.dis = 0; C.rig.h.live = false; C.hole = HY.hole(C.x, C.y, C.z, { r: 1.5 }); C.seen++;
+    const s = o.at || spot(); if (!s) return false; C.pending = 0; [C.x, C.y, C.z] = s; C.yaw = atan2(P.x - C.x, P.z - C.z); C.st = 'rise'; C.t = 0; C.up = 0; C.offer = o.offer !== false; C.beat = 0; C.asked = C.shown = 0; C.hot = 0; C.look.dis = 0; C.rig.h.live = false; C.hole = HY.hole(C.x, C.y, C.z, { r: 1.5 }); C.seen++;
     const F = HY.fx; HY.audio.play('hole', { x: C.x, y: C.y, z: C.z, vol: 1.2, ref: 24, pri: true }); HY.audio.play('thunder', { vol: 0.5, delay: 0.1 }); F.quake(C.x, C.y, C.z, 0.7); F.ring(C.x, C.y + 0.1, C.z, 6, 0.6, [4, 1, 0.15], [0, 1, 0], 0.9); HY.sky.light(C.x, C.y + 1.5, C.z, 0xff6a20, 90, 1.4, 22); for (let i = 0; i < F.n(26); i++) { const a = rand(6.28), v = rand(2, 6); F.p(C.x + cos(a), C.y + 0.1, C.z + sin(a), cos(a) * v, rand(4, 11), sin(a) * v, { size: rand(0.1, 0.35), life: rand(0.5, 1.1), color: [0.2, 0.14, 0.12], add: 0, frame: F.F.shard, grav: 18, spin: rand(-9, 9) }); }
     for (const f of HY.foes) if (!f.dead && !f.boss && f.D < 24 && ['free', 'atk', 'shoot', 'cheer', 'hit'].includes(f.st)) { f.cancelTaunt(); f.set('gawk'); f.gawk = rand(2, 4.5); f.gx = C.x; f.gz = C.z; } HY.emit('cat', 'appear'); return true;
   };
@@ -37,6 +37,7 @@
   // ---------------------------------------------------------------- every frame
   const o3 = [0, 0, 0]; C.tick = (dt, rdt) => {
     holesTick(dt); if (C.pending > 0) { C.pending -= dt; if (calm() && !(C.look1 > 0)) { C.look1 = 0.25; C.appear(); } C.look1 -= dt; } if (C.st === 'gone') return; C.t += dt; const F = HY.fx, D = hypot(P.x - C.x, P.z - C.z), actor = C;
+    if (C.st === 'rise' && C.offer && !C.shown && C.t > 0.35) { C.shown = 1; if (!P.car && !HY.cam.shot && D < 8 && P.st !== 'cut') { P.safe = max(P.safe, 3.2); const a = C.yaw + 0.16, sx = sin(a), sz = cos(a); HY.cam.play(2.5, (t, c) => { const u = HY.easeInOut(sat(t / 2.4)), d = 2.75 - 0.75 * u; c.x = C.x + sx * d * C.s; c.y = C.y + (1.05 + 0.12 * u) * C.s; c.z = C.z + sz * d * C.s; c.tx = C.x; c.ty = C.y + 1.0 * C.s; c.tz = C.z; c.fov = HY.R.cam.aspect < 1 ? 58 : 44; }, { blend: 0.3, id: 'cat' }); } } // look who is here
     if (C.st === 'rise') { C.up = HY.easeOut(sat(C.t / 0.95)); if (C.t > 1.05) { C.st = 'clap'; C.t = 0; HY.hud.say(actor, pick(HELLO), 2.8); HY.audio.play('meow', { x: C.x, y: C.y + 1.6, z: C.z, vol: 0.9, rate: 0.72, ref: 14 }); } }
     else if (C.st === 'clap') {
       C.up = 1; C.yaw = HY.dampAngle(C.yaw, atan2(P.x - C.x, P.z - C.z), 5, dt); if (!C.asked && C.t > 3 && C.offer) { C.asked = 1; HY.hud.say(actor, pick(ASK), 3.2); }
