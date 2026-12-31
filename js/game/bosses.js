@@ -4,19 +4,20 @@
 (() => {
   const HY = window.HY, { clamp, sat, rand, pick, chance, wrap, smooth } = HY, { sin, cos, hypot, atan2, abs, min, max, PI, floor } = Math, P = HY.player, Po = HY.poses, J = HY.J, Z = HY.zones;
   const BS = (HY.boss = { cur: null, KITS: {}, ORDER: ['skin', 'tibia', 'king'], lost: null, held: null, gear: null }), LVL = { chill: 0, normal: 1, hell: 2 };
-  BS.level = () => { const l = LVL[HY.save.opt.level]; return l === undefined ? 1 : l; };
+  BS.level = () => { if (HY.might.on) return 2; const l = LVL[HY.save.opt.level]; return l === undefined ? 1 : l; };
 
   // warn: how early you see an attack. rest: pause between attacks. dps + pool: how much damage his bones let through before they harden (over: what still gets through then).
   // mercy: once you are back on your feet, nothing can hit you for this many seconds (being knocked down must never be a death sentence). hurt: his strength
   const RULE = (BS.RULE = [{ warn: 1.6, rest: [1.9, 3], dps: 58, pool: 170, over: 0.3, mercy: 1.3, milk: 14, hurt: 1.2 }, { warn: 1, rest: [0.8, 1.5], dps: 34, pool: 115, over: 0.18, mercy: 0.8, milk: 24, hurt: 1.35 }, { warn: 0.66, rest: [0.2, 0.65], dps: 30, pool: 100, over: 0.1, mercy: 0.45, milk: 34, hurt: 1 }]);
   // On Hell a boss fight is pure skill: no aura, no poke, no Snap, no hiding behind an emote or a milkshake
-  Object.defineProperty(HY, 'pure', { get: () => !!BS.cur && BS.level() === 2 });
-  BS.noRide = () => !!BS.cur && BS.level() > 0; // and from Normal on: no cars, no dragon
+  Object.defineProperty(HY, 'pure', { get: () => !!BS.cur && BS.level() === 2 && !HY.sandbox.on });
+  BS.noRide = () => !!BS.cur && BS.level() > 0 && !HY.sandbox.on; // and from Normal on: no cars, no dragon
   BS.deny = (s) => { HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); HY.hud.hint(s, 2.4); };
 
   // run a move: a generator that yields seconds to wait, or a function that says when to go on
   const step = (g, dt) => { let left = dt; for (let i = 0; i < 30; i++) { if (typeof g.wait === 'number') { g.wait -= left; if (g.wait > 1e-6) return true; left = max(0, -g.wait); } else if (g.wait) { if (!g.wait(left)) return true; left = 0; } const n = g.it.next(); if (n.done) return false; g.wait = n.value === undefined ? 0 : n.value; } return true; };
 
+  const lethal = () => BS.level() === 2 && (!HY.might.on || HY.might.lethal()); // red zones that kill at once. In the levels of Hell they start later
   class Boss {
     constructor(f, kit) {
       Object.assign(this, { f, kit, t: 0, rest: 1, main: null, sides: [], things: [], shots: [], cds: {}, id: '', last: '', open: 0, pool: 1e9, focus: 0, focusMax: 0, uncapped: false, shield: false, hurtSum: 0, phase: 1, pose: null, pt: 0, pa: 14, turn: 0, vx: 0, vz: 0, acc: 60, air: 0, away: 0, milkT: 10, text: '', say2: '', gates: kit.gates ? kit.gates(BS.level()) : [], hell: BS.level() === 2, dying: false, over: false, told: {} });
@@ -24,9 +25,9 @@
     }
     // ---- numbers ----
     get L() { return BS.level(); }
-    get R() { return RULE[BS.level()]; }
+    get R() { return (HY.might.on && HY.might.rule) || RULE[BS.level()]; }
     v(a, b, c) { return [a, b, c][BS.level()]; }
-    T(s) { return s * RULE[BS.level()].warn; } // how long a warning lasts here
+    T(s) { return s * this.R.warn; } // how long a warning lasts here
     get hpk() { return this.f.hp / this.f.maxHp; }
 
     // ---- the body ----
@@ -50,12 +51,12 @@
 
     // ---- hurting the player ----
     strike(o) { // o: dmg dx dz knock kill (on Hell) raw (no blocking) parry (a perfect block turns it around)
-      const f = this.f, dead = !!o.kill && BS.level() === 2; if (P.car) { P.car.hurt(o.dmg * 2.2, f); P.car.vx += (o.dx || 0) * 8; P.car.vz += (o.dz || 0) * 8; return true; } if (!P.canBeHit()) return false; BS.killer = { boss: this.kit.id, move: o.id || this.id };
+      const f = this.f, dead = !!o.kill && lethal(); if (P.car) { P.car.hurt(o.dmg * 2.2, f); P.car.vx += (o.dx || 0) * 8; P.car.vz += (o.dz || 0) * 8; return true; } if (!P.canBeHit()) return false; BS.killer = { boss: this.kit.id, move: o.id || this.id };
       P.hurt(dead ? 1e4 : o.dmg * this.R.hurt, { dx: o.dx || 0, dy: 0.5, dz: o.dz || 0, knock: o.knock || 0, src: o.src || f, B: this, type: o.type || 'boss', raw: !!o.raw || dead, parry: o.parry, dead }); if (!P.dead) { P.safe = max(P.safe, P.st === 'fling' ? this.R.mercy : o.gap === undefined ? 0.3 : o.gap); if (P.st === 'fling') this.floored = true; } return true;
     }
     // a warning on the floor that turns into a hit
     zone(kind, o) {
-      const id = this.id, dead = !!o.kill && BS.level() === 2, q = Z.add(kind, { y: this.f.y, dead, col: dead && !o.keepCol ? Z.COL.dead : o.raw ? Z.COL.grab : Z.COL.out, src: this, ...o, ...(dead && !o.keepCol ? { col: Z.COL.dead } : {}) });
+      const id = this.id, dead = !!o.kill && lethal(), q = Z.add(kind, { y: this.f.y, dead, col: dead && !o.keepCol ? Z.COL.dead : o.raw ? Z.COL.grab : Z.COL.out, src: this, ...o, ...(dead && !o.keepCol ? { col: Z.COL.dead } : {}) });
       if (o.dmg) q.hit = () => { let dx = P.x - q.x, dz = P.z - q.z; if (kind === 'rect') { dx = sin(q.yaw); dz = cos(q.yaw); } const l = hypot(dx, dz) || 1; if (this.strike({ id, ...o, dx: dx / l, dz: dz / l }) && o.got) o.got(); }; return q;
     }
     wave(x, y, z, o = {}) { const id = this.id; this.sound('thump', 0.8, 0.8); return Z.wave(x, y, z, { hit: (w, dx, dz) => this.strike({ id, dmg: 22, knock: 12, ...o, dx, dz }), ...o }); }
@@ -74,7 +75,7 @@
     soft(dmg, h) {
       if (this.shield && h.src === P) { this.clink(h); if (this.kit.onShield) this.kit.onShield(this, h); return 0; } if (h.src !== P || h.pass || h.type === 'poke' || h.type === 'snap') return dmg; this.fought = 1; const pw = max(0.01, P.power()), R = this.R; let raw = dmg / pw; if (h.type === 'blast' || h.type === 'shout') raw = min(raw, 110);
       if (this.kit.soften) raw = this.kit.soften(this, raw, h); if (this.focus > 0) { this.focus -= raw; HY.fx.sparks(h.x || this.f.x, h.y || this.f.y + 2, h.z || this.f.z, 4, HY.fx.COL.gold, 6); }
-      if (!this.uncapped) { const a = min(raw, this.pool); this.pool -= a; if (raw - a > 1) { this.hardT = 0.7; if (chance(0.5)) this.clink(h); } raw = a + (raw - a) * R.over; } if (this.open > 0) raw *= 1.5; this.hurtSum += raw; return raw * pw;
+      if (!this.uncapped) { const a = min(raw, this.pool); this.pool -= a; if (raw - a > 1) { this.hardT = 0.7; if (chance(0.5)) this.clink(h); } raw = a + (raw - a) * R.over; } if (this.open > 0) raw *= 1.5; if (HY.might.on) raw *= 1 + 0.3 * HY.might.has('slayer'); this.hurtSum += raw; return raw * pw;
     }
     clink(h) { HY.audio.play('clang', { x: this.f.x, y: this.f.y + 2, z: this.f.z, vol: 0.35, rate: rand(1.3, 1.6), gap: 0.09 }); HY.fx.sparks(h.x || this.f.x, h.y || this.f.y + 2, h.z || this.f.z, 5, [2, 2, 2.4], 6); }
     // a perfect block throws his own force back at him
@@ -170,12 +171,16 @@
   const pack = () => ({ ammo: { ...HY.save.ammo }, shakes: HY.save.shakes.map((s) => ({ ...s })), armor: P.armor, meter: HY.style.meter, weapon: P.weapon });
   // used by the missions and by rematches: yields until he is dead
   BS.stage = function* (m, id, quick) {
-    const k = BS.KITS[id], s = book(id); HY.spawner.hold = true; HY.law.clear(); HY.law.off = true; if (k.place) k.place(m); const [x, z] = k.spot && !m.re ? k.spot() : k.at, b = m.foe('brute', x, z, { rise: !!k.rise, s: k.s, look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); b.look.weapon = k.look.weapon || null; b.look.off = k.look.off || null; b.hold = k.hold || 0; b.maxHp = b.hp = k.hp[BS.level()]; const B = (BS.cur = new Boss(b, k)); BS.lost = BS.killer = null; s.met = 1; s.tries++; HY.store(); if (!quick || !BS.gear) BS.gear = pack();
+    const k = BS.KITS[id], s = book(id); HY.spawner.hold = true; HY.law.clear(); HY.law.off = true; if (k.center) k.center(); if (k.place) k.place(m); const [x, z] = k.spot && !m.re ? k.spot() : k.at, b = m.foe('brute', x, z, { rise: !!k.rise, s: k.s, look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); b.look.weapon = k.look.weapon || null; b.look.off = k.look.off || null; b.hold = k.hold || 0; b.maxHp = b.hp = k.hp[BS.level()]; const B = (BS.cur = new Boss(b, k)); BS.lost = BS.killer = null; s.met = 1; s.tries++; HY.store(); if (!quick || !BS.gear) BS.gear = pack();
     if (BS.noRide()) { if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); else if (HY.dragon.st === 'wait') HY.dragon.dismiss(); } if (k.init) k.init(B); if (k.rise) yield 1.2; yield enter(B, quick);
     if (B.L === 2) HY.hud.hint('HELL RULES: no aura, no poke, no Snap, no hiding in an emote. Pure skill.', 6); else if (!quick && !HY.save.tips.guide) { HY.save.tips.guide = 1; HY.hud.hint('Read the floor: get out of orange, jump over blue. The BOSS GUIDE in the pause menu explains every move.', 9); }
     m.goal(k.goal); yield () => b.dead; const t = B.t, l = ['chill', 'normal', 'hell'][B.hell ? 2 : min(1, B.L)]; s.wins[l] = (s.wins[l] || 0) + 1; const rec = !s.best[l] || t < s.best[l]; if (rec) s.best[l] = Math.round(t * 10) / 10; B.end(); BS.cur = null; BS.gear = null; HY.hud.boss(null); HY.store(); m.time2 = t; m.rec = rec;
     if (l === 'hell') { const first = !HY.save.look.owned.includes(k.trophy.id); if (first) HY.save.look.owned.push(k.trophy.id); m.trophy = first ? k.trophy : null; BS.wear(k.trophy.id, true); HY.store(); }
   };
+  // a boss without a mission around him: the levels of Hell and the sandbox. o: hp, quick
+  BS.summon = (k, x, z, o = {}) => {
+    if (BS.cur) BS.stop(); const f = new HY.Foe('brute', x, z, { aggro: true, rise: !!k.rise, s: k.s, y: HY.world.ground(x, z, P.y + 3, 3), look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); f.look.weapon = k.look.weapon || null; f.look.off = k.look.off || null; f.hold = k.hold || 0; f.keep = true; f.maxHp = f.hp = o.hp || k.hp[BS.level()]; const B = (BS.cur = new Boss(f, k)); B.loose = true; BS.lost = BS.killer = null; if (k.init) k.init(B); enter(B, o.quick); return B; };
+  BS.done = (B) => { B.end(); if (BS.cur === B) BS.cur = null; HY.hud.boss(null); };
   BS.time = (t) => `${floor(t / 60)}:${HY.pad2(floor(t % 60))}`;
   BS.wear = (id, on) => { const w = (HY.save.look.trophies = HY.save.look.trophies || {}); w[id] = on ? 1 : 0; P.dress(); HY.store(); };
   // stop the fight: he won, or you left
@@ -185,11 +190,11 @@
   HY.on('hurt', (d, h) => { const B = BS.cur; if (!B || h.B) return; if (h.src && h.src.guard) BS.killer = { boss: 'king', move: 'guards' }; else if (h.type === 'toss') BS.killer = { boss: 'tibia', move: 'grab' }; });
 
   // ---- you lost ----
-  HY.on('boned', () => { const B = BS.cur; if (!B) return; const h = BS.killer || {}; BS.lost = { id: B.kit.id, move: h.boss === B.kit.id ? h.move : '', left: max(1, Math.round(B.hpk * 100)), phase: B.phase, t: B.t, wait: 2.5 }; });
-  BS.tick = (rdt) => { const l = BS.lost; if (!l || !P.dead) return; if ((l.wait -= rdt) > 0) return; if (!l.shown) { l.shown = true; HY.game.pause('bonedby'); } else HY.game.respawn(); }; // back in the game without a choice: that means giving up
+  HY.on('boned', () => { const B = BS.cur; if (!B || HY.might.on || B.loose) return; const h = BS.killer || {}; BS.lost = { id: B.kit.id, move: h.boss === B.kit.id ? h.move : '', left: max(1, Math.round(B.hpk * 100)), phase: B.phase, t: B.t, wait: 2.5 }; });
+  BS.tick = (rdt) => { const c = BS.cur; if (c && c.loose && !HY.might.on && (c.f.dead || !c.f.alive)) { BS.done(c); HY.hud.big('HELL YEAH!!!', '', `${c.kit.name} is history`); HY.audio.play('passed', { vol: 1.1, pri: true }); } const l = BS.lost; if (!l || !P.dead) return; if ((l.wait -= rdt) > 0) return; if (!l.shown) { l.shown = true; HY.game.pause('bonedby'); } else HY.game.respawn(); }; // back in the game without a choice: that means giving up
   // begin (or begin again) a fight from the guide or after a defeat
   BS.fight = (id, again) => {
-    const k = BS.KITS[id]; if (HY.missions.cur) HY.missions.abort(); if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); if (HY.game.fresh) HY.game.fresh(); BS.lost = null; const e = k.entry; P.spawn(e[0], e[1], e[2]); if (k.ready) k.ready();
+    const k = BS.KITS[id]; if (HY.sandbox.on) return HY.sandbox.boss(id); if (HY.missions.cur) HY.missions.abort(); if (HY.place.id !== 'city') HY.travel('city'); if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); if (HY.game.fresh) HY.game.fresh(); BS.lost = null; const e = k.entry; P.spawn(e[0], e[1], e[2]); if (k.ready) k.ready();
     if (again && BS.gear) { const g = BS.gear; Object.assign(HY.save.ammo, g.ammo); HY.save.shakes.splice(0, 99, ...g.shakes.map((s) => ({ ...s }))); P.armor = g.armor; HY.style.meter = g.meter; HY.shakes.sync(); P.equip(g.weapon); HY.shakes.leave(); } else BS.gear = null; HY.missions.begin(k.mission, { re: true, again: !!again });
   };
 })();

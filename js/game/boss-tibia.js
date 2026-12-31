@@ -16,6 +16,8 @@
   const ram = (B) => (r, u, t) => { Po.move(r, t, B.f.ph, 9, 0); r.torso(0.95, 0, 0); r.head(0.55, 0, 0); r.armL(-1.0, 0.45, 0, 0.35); r.armR(-1.0, 0.45, 0, 0.35); r.jaw(0.2); };
   const charging = (r, u) => { const k = smooth(0, 0.5, u), q = sin(u * 43) * 0.018 * k; stance(r, 1.2 * k); r.torso(-0.24 * k, 0.1, q); r.head(-0.12 * k, 0.05, q); r.jaw(0.25 + 0.2 * k); r.armL(1.85 * k, 0.5, 0.1, 1.0 + q); r.armR(0.1, 0.55 * k + 0.2, 0.2, 0.9); r.handL = 0; };
 
+  // the stone that is awake lights up on his fist
+  BS.glow = (B, dt) => { const g = B.glow, f = B.f; f.rig.lit = g ? g.i : -1; if (g) { g.t -= dt; const a = fist(B), F = HY.fx, k = sat(g.t / 0.2); F.p(a[0], a[1], a[2], 0, 0, 0, { size: 1.5 + 0.5 * sin(f.time * 30), life: 0.06, color: g.c, alpha: 0.5 * k, frame: F.F.glow }); for (let i = 0; i < F.n(2); i++) { const e = rand(6.28), d = rand(0.7, 1.6); F.p(a[0] + cos(e) * d, a[1] + rand(-0.8, 0.8), a[2] + sin(e) * d, -cos(e) * d * 3, 0, -sin(e) * d * 3, { size: 0.12, size1: 0.02, life: 0.3, color: g.c, frame: F.F.glow }); } if (g.t <= 0) B.glow = null; } };
   // ---- a purple lance of light from the fist along one lane ----
   const lance = (B, q) => {
     const F = HY.fx, a = fist(B), ax = a[0], ay = a[1], az = a[2], s = sin(q.yaw), c = cos(q.yaw), y = q.gy + 0.9, bx = q.x + s * q.l, bz = q.z + c * q.l; for (let i = 0; i < 2; i++) BS.beam(i ? q.x + s * 2 : ax, i ? y : ay, i ? q.z + c * 2 : az, bx, y, bz, q.w * 0.5, ST.power[1], 0.24 + 0.1 * i);
@@ -33,7 +35,7 @@
   };
 
   // ---- where to throw somebody: the longest clear way that does not end in lava ----
-  const lawn = (x, y, z) => { let best = -1, A = 0; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + rand(0.2), sx = sin(a), sz = cos(a), d = HY.world.ray(x, y + 9, z, sx, 0.05, sz, 90, true); let ok = d; for (const r of [45, 60, 75]) if (HY.terrain(x + sx * r, z + sz * r) < -0.6 || abs(x + sx * r) > 385 || abs(z + sz * r) > 385) ok -= 40; if (ok > best) { best = ok; A = a; } } return A; };
+  const lawn = (x, y, z) => { let best = -1, A = 0; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + rand(0.2), sx = sin(a), sz = cos(a), d = HY.world.ray(x, y + 9, z, sx, 0.05, sz, 90, true); let ok = d; for (const r of [45, 60, 75]) if (HY.terrain(x + sx * r, z + sz * r) < -0.6 || !HY.inside(x + sx * r, z + sz * r)) ok -= 40; if (ok > best) { best = ok; A = a; } } return A; };
 
   const K = (BS.KITS.tibia = {
     id: 'tibia', name: 'THE MAD TIBIA', mission: 'tibia', at: [272, -252], entry: [250, -252, PI / 2], s: 2.5, hp: [3600, 5600, 6400], near: 4.2, leash: 34, goal: 'Break THE MAD TIBIA. Watch his fist: the stone that glows is what comes next.', marks: [0.3],
@@ -45,7 +47,7 @@
     pace: (B) => (B.hpk < 0.3 ? 0.55 : B.hpk < 0.6 ? 0.8 : 1),
     init(B) { B.f.rig.lit = -1; },
     tick(B, dt) {
-      const g = B.glow, f = B.f; f.rig.lit = g ? g.i : -1; if (g) { g.t -= dt; const a = fist(B), F = HY.fx, k = sat(g.t / 0.2); F.p(a[0], a[1], a[2], 0, 0, 0, { size: 1.5 + 0.5 * sin(f.time * 30), life: 0.06, color: g.c, alpha: 0.5 * k, frame: F.F.glow }); for (let i = 0; i < F.n(2); i++) { const e = rand(6.28), d = rand(0.7, 1.6); F.p(a[0] + cos(e) * d, a[1] + rand(-0.8, 0.8), a[2] + sin(e) * d, -cos(e) * d * 3, 0, -sin(e) * d * 3, { size: 0.12, size1: 0.02, life: 0.3, color: g.c, frame: F.F.glow }); } if (g.t <= 0) B.glow = null; }
+      const f = B.f; BS.glow(B, dt);
       if (B.L === 2 && B.hpk < 0.55 && !B.main?.quiet && !HY.frozen && !P.dead && f.st === 'free' && (B.sideT = (B.sideT === undefined ? 4 : B.sideT) - dt) < 0) { B.sideT = B.hpk < 0.3 ? rand(2.6, 4) : rand(4, 6); K.portal(B); } // Hell: beams out of thin air while he is busy with you
     },
     // a hole opens somewhere around you and spits a beam
@@ -76,7 +78,7 @@
           if (!got) { yield* B.opening(B.v(2, 1.4, 0.7)); return; }
           // caught: up he goes
           BS.killer = { boss: 'tibia', move: 'grab' }; BS.grab(() => { const a = f.rig.point(J.handR, 0, -0.12, 0.05, w2); P.x = a[0]; P.y = a[1] - 1.45; P.z = a[2]; P.yaw = f.yaw + PI; P.vx = P.vy = P.vz = 0; }); B.sound('grunt', 0.9, 0.7); HY.fx.shake = 0.7; B.say(pick(['Fly, little femur.', 'You have the wrong half of the bones.', 'Hold on to your spine.']), 2); const a = lawn(f.x, f.y, f.z); B.act((r, u) => { stance(r); const k = u < 0.72 ? smooth(0, 0.3, u) : 1, t = smooth(0.72, 0.86, u); r.torso(-0.25 * k + 0.7 * t, -0.5 * k + 1.1 * t, 0); r.head(-0.2, 0.2, 0); r.jaw(0.4); r.armR(lerp(1.5, 2.7, k) - 1.3 * t, 0.2, 0, 0.2); r.armL(0.4, 0.5, 0, 0.8); r.handR = 1; }, 18); B.face = a; yield (dt) => { f.yaw = HY.dampAngle(f.yaw, a, 9, dt); return B.pt > 0.84; };
-          BS.letGo(); const pw = B.v(26, 38, 44); P.fling(sin(a) * pw, 17, cos(a) * pw, 9); P.tossed = B.v(20, 45, 95); P.hurtBy = B; HY.audio.play('whoosh', { vol: 1.3, rate: 0.45, pri: true }); HY.fx.ring(P.x, P.y + 1, P.z, 6, 0.4, [3, 2.6, 1.6], [sin(a), 0.4, cos(a)], 0.8); HY.fx.shake = 1; HY.hud.hint('[SPACE] catch yourself, then hold it to brake!', 2.2); HY.slowmo(0.45, 0.35); yield 0.5; yield () => P.st !== 'fling' || P.onG; yield B.v(1.6, 0.8, 0.2); } },
+          BS.letGo(); const pw = min(B.v(26, 38, 44), HY.place.r ? 21 : 99); P.fling(sin(a) * pw, 17, cos(a) * pw, 9); P.tossed = B.v(20, 45, 95); P.hurtBy = B; HY.audio.play('whoosh', { vol: 1.3, rate: 0.45, pri: true }); HY.fx.ring(P.x, P.y + 1, P.z, 6, 0.4, [3, 2.6, 1.6], [sin(a), 0.4, cos(a)], 0.8); HY.fx.shake = 1; HY.hud.hint('[SPACE] catch yourself, then hold it to brake!', 2.2); HY.slowmo(0.45, 0.35); yield 0.5; yield () => P.st !== 'fling' || P.onG; yield B.v(1.6, 0.8, 0.2); } },
       time: { name: 'TIME STONE', lv: 1, tip: 'get out of the green ring, or hit him', sign: 'His fist glows GREEN and a huge green circle spreads around him.', dodge: 'Get out of the green circle, or hit him hard enough to break his concentration. If you are inside when it closes, the world stops: he heals and surrounds you with skull bombs. Look for the gap while you are frozen and sprint through it the moment time runs again.', w: (B, D) => (D < 20 ? 1 : 0.2), cd: [30, 22, 15],
         *run(B, f) {
           const w = B.T(1.95), R = B.v(12, 14, 16), need = B.v(60, 110, 210), was = B.hurtSum; stone(B, 'time', w + 0.3); B.act(castUp, 14); B.sound('charge', 1, 0.7 / B.R.warn); const q = B.zone('disc', { r: R, warn: w, soft: true, col: ST.time[1], at: (k) => { k.x = f.x; k.z = f.z; }, alpha: 0.75 }); yield () => q.t >= w || B.hurtSum - was > need;

@@ -61,7 +61,7 @@
     let g = null; if (Y.T && Y.p) { const m = r.m, w = r.point(J.torso, -0.17, 0.42, 0.05, q); let dx = Y.p[0] - w[0], dy = Y.p[1] - w[1], dz = Y.p[2] - w[2]; const l = hypot(dx, dy, dz) || 1, e = 0.158 / l; dx = Y.p[0] - dx * e - m[28]; dy = Y.p[1] - dy * e - m[29]; dz = Y.p[2] - dz * e - m[30]; g = Y.g = Y.g || [0, 0, 0]; for (let i = 0; i < 3; i++) g[i] = dx * m[16 + i * 4] + dy * m[17 + i * 4] + dz * m[18 + i * 4]; } Po.poke(r, P.t, g);
   };
   let tipT = 0; Y.tick = (rdt) => {
-    Y.cd = max(0, Y.cd - rdt * (P.hell > 0 ? 3 : 1)); if (HY.save.tips.yum || HY.save.stats.time < 25 || (tipT -= rdt) > 0) return;
+    Y.cd = max(0, Y.cd - rdt * (P.hell > 0 ? 3 : 1) * (1 + 0.6 * HY.might.has('fingers'))); if (HY.save.tips.yum || HY.save.stats.time < 25 || (tipT -= rdt) > 0) return;
     if (P.st === 'free' && !P.car && !HY.cam.shot && HY.foes.some((f) => !f.dead && !f.boss && f.D < 2.6)) { tipT = 14; HY.hud.hint('[T] Poke him. Trust me.', 4); }
   };
 

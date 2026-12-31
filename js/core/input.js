@@ -3,7 +3,7 @@
 (() => {
   const HY = window.HY, { clamp } = HY;
   const I = (HY.input = { mx: 0, my: 0, dx: 0, dy: 0, hold: {}, hit: {}, wheel: 0, slot: 0, locked: false, enabled: false, lastLook: 0, lastTouch: HY.isTouch && HY.touch });
-  const KEYS = { ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyQ: 'shout', KeyX: 'snap', KeyF: 'enter', Enter: 'enter', KeyE: 'use', KeyG: 'grenade', KeyB: 'emote', KeyT: 'yum', KeyY: 'yum', KeyV: 'dragon', KeyH: 'hell', KeyR: 'radio', KeyM: 'map', KeyC: 'crouch' }; // never Ctrl: Ctrl+W closes the tab
+  const KEYS = { ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyQ: 'shout', KeyX: 'snap', KeyF: 'enter', Enter: 'enter', KeyE: 'use', KeyG: 'grenade', KeyB: 'emote', KeyT: 'yum', KeyY: 'yum', KeyV: 'dragon', KeyH: 'hell', KeyR: 'radio', KeyM: 'map', KeyC: 'crouch', KeyO: 'omni', KeyZ: 'grip', KeyN: 'again' }; // never Ctrl: Ctrl+W closes the tab
   const down = {}, press = (a) => { if (!I.hold[a]) I.hit[a] = true; I.hold[a] = true; }, release = (a) => { I.hold[a] = false; };
   I.press = press; I.release = release; I.down = down;
   const typing = (e) => e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';
@@ -12,7 +12,7 @@
     if (typing(e)) return; if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) HY.emit('pausekey'); return; }
     if (!I.enabled) { if (!e.repeat) HY.emit('uikey', e.code); return; }
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote'].includes(e.code) || (e.ctrlKey && 'SDWR'.includes(e.key.toUpperCase()))) e.preventDefault();
-    down[e.code] = true; I.lastTouch = false; if (KEYS[e.code] && !e.repeat) press(KEYS[e.code]); if (/^Digit[0-9]$/.test(e.code) && !e.repeat) { I.slot = +e.code[5] || 10; }
+    down[e.code] = true; I.lastTouch = false; if (KEYS[e.code] && !e.repeat) press(KEYS[e.code]); if (/^Digit[0-9]$/.test(e.code) && !e.repeat) { I.slot = +e.code[5] || 10; } if (e.code === 'Minus') I.slot = 11; if (e.code === 'Equal') I.slot = 12;
   });
   addEventListener('keyup', (e) => { down[e.code] = false; if (KEYS[e.code]) release(KEYS[e.code]); });
   addEventListener('blur', () => I.clear());

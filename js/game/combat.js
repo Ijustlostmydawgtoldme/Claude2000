@@ -14,6 +14,8 @@
     sparkler: { name: 'SPARKLER SWORD', slot: 8, kind: 'melee', hold: 1, model: 'sparkler', dmg: [44, 46, 95], range: 2.9, dur: [0.36, 0.34, 0.52], moves: [3, 4, 6], knock: [6, 6, 15], sfx: 'slash', hit: 'crack', nye: true, party: true, price: 3000, ammo: 0 },
     champagne: { name: 'CHAMPAGNE SHOTGUN', slot: 9, kind: 'gun', hold: 3, model: 'champagne', rate: 0.52, pellets: 8, spread: 0.07, dmg: 17, range: 40, knock: 15, sfx: 'pop', kick: 0.06, shake: 0.3, price: 3500, ammo: 48, pack: 300, muzzle: 0.32, flash: 0.8, nye: true, party: true, cork: true },
     shake: { name: 'MILKSHAKE', slot: 10, kind: 'shake', hold: 6, model: 'shake', range: 70 },
+    clap: { name: 'CLAP OF HELL', slot: 11, kind: 'melee', hold: 0, icon: 'catPaw', dmg: [30, 32, 60], range: 2.5, dur: [0.42, 0.4, 0.62], moves: [8, 8, 9], knock: [4, 4, 12], sfx: 'whoosh', hit: 'punch' }, // see hellfire.js
+    hellfire: { name: 'HELLFIRE', slot: 12, kind: 'fire', hold: 0, icon: 'missile', range: 90 },
   });
   K.order = Object.keys(W).sort((a, b) => W[a].slot - W[b].slot);
   HY.foes = []; HY.cars = [];
@@ -46,6 +48,7 @@
   };
   // sweep an arc in front of an attacker
   K.melee = (src, range, arc, dmg, knock, o = {}) => {
+    if (src === HY.player && src.s > 1) range *= src.s;
     const fx = sin(src.yaw), fz = cos(src.yaw); let hits = 0; const list = src === HY.player || src.friendly ? HY.foes : [HY.player];
     for (const a of list) { if (a.dead || a === src || a.st === 'dust' || (a === HY.player && !a.canBeHit())) continue; const dx = a.x - src.x, dz = a.z - src.z, d = hypot(dx, dz); if (d > range + a.r || abs(a.y - src.y) > 2.2 * src.s) continue; if (d > 0.5 && (dx * fx + dz * fz) / d < cos(arc)) continue; if (d > 1.6 && !HY.world.clear(src.x, src.y + 1.1, src.z, a.x, a.y + 1.1, a.z)) continue; const nx = d > 0.1 ? dx / d : fx, nz = d > 0.1 ? dz / d : fz; a.hurt(dmg, { dx: nx, dy: 0.35, dz: nz, knock, src, x: a.x - nx * 0.25, y: a.y + 1.2 * a.s, z: a.z - nz * 0.25, type: o.type || 'melee', heavy: o.heavy }); hits++; }
     if (src === HY.player) { for (const c of HY.cars) { if (c.gone) continue; const d = c.dist(src.x + fx * range * 0.6, src.y + 1, src.z + fz * range * 0.6); if (d < 0.9) { c.hurt(dmg * 0.8, src); c.shove(src.x + fx * range * 0.6, src.z + fz * range * 0.6, fx * knock * 60, fz * knock * 60); HY.fx.sparks(src.x + fx * 1.4, src.y + 1, src.z + fz * 1.4, 8, COL().gold, 6); hits++; } } HY.props.each(src.x + fx * range * 0.55, src.z + fz * range * 0.55, range * 0.6, (p) => { HY.props.hurt(p, dmg, fx * (4 + knock), 3, fz * (4 + knock), src); hits++; }); }
@@ -53,6 +56,7 @@
   };
   // explosion: falls off with distance, throws everything
   K.blast = (x, y, z, radius, dmg, src, o = {}) => {
+    if (src === HY.player) { radius *= HY.might.boom(); dmg *= HY.might.boom(); }
     const F = HY.fx; if (!o.silent) { if (o.party) { F.firework(x, y, z, o.col, radius / 13); F.explode(x, y, z, radius / 11, { color: o.col, color1: [0.6, 0.2, 0.4], clean: true }); HY.audio.play('fwBoom', { x, y, z, vol: 1.1, rate: rand(0.9, 1.15), ref: 26 }); } else { F.explode(x, y, z, radius / 7); HY.audio.play('boom', { x, y, z, vol: 1.3, rate: rand(0.86, 1.1), ref: 30, pri: true }); } }
     let kills = 0; for (const a of [...HY.foes, HY.player]) { if (a.dead || a.st === 'dust' || (a === src && o.noSelf) || (a === HY.player && !a.canBeHit())) continue; if (o.team && a !== HY.player && src !== HY.player) { /* foes hurt each other too: more chaos */ } const dx = a.x - x, dy = a.y + 0.9 * a.s - y, dz = a.z - z, d = hypot(dx, dy, dz); if (d > radius + a.r) continue; const k = 1 - d / (radius + a.r), l = d || 1, before = a.dead; const mine = a === src ? 0.18 : 1; a.hurt(dmg * (0.25 + 0.75 * k) * mine, { dx: dx / l, dy: 0.75, dz: dz / l, knock: (9 + 17 * k) * (o.push || 1), src, x: a.x, y: a.y + 1, z: a.z, type: 'blast', heavy: true }); if (!before && a.dead) kills++; }
     for (const c of HY.cars) { if (c.gone) continue; const dx = c.x - x, dy = c.y - y, dz = c.z - z, d = hypot(dx, dy, dz); if (d > radius + 2.2) continue; const k = 1 - d / (radius + 2.2), l = d || 1; c.hurt(dmg * k * 1.15, src); c.wake(); const f = (k * 13 * (o.push || 1)) / max(0.6, c.spec.mass); c.vx += (dx / l) * f; c.vy += k * 7.5 / max(0.6, c.spec.mass); c.vz += (dz / l) * f; c.wx += rand(-2, 2) * k; c.wz += rand(-2, 2) * k; }
