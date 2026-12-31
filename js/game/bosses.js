@@ -7,8 +7,8 @@
   BS.level = () => { const l = LVL[HY.save.opt.level]; return l === undefined ? 1 : l; };
 
   // warn: how early you see an attack. rest: pause between attacks. dps + pool: how much damage his bones let through before they harden (over: what still gets through then).
-  // mercy: seconds in which nothing else can hit you after you were knocked down
-  const RULE = (BS.RULE = [{ warn: 1.6, rest: [1.9, 3], dps: 95, pool: 220, over: 0.5, mercy: 1.5, milk: 14 }, { warn: 1, rest: [0.8, 1.5], dps: 46, pool: 130, over: 0.22, mercy: 1.25, milk: 24 }, { warn: 0.66, rest: [0.1, 0.5], dps: 34, pool: 105, over: 0.1, mercy: 1, milk: 38 }]);
+  // mercy: once you are back on your feet, nothing can hit you for this many seconds (being knocked down must never be a death sentence). hurt: his strength
+  const RULE = (BS.RULE = [{ warn: 1.6, rest: [1.9, 3], dps: 58, pool: 170, over: 0.3, mercy: 1.3, milk: 14, hurt: 1.2 }, { warn: 1, rest: [0.8, 1.5], dps: 34, pool: 115, over: 0.18, mercy: 0.8, milk: 24, hurt: 1.35 }, { warn: 0.66, rest: [0.2, 0.65], dps: 30, pool: 100, over: 0.1, mercy: 0.45, milk: 34, hurt: 1 }]);
   // On Hell a boss fight is pure skill: no aura, no poke, no Snap, no hiding behind an emote or a milkshake
   Object.defineProperty(HY, 'pure', { get: () => !!BS.cur && BS.level() === 2 });
   BS.noRide = () => !!BS.cur && BS.level() > 0; // and from Normal on: no cars, no dragon
@@ -51,7 +51,7 @@
     // ---- hurting the player ----
     strike(o) { // o: dmg dx dz knock kill (on Hell) raw (no blocking) parry (a perfect block turns it around)
       const f = this.f, dead = !!o.kill && BS.level() === 2; if (P.car) { P.car.hurt(o.dmg * 2.2, f); P.car.vx += (o.dx || 0) * 8; P.car.vz += (o.dz || 0) * 8; return true; } if (!P.canBeHit()) return false; BS.killer = { boss: this.kit.id, move: o.id || this.id };
-      P.hurt(dead ? 1e4 : o.dmg, { dx: o.dx || 0, dy: 0.5, dz: o.dz || 0, knock: o.knock || 0, src: o.src || f, B: this, type: o.type || 'boss', raw: !!o.raw || dead, parry: o.parry, dead }); if (!P.dead) P.safe = max(P.safe, P.st === 'fling' ? this.R.mercy : o.gap === undefined ? 0.3 : o.gap); return true;
+      P.hurt(dead ? 1e4 : o.dmg * this.R.hurt, { dx: o.dx || 0, dy: 0.5, dz: o.dz || 0, knock: o.knock || 0, src: o.src || f, B: this, type: o.type || 'boss', raw: !!o.raw || dead, parry: o.parry, dead }); if (!P.dead) { P.safe = max(P.safe, P.st === 'fling' ? this.R.mercy : o.gap === undefined ? 0.3 : o.gap); if (P.st === 'fling') this.floored = true; } return true;
     }
     // a warning on the floor that turns into a hit
     zone(kind, o) {
@@ -100,8 +100,8 @@
 
     brain(dt, D, dx, dz) {
       const f = this.f; if (this.over || P.dead) { if (this.main) this.cancel(); f.steer(dt, 0, 0, 30); f.face(atan2(dx, dz), 3, dt); if (!this.gloat) { this.gloat = true; this.act(this.kit.gloat || ((r, u) => Po.hellyeah(r, u)), 9); } return true; } if (this.gloat) { this.gloat = false; this.pose = null; }
-      if (this.kit.brain && this.kit.brain(this, dt, D, dx, dz)) return true;
       if (!this.main && this.must) this.begin(this.must, this.kit.moves[this.must].run(this, f), this.kit.moves[this.must].o); // interrupted in a moment that has to happen: once more
+      if (this.kit.brain && this.kit.brain(this, dt, D, dx, dz)) return true;
       if (this.main) { const m = this.main; if (!step(m, dt) && this.main === m) { this.must = ''; this.finish(); } } else { this.rest -= dt; this.prowl(dt, D, dx, dz); if (this.rest <= 0) this.next(D); return true; }
       if (this.main && !f.ghost) { f.steer(dt, this.vx, this.vz, this.acc); if (this.turn) f.face(atan2(dx, dz), this.turn, dt); } return true;
     }
@@ -111,10 +111,11 @@
       const f = this.f, R = this.R; this.pt += dt; this.hardT = max(0, (this.hardT || 0) - dt); if (this.over) { this.objects(dt); return; } this.t += dt; if (BS.level() !== 2) this.hell = false;
       if (this.open > 0) this.open = max(0, this.open - dt); this.pool = min(R.pool, this.pool + R.dps * dt * (this.open > 0 ? 4 : 1));
       if (f.st === 'poke' && this.main && this.main.solid) f.st = 'free'; if (f.st !== 'free' && f.st !== 'rise' && (this.main || Z.list.length)) this.cancel(); if (HY.truce) { Z.clear(); this.shots.length = 0; } // somebody poked him, or it is midnight
-      if (this.kit.tick) this.kit.tick(this, dt); if (HY.frozen > 0) return; if (!P.dead && f.st === 'free') for (let i = this.sides.length - 1; i >= 0; i--) { const s = this.sides[i], id = this.id; this.id = s.id; if (!step(s, dt)) this.sides.splice(i, 1); this.id = id; }
+      if (this.kit.tick) this.kit.tick(this, dt); if (this.floored) { if (P.st === 'fling' || P.st === 'getup') P.safe = max(P.safe, R.mercy); else this.floored = false; }
+      if (HY.frozen > 0) return; if (!P.dead && f.st === 'free') for (let i = this.sides.length - 1; i >= 0; i--) { const s = this.sides[i], id = this.id; this.id = s.id; if (!step(s, dt)) this.sides.splice(i, 1); this.id = id; }
       this.objects(dt); if (P.dead || this.dying) return;
       // up in the air is not a hiding place
-      const up = !P.onG && P.y > HY.world.ground(P.x, P.z, P.y) + 2.4 && P.st !== 'fling' && P.st !== 'held'; this.air = up ? this.air + dt : max(0, this.air - dt * 2); if (this.air > this.v(5, 1.7, 0.95) && this.kit.antiAir && !this.main && f.st === 'free') { this.air = -this.v(4, 2.5, 1.6); this.kit.antiAir(this); }
+      const up = P.st !== 'fling' && P.st !== 'held' && (P.onG ? f.onG && P.y > f.y + 3.4 : P.y > HY.world.ground(P.x, P.z, P.y) + 2.4); /* neither is a roof */ this.air = up ? this.air + dt : max(0, this.air - dt * 2); if (this.air > this.v(5, 1.7, 0.95) && this.kit.antiAir && !this.main && f.st === 'free') { this.air = -this.v(4, 2.5, 1.6); this.kit.antiAir(this); }
       // running away does not work either
       const far = typeof this.kit.leash === 'function' ? this.kit.leash(this) : this.kit.leash; if (far && !this.main && f.st === 'free' && this.dist() > far) { const [x, z] = this.spot(this.v(12, 10, 7), P.speed > 3 ? atan2(P.vx, P.vz) : rand(6.28)); this.blink(x, z); this.rest = max(this.rest, this.v(1.6, 0.8, 0.25)); }
       if ((this.milkT -= dt) <= 0) { this.milkT = R.milk * rand(0.8, 1.2); if (HY.drops.list.filter((d) => d.boss).length < 3) { const [x, z] = this.spot(rand(8, 13)); HY.drops.add(chance(0.62) ? 'milk' : 'ammo', x, HY.world.ground(x, z, P.y + 1), z, { life: 26 }).boss = true; } }
@@ -169,7 +170,7 @@
   const pack = () => ({ ammo: { ...HY.save.ammo }, shakes: HY.save.shakes.map((s) => ({ ...s })), armor: P.armor, meter: HY.style.meter, weapon: P.weapon });
   // used by the missions and by rematches: yields until he is dead
   BS.stage = function* (m, id, quick) {
-    const k = BS.KITS[id], s = book(id); HY.spawner.hold = true; HY.law.clear(); HY.law.off = true; if (k.place) k.place(m); const [x, z] = k.spot && !m.re ? k.spot() : k.at, b = m.foe('brute', x, z, { rise: !!k.rise, s: k.s, look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); b.look.weapon = k.look.weapon || null; b.look.off = k.look.off || null; b.hold = k.hold || 0; b.maxHp = b.hp = k.hp[BS.level()]; const B = (BS.cur = new Boss(b, k)); BS.lost = null; s.met = 1; s.tries++; HY.store(); if (!quick || !BS.gear) BS.gear = pack();
+    const k = BS.KITS[id], s = book(id); HY.spawner.hold = true; HY.law.clear(); HY.law.off = true; if (k.place) k.place(m); const [x, z] = k.spot && !m.re ? k.spot() : k.at, b = m.foe('brute', x, z, { rise: !!k.rise, s: k.s, look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); b.look.weapon = k.look.weapon || null; b.look.off = k.look.off || null; b.hold = k.hold || 0; b.maxHp = b.hp = k.hp[BS.level()]; const B = (BS.cur = new Boss(b, k)); BS.lost = BS.killer = null; s.met = 1; s.tries++; HY.store(); if (!quick || !BS.gear) BS.gear = pack();
     if (BS.noRide()) { if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); else if (HY.dragon.st === 'wait') HY.dragon.dismiss(); } if (k.init) k.init(B); if (k.rise) yield 1.2; yield enter(B, quick);
     if (B.L === 2) HY.hud.hint('HELL RULES: no aura, no poke, no Snap, no hiding in an emote. Pure skill.', 6); else if (!quick && !HY.save.tips.guide) { HY.save.tips.guide = 1; HY.hud.hint('Read the floor: get out of orange, jump over blue. The BOSS GUIDE in the pause menu explains every move.', 9); }
     m.goal(k.goal); yield () => b.dead; const t = B.t, l = ['chill', 'normal', 'hell'][B.hell ? 2 : min(1, B.L)]; s.wins[l] = (s.wins[l] || 0) + 1; const rec = !s.best[l] || t < s.best[l]; if (rec) s.best[l] = Math.round(t * 10) / 10; B.end(); BS.cur = null; BS.gear = null; HY.hud.boss(null); HY.store(); m.time2 = t; m.rec = rec;
@@ -179,6 +180,9 @@
   BS.wear = (id, on) => { const w = (HY.save.look.trophies = HY.save.look.trophies || {}); w[id] = on ? 1 : 0; P.dress(); HY.store(); };
   // stop the fight: he won, or you left
   BS.stop = () => { const B = BS.cur; if (!B) return; B.end(); BS.cur = null; if (HY.frozen) HY.frozen = 0; B.f.keep = false; if (!P.dead) { HY.fx.ashes(B.f.rig, 0.6, 0.7); B.f.alive = false; B.f.dead = true; } for (const f of HY.foes) if (f.mini) f.alive = false; };
+
+  // who hit you last? The defeat screen wants to know
+  HY.on('hurt', (d, h) => { const B = BS.cur; if (!B || h.B) return; if (h.src && h.src.guard) BS.killer = { boss: 'king', move: 'guards' }; else if (h.type === 'toss') BS.killer = { boss: 'tibia', move: 'grab' }; });
 
   // ---- you lost ----
   HY.on('boned', () => { const B = BS.cur; if (!B) return; const h = BS.killer || {}; BS.lost = { id: B.kit.id, move: h.boss === B.kit.id ? h.move : '', left: max(1, Math.round(B.hpk * 100)), phase: B.phase, t: B.t, wait: 2.5 }; });

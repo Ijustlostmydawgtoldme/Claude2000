@@ -48,7 +48,7 @@
     SK.scene = scene; SK.q = q; SK.baseLod = base; SK.mk = mk;
   };
   // gear batches appear the first time something is worn
-  const CAPS = { skinSeg: [44, 44], spike: [70, 70], arrow: [40, 40], tooth: [90, 90], gem: [12, 24], cookie: [8, 8], wheel: [28, 110], wheelBig: [8, 16], wheelBike: [10, 24], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
+  const CAPS = { skinSeg: [44, 44], spike: [70, 70], arrow: [40, 40], tooth: [90, 90], gem: [12, 24], cookie: [8, 8], wheel: [28, 110], wheelBig: [8, 16], wheelBike: [26, 26], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
   const gearBatch = (name, l, mirror) => {
     const k = name + l + (mirror ? 'm' : ''), c = CAPS[name] || [16, 48];
     return (SK.gear[k] = SK.gear[k] || SK.mk(mirror ? HY.models.mirrored(name, l + SK.baseLod) : HY.models.geo(name, l + SK.baseLod), c[l], { shadow: SK.q.shadows }));
