@@ -5,7 +5,7 @@
 
   // ---- hell fog: thicker near the ground, glowing toward the eclipse. Replaces the stock fog everywhere. ----
   const SUN = (HY.sunDir = new THREE.Vector3(0.42, 0.36, -0.83).normalize());
-  HY.fog = { color: new THREE.Color(0.2, 0.032, 0.012), sun: new THREE.Color(0.95, 0.27, 0.05) };
+  HY.fog = { color: new THREE.Color(0.225, 0.05, 0.03), sun: new THREE.Color(0.95, 0.27, 0.05) };
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogW;\n#endif';
   C.fog_vertex = '#ifdef USE_FOG\n vFogW = mvPosition.xyz * mat3(viewMatrix) + cameraPosition;\n#endif';
@@ -14,12 +14,12 @@
   vec3 hyFog(vec3 col) { vec3 d = vFogW - cameraPosition; float l = length(d); vec3 v = d / max(l, .001);
     float h = exp(-max(min(vFogW.y, cameraPosition.y) + abs(d.y) * .35, 0.) * .0085); float f = 1. - exp(-pow(l * fogDensity, 1.35) * (.35 + .85 * h));
     float s = max(dot(v, vec3(${SUN.x.toFixed(4)}, ${SUN.y.toFixed(4)}, ${SUN.z.toFixed(4)})), 0.);
-    vec3 fc = fogColor + vec3(.95, .27, .05) * (pow(s, 5.) * .55 + .16 * exp(-max(vFogW.y, 0.) * .03)); return mix(col, fc, f); }
+    vec3 fc = fogColor + vec3(.95, .27, .05) * (pow(s, 5.) * .5 + .10 * exp(-max(vFogW.y, 0.) * .03)); return mix(col, fc, f); }
 #endif`;
   C.fog_fragment = '#ifdef USE_FOG\n gl_FragColor.rgb = hyFog(gl_FragColor.rgb);\n#endif';
 
   const VS = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-  const R = (HY.R = { scale: 1, fx: { ca: 0, radial: 0, hurt: 0, gray: 0, uncanny: 0, flash: 0, vig: 1, exposure: 1.06, bloom: 0.85, sat: 1.08 }, flashCol: new THREE.Color(1, 1, 1) });
+  const R = (HY.R = { scale: 1, fx: { ca: 0, radial: 0, hurt: 0, gray: 0, uncanny: 0, flash: 0, vig: 1, exposure: 1.16, bloom: 0.8, sat: 1.08 }, flashCol: new THREE.Color(1, 1, 1) });
 
   R.init = (canvas, q) => {
     const r = (R.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }));
@@ -43,7 +43,7 @@
         if (uncanny > .001) { float ln = h(vec2(floor(v.y * 140.), floor(time * 18.))); uv.x += (ln - .5) * .035 * uncanny * step(.93 - uncanny * .12, ln); uv += d * r2 * -.35 * uncanny; }
         vec3 c; float cc = ca + uncanny * .004; if (cc > .0002) { vec2 o = d * cc * (.6 + 3. * r2); c = vec3(texture2D(t, uv + o).r, texture2D(t, uv).g, texture2D(t, uv - o).b); } else c = texture2D(t, uv).rgb;
         if (radial > .002) { vec3 s = c; float n = h(v * 991. + time); float k = radial * smoothstep(.01, .42, r2); for (int i = 1; i < 9; i++) s += texture2D(t, uv - d * k * (float(i) + n - .5) * .0125 * 1.6).rgb; c = s / 9.; }
-        c += texture2D(b, uv).rgb * bloom; c *= exposure; c *= mix(1., 1. - smoothstep(.12, .95, r2) * .78, vig);
+        c = min(max(c, vec3(0.)), vec3(40.)); c += min(texture2D(b, uv).rgb, vec3(40.)) * bloom; c *= exposure; c *= mix(1., 1. - smoothstep(.12, .95, r2) * .78, vig);
         c = film(c); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, sat); c = mix(c, c * vec3(1.03, .985, .95) + vec3(.012, .0, .008) * (1. - l), 1.);
         c = mix(c, vec3(pow(l, 1.15) * 1.08), gray); if (uncanny > .001) { float g = smoothstep(.12, .82, l + (h(v * 700. + fract(time)) - .5) * .28); c = mix(c, vec3(g) * vec3(1., .985, .95), uncanny * .92); }
         float hv = smoothstep(.1, .75, r2) * hurt; c = mix(c, vec3(.75, .02, .0), hv * .85); c = mix(c, fcol, flash);

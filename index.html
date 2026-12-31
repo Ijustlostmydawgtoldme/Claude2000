@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HELL YEAH!!!</title>
+<meta name="claude:search" content="HELL YEAH!!! is a 3D free-roam action game in the browser. You play a badass evil skeleton in Los Huesos, a burning city full of evil skeletons: steal cars, jump off a volcano, ride a bone dragon, dodge wanted skulls, run missions and use meme powers such as FUS RO DAH, the snap and the shield-banging RAAAH emote. It has a New Year's Eve countdown event and works with keyboard and mouse or touch. Similar to an open-world crime sandbox like GTA.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#140403">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="loading">
+<canvas id="c" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="tl">
+    <div id="hint" role="status"></div>
+    <div id="objective"><b></b><span></span></div>
+  </div>
+  <div id="tr">
+    <div id="money">$0</div>
+    <div id="stars"></div>
+    <div id="weap"><img alt=""><div><b></b><span></span></div></div>
+    <div id="nyeclock" hidden><small></small><b></b></div>
+  </div>
+  <div id="bl">
+    <div id="map"><canvas id="mini" width="220" height="220"></canvas><i id="north">N</i></div>
+    <div id="vitals"><div id="face"><canvas width="96" height="96"></canvas></div><div id="bars"><div class="bar hp"><i></i><b></b></div><div class="bar ar"><i></i></div><div class="bar fu"><i></i></div></div></div>
+  </div>
+  <div id="bc">
+    <div id="speed" hidden><b>0</b><small>MPH</small><div class="bar ni"><i></i></div></div>
+    <div id="hell"><div id="hellbar"><i></i><span>HELL YEAH</span></div><small id="hellkey"></small></div>
+    <div id="cools"></div>
+  </div>
+  <div id="area"></div>
+  <div id="radio"><b></b><span></span></div>
+  <div id="feed"></div>
+  <div id="big"><b></b><span></span></div>
+  <div id="shout"></div>
+  <div id="caption"></div>
+  <div id="prompt" hidden></div>
+  <div id="boss" hidden><b></b><div class="bar"><i></i></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="says"></div>
+  <div id="unc" hidden><canvas width="512" height="512"></canvas><b></b></div>
+  <div id="count" hidden></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="stick" hidden><i></i></div>
+  <button data-act="pause" class="tb sm" id="tpause" aria-label="Pause">II</button>
+  <button data-act="map" class="tb sm" id="tmap">MAP</button>
+  <div id="tfoot">
+    <button data-act="fire" class="tb xl" id="tfire">HIT</button><button data-act="jump" class="tb lg" id="tjump">JUMP</button><button data-act="enter" class="tb md" id="tenter">ENTER</button><button data-act="shout" class="tb md hot" id="tshout">FUS</button><button data-act="snap" class="tb md" id="tsnap">SNAP</button><button data-act="weapon" class="tb md" id="tweapon">WEAPON</button><button data-act="aim" class="tb md" id="taim">BLOCK</button><button data-act="grenade" class="tb md" id="tgren">BOMB</button><button data-act="emote" class="tb md" id="temote">EMOTE</button><button data-act="dragon" class="tb md" id="tdragon">DRAGON</button><button data-act="use" class="tb md go" id="tuse" hidden>USE</button><button data-act="hell" class="tb lg fire" id="thell" hidden>HELL YEAH</button>
+  </div>
+  <div id="tcar" hidden>
+    <button data-act="gas" class="tb xl go" id="tgas">GAS</button><button data-act="brake" class="tb lg" id="tbrake">BRAKE</button><button data-act="jump" class="tb md" id="tdrift">DRIFT</button><button data-act="sprint" class="tb lg hot" id="tnitro">NITRO</button><button data-act="fire" class="tb md" id="tcfire">SHOOT</button><button data-act="enter" class="tb md" id="texit">EXIT</button><button data-act="radio" class="tb md" id="tradio">RADIO</button><button data-act="shout" class="tb md hot" id="tcshout">FUS</button>
+  </div>
+</div>
+
+<div id="wheel" hidden></div>
+<div id="menu"></div>
+<div id="fade"></div>
+
+<div id="load">
+  <h1 class="logo">HELL YEAH!!!</h1>
+  <div id="lbar"><i></i></div>
+  <p id="ltip">Digging up the town...</p>
+</div>
+
+<script src="js/vendor/three.bundle.js"></script>
+<script src="js/data/models.js"></script>
+<script src="js/data/pictures.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/songs.js"></script>
+<script src="js/core/sfx.js"></script>
+<script src="js/core/models.js"></script>
+<script src="js/core/materials.js"></script>
+<script src="js/core/render.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/core/input.js"></script>
+<script src="js/actors/rig.js"></script>
+<script src="js/actors/skeletons.js"></script>
+<script src="js/actors/actor.js"></script>
+<script src="js/world/textures.js"></script>
+<script src="js/world/collide.js"></script>
+<script src="js/world/city.js"></script>
+<script src="js/world/sky.js"></script>
+<script src="js/world/props.js"></script>
+<script src="js/game/fx.js"></script>
+<script src="js/game/camera.js"></script>
+<script src="js/game/combat.js"></script>
+<script src="js/game/player.js"></script>
+<script src="js/game/powers.js"></script>
+<script src="js/game/style.js"></script>
+<script src="js/game/foes.js"></script>
+<script src="js/game/vehicles.js"></script>
+<script src="js/game/police.js"></script>
+<script src="js/game/dragon.js"></script>
+<script src="js/game/emotes.js"></script>
+<script src="js/game/faces.js"></script>
+<script src="js/game/hud.js"></script>
+<script src="js/game/shops.js"></script>
+<script src="js/game/missions.js"></script>
+<script src="js/game/newyear.js"></script>
+<script src="js/game/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

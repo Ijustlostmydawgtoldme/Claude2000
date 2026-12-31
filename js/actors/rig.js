@@ -49,6 +49,8 @@
     }
     reset() { for (let i = 0; i < NJ; i++) qset(this.t, i * 4, 0, 0, 0, 1); this.hipT[0] = this.hipT[1] = this.hipT[2] = 0; this.ik[0] = this.ik[1] = null; this.handL = this.handR = 0; this.h.on = this.sh.on = false; this.h.fore = null; }
     set(j, x, y = 0, z = 0) { qEuler(this.t, j * 4, x, y, z); }
+    keepLegs() { (this.lg = this.lg || new Float32Array(27)).set(this.t.subarray(40, 64)); this.lg[24] = this.hipT[0]; this.lg[25] = this.hipT[1]; this.lg[26] = this.hipT[2]; }
+    backLegs() { this.t.set(this.lg.subarray(0, 24), 40); this.hipT[0] = this.lg[24]; this.hipT[1] = this.lg[25]; this.hipT[2] = this.lg[26]; }
     // readable helpers: fwd = raise forward, out = away from body, twist = turn inward, bend = elbow / knee
     armL(fwd, out, twist, bend, wx = 0, wy = 0, wz = 0) { this.set(4, -fwd, -twist, out); this.set(5, -bend); this.set(6, wx, wy, wz); }
     armR(fwd, out, twist, bend, wx = 0, wy = 0, wz = 0) { this.set(7, -fwd, twist, -out); this.set(8, -bend); this.set(9, wx, -wy, -wz); }
@@ -74,6 +76,7 @@
       }
       r[15] = 1;
     }
+    rootFrom(m, off) { HY.mmul(this.root, m, 0, off); }
     // move current pose toward the target pose, then forward kinematics
     solve(alpha = 1) {
       const { t, q, m, hip, hipT } = this;

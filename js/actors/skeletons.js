@@ -13,6 +13,7 @@
     horns: [J.head, ID], mohawk: [J.head, ID], copcap: [J.head, ID], swat: [J.head, ID], viking: [J.head, ID], crown: [J.head, ID], partyhat: [J.head, ID], tophat: [J.head, ID], shades: [J.head, ID],
     vest: [J.torso, ID], swatvest: [J.torso, ID], jetpack: [J.torso, ID], belt: [J.hips, ID],
     shield: [J.foreL, M4(0.05, -0.17, 0.0, 0, H, 0)],
+    fleshHead: [J.head, ID],
     guitar: [J.torso, M4(0.02, 0.02, 0.24, 0.1, 0, -0.95)],
     trumpet: [J.head, M4(0, -0.115, 0.19)],
   };
@@ -45,9 +46,10 @@
     SK.scene = scene; SK.q = q; SK.baseLod = base; SK.mk = mk;
   };
   // gear batches appear the first time something is worn
+  const CAPS = { wheel: [28, 110], wheelBig: [8, 16], wheelBike: [10, 24], milk: [10, 30], cash: [16, 40], missile: [8, 24], vertebraBig: [40, 60], thighBig: [4, 4] };
   const gearBatch = (name, l, mirror) => {
-    const k = name + l + (mirror ? 'm' : '');
-    return (SK.gear[k] = SK.gear[k] || SK.mk(mirror ? HY.models.mirrored(name, l + SK.baseLod) : HY.models.geo(name, l + SK.baseLod), l ? 48 : 16, { shadow: SK.q.shadows }));
+    const k = name + l + (mirror ? 'm' : ''), c = CAPS[name] || [16, 48];
+    return (SK.gear[k] = SK.gear[k] || SK.mk(mirror ? HY.models.mirrored(name, l + SK.baseLod) : HY.models.geo(name, l + SK.baseLod), c[l], { shadow: SK.q.shadows }));
   };
   SK.warm = (names) => { for (const n of names) { gearBatch(n, 0); gearBatch(n, 1); } };
   SK.begin = () => { for (const b of SK.all) b.begin(); };
@@ -62,7 +64,7 @@
       const p = PART[j]; const b = p === 0 ? S.hand[0][rig.handL] : p === 1 ? S.hand[1][rig.handR] : S[p];
       b.add(m.subarray(j * 16, j * 16 + 16), t[0], t[1], t[2], glow, dis, fl, seed + j * 0.13, heat);
     }
-    if (!(k.hide && k.hide[2])) { const e = k.eye; S.eyes.add(m.subarray(32, 48), e[0], e[1], e[2], k.eyeA === undefined ? 1 : k.eyeA, dis); }
+    if (!(k.hide && k.hide[2]) || k.flesh) { const e = k.eye; S.eyes.add(m.subarray(32, 48), e[0], e[1], e[2], k.eyeA === undefined ? 1 : k.eyeA, dis); }
     const g = k.gear, c = k.cloth || t;
     if (g) for (let i = 0; i < g.length; i++) SK.wear(rig, g[i], c, lod, dis, fl, seed);
     if (k.weapon) SK.wear(rig, k.weapon, c, lod, dis, fl, seed);

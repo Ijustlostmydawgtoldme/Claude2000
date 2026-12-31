@@ -8,10 +8,10 @@
 
   const TIERS = {
     // phones
-    low: { name: 'low', pbr: false, hq: false, pr: 1.0, prMin: 0.6, msaa: 0, shadows: false, shadowSize: 0, bloom: 3, bloomDiv: 4, tex: 256, detail: 256, lodBias: 1, instCaps: [10, 60], parts: 700, debris: 90, enemies: 11, traffic: 5, dragLights: 0, far: 900, fog: 0.0031, near0: 9, skyHQ: false, embers: 90, signs: 1024 },
-    medium: { name: 'medium', pbr: false, hq: true, pr: 1.35, prMin: 0.7, msaa: 0, shadows: true, shadowSize: 1024, bloom: 4, bloomDiv: 2, tex: 256, detail: 512, lodBias: 1, instCaps: [14, 80], parts: 1300, debris: 160, enemies: 16, traffic: 8, dragLights: 2, far: 1300, fog: 0.0024, near0: 13, skyHQ: false, embers: 160, signs: 1024 },
-    high: { name: 'high', pbr: true, hq: true, pr: 1.5, prMin: 0.65, msaa: 4, shadows: true, shadowSize: 2048, bloom: 5, bloomDiv: 2, tex: 512, detail: 512, lodBias: 0, instCaps: [18, 90], parts: 2600, debris: 300, enemies: 24, traffic: 13, dragLights: 4, far: 1900, fog: 0.00185, near0: 16, skyHQ: true, embers: 320, signs: 2048 },
-    ultra: { name: 'ultra', pbr: true, hq: true, pr: 2, prMin: 0.8, msaa: 4, shadows: true, shadowSize: 4096, bloom: 6, bloomDiv: 2, tex: 512, detail: 512, lodBias: 0, instCaps: [30, 110], parts: 4000, debris: 420, enemies: 34, traffic: 18, dragLights: 6, far: 2200, fog: 0.0016, near0: 26, skyHQ: true, embers: 500, signs: 2048 },
+    low: { name: 'low', pbr: false, hq: false, pr: 1.0, prMin: 0.6, msaa: 0, shadows: false, shadowSize: 0, bloom: 3, bloomDiv: 4, tex: 256, detail: 256, lodBias: 1, instCaps: [10, 60], parts: 700, debris: 90, enemies: 11, traffic: 5, dragLights: 0, far: 900, fog: 0.0027, near0: 9, skyHQ: false, embers: 90, signs: 1024 },
+    medium: { name: 'medium', pbr: false, hq: true, pr: 1.35, prMin: 0.7, msaa: 0, shadows: true, shadowSize: 1024, bloom: 4, bloomDiv: 2, tex: 256, detail: 512, lodBias: 1, instCaps: [14, 80], parts: 1300, debris: 160, enemies: 16, traffic: 8, dragLights: 2, far: 1300, fog: 0.0020, near0: 13, skyHQ: false, embers: 160, signs: 1024 },
+    high: { name: 'high', pbr: true, hq: true, pr: 1.5, prMin: 0.65, msaa: 4, shadows: true, shadowSize: 2048, bloom: 5, bloomDiv: 2, tex: 512, detail: 512, lodBias: 0, instCaps: [18, 90], parts: 2600, debris: 300, enemies: 24, traffic: 13, dragLights: 4, far: 1900, fog: 0.00155, near0: 16, skyHQ: true, embers: 320, signs: 2048 },
+    ultra: { name: 'ultra', pbr: true, hq: true, pr: 2, prMin: 0.8, msaa: 4, shadows: true, shadowSize: 4096, bloom: 6, bloomDiv: 2, tex: 512, detail: 512, lodBias: 0, instCaps: [30, 110], parts: 4000, debris: 420, enemies: 34, traffic: 18, dragLights: 6, far: 2200, fog: 0.00135, near0: 26, skyHQ: true, embers: 500, signs: 2048 },
   };
   HY.TIERS = TIERS;
 

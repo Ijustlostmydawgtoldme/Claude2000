@@ -53,12 +53,12 @@
         float hyH(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`)
         .replace('#include <color_fragment>', `
         float L = floor(vB.x + .5); vec4 tx = texture(uFac, vec3(vU, L)); vec4 nz = texture2D(uNoise, vW.xz * .013 + vW.y * .007);
-        vec3 bs = tx.rgb * vC * (.72 + nz.b * .6); hyMask = tx.a; hyEm = vec3(0.); float lit = vB.z;
+        vec3 bs = tx.rgb * vC * (.82 + nz.b * .7) * (L > 10.5 ? 1.45 : 1.12); hyMask = tx.a; hyEm = vec3(0.); float lit = vB.z;
         if (lit < 1.01) { vec2 cell = floor(vU * 4. + .0005); float h = hyH(vec3(cell, vB.y)), h2 = hyH(vec3(cell + 19., vB.y + 3.)); float on = step(h, lit);
           vec3 wc = h2 < .55 ? vec3(1., .33, .06) : h2 < .82 ? vec3(1., .56, .17) : h2 < .94 ? vec3(1., .09, .025) : vec3(.55, .2, 1.);
           float fl = h2 > .8 && h > .1 ? .75 + .25 * sin(uTime * (6. + h * 20.) + h2 * 60.) : 1.;
           hyEm = wc * hyMask * on * (.55 + 1.5 * h2 * h2) * fl; bs *= mix(1., .55, hyMask);
-        } else hyEm = vec3(1., .19, .022) * hyMask * (lit - 1.) * (1.5 + .7 * sin(uTime * 1.3 + vW.x * .06 + vW.z * .05));
+        } else hyEm = vec3(1., .19, .022) * hyMask * smoothstep(.38, .62, nz.b) * (lit - 1.) * (1.5 + .7 * sin(uTime * 1.3 + vW.x * .06 + vW.z * .05));
         #ifdef HY_LAVAFALL
           vec2 vq = vW.xz - vec2(${MAP.VX}., ${MAP.VZ}.); float vr = length(vq), va = atan(vq.x, vq.y);
           if (vr < 390. && L > 18.5) { float w1 = texture2D(uNoise, vec2(vr * .0042, va * .7)).r - .5, st = texture2D(uNoise, vec2(va * 1.45 + w1 * .22, vr * .0011 + .3)).b; float fl2 = texture2D(uNoise, vec2(va * 5., vr * .016 - uTime * .035)).g;
@@ -68,7 +68,7 @@
         float ug = exp(-max(vW.y, 0.) * .16); hyEm += vec3(1., .16, .02) * ug * (1. - abs(vWN.y)) * .05 * (.4 + nz.r) * step(L, 11.5); hyEm += bs * vB.w * vec3(2.4, 1.0, .5);
         diffuseColor.rgb = bs;`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += hyEm;');
-      if (m.isMeshStandardMaterial) f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = L < 6.5 ? mix(.86, .16, hyMask) : L > 10.5 && L < 16.5 ? clamp(.92 - nz.r * .62 + nz.g * .2, .24, 1.) : .88;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = L < 6.5 ? hyMask * .55 : L == 17. ? .6 : .02;');
+      if (m.isMeshStandardMaterial) f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = L < 6.5 ? mix(.86, .16, hyMask) : L > 10.5 && L < 16.5 ? clamp(.95 - nz.r * .5 + nz.g * .2, .4, 1.) : .88;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = L < 6.5 ? hyMask * .55 : L == 17. ? .6 : .02;');
       s.fragmentShader = f;
     };
     return m;
@@ -83,7 +83,7 @@
   };
 
   const col = (cx, cz, w, d, y0, y1, o) => World.add(cx, cz, w / 2, d / 2, y0, y1, o);
-  const bone = (model, x, y, z, s, o = {}) => City.bones.push({ model, x, y, z, s, yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, sx: o.sx || 1, tint: o.tint || [1, 1, 1], heat: o.heat || 0, eyes: o.eyes });
+  const bone = (model, x, y, z, s, o = {}) => City.bones.push({ model, x, y, z, s, yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, sx: o.sx || 1, tint: o.tint || [1.25, 1.3, 1.32], heat: o.heat || 0, eyes: o.eyes });
   const prop = (type, x, z, yaw = 0, o = {}) => City.props.push({ type, x, y: o.y === undefined ? HY.terrain(x, z) : o.y, z, yaw, s: o.s || 1, tint: o.tint || WHITE, on: true });
   const sign = (name, x, y, z, w, h, yaw, o = {}) => City.ads.push({ name, x, y, z, w, h, yaw, k: o.k || 1, back: o.back !== false });
 
@@ -199,6 +199,7 @@
       // street furniture on the kerbs
       if (type !== 'C' && type !== 'S') for (let s = 0; s < 4; s++) { const a = (s * PI) / 2, c = cos(a), n = sin(a), W = (u, v) => [x + u * c + v * n, z - u * n + v * c]; for (const u of [-17, 17]) { const [px, pz] = W(u, 33.6); City.lamps.push([px, 0.14, pz, a]); } if (type !== 'Q') { let [px, pz] = W(r.range(-30, 30), 33.2); prop('hydrant', px, pz, a); [px, pz] = W(r.range(-30, 30), 33); prop(r.pick(['trash', 'bench', 'trash']), px, pz, a + PI); if ('TM'.includes(type) && r.chance(0.5)) { [px, pz] = W(r.range(-30, 30), 33); prop('crate', px, pz, a); } } }
     }
+    { const G = chunk(0, 380); for (const s of [-1, 1]) { const a = Math.min(s * 385, s * 392.5), b = Math.max(s * 385, s * 392.5); G.flat(-392.5, a, 392.5, b, 0.12, LAY.walk, 6, { lit: 0 }); G.flat(a, -385, b, 385, 0.12, LAY.walk, 6, { lit: 0 }); } }
     // storefronts around Skull Square (interactive, see shops.js) and the big neon
     const G = chunk(0, 0), shopFront = (name, x, z, yaw, w = 15) => { const c = cos(yaw), s = sin(yaw); G.box(x - s * 0.6, z - c * 0.6, w, 1.4, 4.7, 9, LAY.metal, { yaw, win: false, lit: 0, tile: 8 }); sign(name, x + s * 0.2, 6.85, z + c * 0.2, w - 0.6, (w - 0.6) / 4, yaw, { back: false }); G.box(x + s * 1.2, z + c * 1.2, w, 2.8, 4.1, 4.4, LAY.planks, { yaw, win: false, lit: 0, bottom: true, top: LAY.planks }); };
     shopFront('ammu', 52.6, 6, -PI / 2); shopFront('skin', -52.6, 6, PI / 2); shopFront('milk', -8, 52.6, PI); shopFront('spray', 84, 52.6, PI);
@@ -231,7 +232,7 @@
 
     // giant bones, instanced per model
     const by = {}; for (const b of City.bones) (by[b.model] = by[b.model] || []).push(b); const e = new THREE.Euler(), qn = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), M4 = new THREE.Matrix4(); City.eyes = [];
-    for (const k in by) for (const flip of [1, -1]) { const list = by[k].filter((b) => b.sx === flip); if (!list.length) continue; const batch = new HY.Batch(scene, flip < 0 ? HY.models.mirrored(k, q.lodBias) : HY.models.geo(k, q.lodBias), HY.mats.sculpt, list.length, { shadow: q.shadows }); for (const b of list) { e.set(b.rx, b.yaw, b.rz, 'YXZ'); M4.compose(P.set(b.x, b.y, b.z), qn.setFromEuler(e), Sc.set(b.s, b.s, b.s)); batch.add(M4.elements, b.tint[0], b.tint[1], b.tint[2], 0, 0, 0, b.x * 0.1, b.heat); if (b.eyes) City.eyes.push([Float32Array.from(M4.elements), b.eyes]); } batch.end(); }
+    for (const k in by) for (const flip of [1, -1]) for (const big of [0, 1]) { const list = by[k].filter((b) => b.sx === flip && (b.s > 40 || k.startsWith('dragon') ? 1 : 0) === big); if (!list.length) continue; const lod = q.lodBias + 1 - big, batch = new HY.Batch(scene, flip < 0 ? HY.models.mirrored(k, lod) : HY.models.geo(k, lod), HY.mats.sculpt, list.length, { shadow: q.shadows }); for (const b of list) { e.set(b.rx, b.yaw, b.rz, 'YXZ'); M4.compose(P.set(b.x, b.y, b.z), qn.setFromEuler(e), Sc.set(b.s, b.s, b.s)); batch.add(M4.elements, b.tint[0], b.tint[1], b.tint[2], 0, 0, 0, b.x * 0.1, b.heat); if (b.eyes) City.eyes.push([Float32Array.from(M4.elements), b.eyes]); } batch.end(); }
     if (City.eyes.length) { const mk = (x) => { const g2 = new THREE.SphereGeometry(0.0172, 14, 10); g2.translate(x, -0.0125, 0.079); return g2; }, b = new HY.Batch(scene, THREE.mergeGeometries([mk(0.0405), mk(-0.0405)]), HY.mats.eye, City.eyes.length, { shadow: false, receive: false }); for (const [m, c] of City.eyes) b.add(m, c[0], c[1], c[2], 1.6); b.end(); }
     City.signsPlaced = n;
   };

@@ -23,5 +23,7 @@ export const MATERIALS = [
   { name: 'sirenblue', c: '#2050ff', m: 0, r: 0.3, e: 2, p: 0 },
   { name: 'stone', c: '#4c403a', m: 0, r: 0.9, e: 0, p: 1 },
   { name: 'horn', c: '#33201a', m: 0, r: 0.42, e: 0, p: 0 },
+  { name: 'skin', c: '#dc9f80', m: 0, r: 0.42, e: 0, p: 1 },
+  { name: 'lips', c: '#a8483a', m: 0, r: 0.35, e: 0, p: 1 },
   { name: 'olive', c: '#3b3a24', m: 0.3, r: 0.65, e: 0, p: 1 },
 ];
