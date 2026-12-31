@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>world test</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script src="../js/vendor/three.bundle.js"></script><script src="../js/data/models.js"></script>
+<script src="../js/core/util.js"></script><script src="../js/core/settings.js"></script><script src="../js/core/models.js"></script><script src="../js/core/materials.js"></script><script src="../js/core/render.js"></script>
+<script src="../js/actors/rig.js"></script><script src="../js/actors/skeletons.js"></script>
+<script src="../js/world/textures.js"></script><script src="../js/world/collide.js"></script><script src="../js/world/city.js"></script><script src="../js/world/sky.js"></script><script src="../js/world/props.js"></script>
+<script>
+window.boot = async (tier) => {
+  const T = {}, tick = (n) => { T[n] = Math.round(performance.now()); }; const q = HY.TIERS[tier]; tick('start');
+  await HY.models.load(); tick('models'); HY.R.init(document.getElementById('c'), q); HY.mats.init(q); tick('mats');
+  const tex = HY.makeCityTex(q.tex); tick('citytex'); HY.makeSigns(q.signs, {}); tick('signs');
+  HY.sky.init(HY.R.scene, q); HY.sk.init(HY.R.scene, q); HY.city.build(HY.R.scene, tex, q); tick('city'); HY.props.init(HY.R.scene, q); if (q.pbr) HY.sky.env(HY.R.r, HY.R.scene); tick('env'); HY.nav.build(); tick('nav'); HY.city.drawMap(); tick('map');
+  return T;
+};
+window.view = (px, py, pz, tx, ty, tz, fov = 62, t = 10) => { const c = HY.R.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(px, py, pz); c.lookAt(tx, ty, tz); c.updateMatrixWorld(); HY.uniforms.uTime.value = t; HY.sky.update(0.016, new THREE.Vector3(tx, ty, tz).lerp(c.position, 0.6), c.position); HY.props.refresh(px, pz); HY.R.render(t); return HY.R.stats; };
+</script>

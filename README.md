@@ -1,2 +1,66 @@
-# Claude2000
-Claude Code
+# HELL YEAH!!!
+
+An epic 3D free-roam game in the browser. You are Johnny Marrow, a badass evil skeleton in **Los Huesos**, a burning town full of other evil badass skeletons who all want to break your bones.
+
+No install, no build step. Open `index.html` in Chrome, Edge, Firefox or Safari (or serve the folder with any static web server).
+
+## What you can do
+
+- **Free roam** a hellfire city: Skull Square, the lava canal, Gravewood, Brimstone Docks, Hell's Playground, the Ribcage arena, and a volcano with a highway that ends in a mega ramp.
+- **Steal anything with wheels**: muscle cars, hearses, choppers, monster trucks, police cars, a tank. Nitro, drifting, flips, rings of fire, slow-motion stunt jumps.
+- **Fight** with fists, sword and shield (block just in time to parry), guns, rockets and skull grenades. Skeletons burst into real flying bones.
+- **Meme powers and emotes**
+  - *Skeleton Banging Shield*: the RAAAAAH emote is timed to every bang in the clip. The locals do it too, and so does a 14 metre golden statue.
+  - *FUS RO DAH*: the blast lands exactly on "DAH". It measures how far you fling people.
+  - *I don't feel so good*: THE SNAP turns half of all nearby enemies to dust.
+  - *Becoming Uncanny*: ten original skull faces. Your HUD portrait gets more uncanny as you get hurt.
+- **Crime life**: 7 story missions, 3 bosses, wanted skulls (cops, SWAT, gunship, tank), shops, skins, hats, 20 golden femurs, a race and a survival arena.
+- **Clavicles**, a rideable fire-breathing bone dragon, and a jetpack.
+- **HELL YEAH mode**: epic things fill the meter. When it is full, unleash it.
+
+## New Year's event
+
+Runs by itself from 30 December to 2 January, with a countdown to midnight on *your* clock. In the last minute a giant flaming skull drops down the tower in Skull Square, then the year explodes across the sky and everyone stops fighting to dance for a minute. Firework cannon, sparkler sword and champagne shotgun are waiting in the square.
+
+Any other day: **NEW YEAR'S PARTY** in the menu starts it with midnight 75 seconds away.
+
+## Controls
+
+| | Keyboard and mouse | Touch |
+|---|---|---|
+| Move / look | WASD / mouse | left thumb / right thumb |
+| Attack / aim or block | left / right mouse | HIT / BLOCK |
+| Jump, jetpack | Space, hold in the air | JUMP, hold in the air |
+| Sprint, nitro | Shift | push the stick all the way, NITRO |
+| FUS RO DAH / Snap | Q / X | FUS / SNAP |
+| Emotes / dragon / HELL YEAH | B / V / H | EMOTE / DRAGON / HELL YEAH |
+| Vehicle / talk / grenade | F / E / G | ENTER / USE / BOMB |
+| Weapons / radio / map | 1-9 or wheel / R / M | WEAPON / RADIO / MAP |
+
+In the air, let go of the gas and tap W/S to flip, A/D to roll.
+
+## How it is made
+
+Plain scripts, loaded in order by `index.html`. Everything visible and audible is made in code, apart from two sound clips and two billboard pictures supplied by the owner.
+
+| Folder | What is in it |
+|---|---|
+| `js/core` | renderer (HDR, bloom, grading), materials, input, audio, sound synthesis, settings and saving |
+| `js/world` | town generator, collision and navigation, sky and lava, props, painted textures |
+| `js/actors` | skeleton rig, poses, instanced drawing |
+| `js/game` | player, combat, enemies, vehicles, police, dragon, emotes, missions, shops, New Year's event, HUD, menus |
+| `js/data` | generated: sculpted meshes, song lengths, embedded pictures |
+| `tools` | generators: `models/bake.mjs` (sculpts), `render-music.mjs` (soundtrack), `render-faces.cjs` (uncanny faces), `vendor-three.sh` |
+
+To change a sculpt, edit `tools/models/*.mjs`, run `npm i meshoptimizer` in `tools/models`, then `node bake.mjs`. To change a song, edit `tools/render-music.mjs` and run it with Node (needs ffmpeg).
+
+### Design decisions
+
+- Look: hellfire (cracked brown bone, orange eyes, burning sky). Language stays mild.
+- Tuned for gaming PCs and phones; quality is picked automatically and the resolution adapts to keep the frame rate up.
+- No paid asset services were used.
+- The New Year's event has no boss, on purpose.
+
+## Credits
+
+three.js (MIT). Fonts: Metal Mania, New Rocker, Anton, Barlow Condensed (SIL Open Font License). *Auld Lang Syne* is traditional. The shield clip, the FUS RO DAH clip and the two billboard pictures were provided by the owner and belong to their respective rights holders.
