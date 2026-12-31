@@ -178,7 +178,7 @@
   // Immediate-mode instancing: clear every frame, add() what is visible, then flush().
   class Batch {
     constructor(scene, geo, mat, cap, { shadow = true, receive = true } = {}) {
-      this.cap = cap; this.n = 0;
+      this.cap = cap; this.n = 0; this.miss = 0; // more: where to put what does not fit (the simpler model), without it the batch grows
       const g = new THREE.BufferGeometry(); // own attributes, shared vertex data
       g.setIndex(geo.index); for (const k of ['position', 'normal', 'shade', 'uv']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -189,10 +189,14 @@
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = receive; m.count = 0; m.matrixAutoUpdate = false;
       this.mat = m.instanceMatrix.array; scene.add(m);
     }
-    begin() { this.n = 0; }
+    begin() { if (this.miss) { if (!this.more) this.grow(Math.min(6000, Math.ceil((this.cap + this.miss) * 1.4))); this.miss = 0; } this.n = 0; }
+    grow(cap) { // a hundred skeletons at once: more room than planned
+      const m = this.mesh, g = m.geometry, big = (s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage(THREE.DynamicDrawUsage); return a; };
+      m.dispose(); m.instanceMatrix = big(16); this.mat = m.instanceMatrix.array; g.setAttribute('iTint', (this.tint = big(4))); g.setAttribute('iFx', (this.fx = big(4))); this.cap = cap;
+    }
     // e: 16 matrix numbers; tint rgb + glow; dissolve, flash, seed, heat
     add(e, r = 1, g = 1, b = 1, glow = 0, dis = 0, flash = 0, seed = 0, heat = 0) {
-      const n = this.n; if (n >= this.cap) return -1;
+      const n = this.n; if (n >= this.cap) { this.miss++; return this.more ? this.more().add(e, r, g, b, glow, dis, flash, seed, heat) : -1; }
       this.mat.set(e, n * 16); const o = n * 4, t = this.tint.array, f = this.fx.array;
       t[o] = r; t[o + 1] = g; t[o + 2] = b; t[o + 3] = glow; f[o] = dis; f[o + 1] = flash; f[o + 2] = seed; f[o + 3] = heat;
       return this.n++;

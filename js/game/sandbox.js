@@ -47,7 +47,7 @@
   // ---------------------------------------------------------------- making things appear there
   const poof = (x, y, z, s = 1) => { const F = HY.fx; F.ring(x, y + 0.1, z, 3 * s, 0.4, HY.hellfire.C().mid, [0, 1, 0], 0.9); for (let i = 0; i < 6; i++) HY.hellfire.lick(x + rand(-1, 1) * s, y + 0.1, z + rand(-1, 1) * s, 1.3 * s, 0, 4, 0); HY.audio.play('ignite', { x, y, z, vol: 0.9, rate: 0.7, gap: 0.04 }); };
   S.spawn = (kind, id, n = 1) => {
-    S.last = [kind, id, n]; if (kind === 'boss') return S.boss(id, min(n, 12)); if (kind === 'dragon') { HY.dragon.cd = 0; HY.dragon.call(); return; }
+    S.last = [kind, id, n]; if (kind === 'boss') return S.boss(id, n); if (kind === 'dragon') { HY.dragon.cd = 0; HY.dragon.call(); return; }
     const car = kind === 'car', [x, y, z] = aimAt(120, (car ? 7 : 4.5) * clamp(P.s * 0.6, 1, 6)), a0 = atan2(P.x - x, P.z - z), gap = car ? 5 : kind === 'heli' ? 9 : 1.35; if (kind === 'cat') { HY.cat.pending = 0; HY.cat.st = 'gone'; HY.cat.appear({ at: [x, y, z] }); return; }
     for (let i = 0; i < n; i++) {
       const a = a0 + i * 2.4, r = gap * sqrt(i); let X = x + sin(a) * r, Z = z + cos(a) * r; if (HY.terrain(X, Z) < -1) { X = x + rand(-1, 1); Z = z + rand(-1, 1); } const Y = HY.world.ground(X, Z, y + 1.5, 1.5); if (i < 12) poof(X, Y, Z, car ? 2 : 1);
@@ -79,7 +79,7 @@
   };
   S.grip = () => {
     if (S.held) return S.drop(); if (S.fair()) return no('Not in a fight with rules. Take him on with your own hands.'); const T = S.target(90); if (!T) return no('Look at somebody (or at a car) first'); const o = T.o, car = T.kind === 'car', k = max(1, P.s);
-    if (!car) { if (o.B && !o.B.loyal) o.B.cancel(); o.cancelTaunt(); o.set('fling'); o.flew = 0; o.fx0 = o.x; o.fz0 = o.z; o.shouted = o.fell = false; } S.held = { o, kind: T.kind, d: clamp(hypot(o.x - P.x, o.z - P.z), (car ? 9 : 3 + 1.5 * o.s) * pow(k, 0.7), 16 * k), t: 0 }; HY.audio.play('ignite', { vol: 1, rate: 0.6 }); HY.audio.play('charge', { vol: 0.5, rate: 1.4 }); HY.hud.hint(I.lastTouch ? 'HIT throws him, GRAB lets go' : '[LMB] throw, [Z] let go', 3);
+    if (!car) { if (o.B && !o.B.loyal) o.B.cancel(); o.cancelTaunt(); o.set('fling'); o.flew = 0; o.fx0 = o.x; o.fz0 = o.z; o.shouted = o.fell = false; } S.held = { o, kind: T.kind, d: clamp(hypot(o.x - P.x, o.z - P.z), (car ? 9 : 3 + 1.5 * o.s) * pow(k, 0.7), 16 * k), t: 0 }; HY.audio.play('ignite', { vol: 1, rate: 0.6 }); HY.audio.play('charge', { vol: 0.5, rate: 1.4 }); HY.hud.hint(I.lastTouch ? 'FIRE throws him, GRAB lets go' : '[LMB] throw, [Z] let go', 3);
   };
   const holdTick = (dt) => {
     const g = S.held; if (!g) return; const o = g.o, car = g.kind === 'car'; g.t += dt; if (o.dead || o.gone || o.alive === false || P.dead || P.car || P.dragon) { S.held = null; return; } if (I.hit.fire) { I.hit.fire = false; I.hold.fire = false; S.drop(true); return; }
@@ -91,7 +91,7 @@
   const KEYS = { grip: () => S.grip(), again: () => { if (S.last) S.spawn(...S.last); else no(I.lastTouch ? 'Create something first: GOD, then CREATE' : 'Create something first: [O], then CREATE'); } }; for (const k of ['tele', 'obey', 'turn', 'moon', 'ghost', 'all']) KEYS[k] = () => (S.fair() ? no('This fight has rules. You switched them on yourself.') : HY.omni[k === 'moon' ? 'drop' : k]());
   // somebody big puts his foot down (called with every step and landing). Real giants flatten houses
   S.step = () => {
-    if (!S.on || P.car || P.dragon) return; const s = P.s, way = S.foot ? hypot(P.x - S.foot[0], P.z - S.foot[1]) : 0, R = 0.6 * s; S.foot = [P.x, P.z]; HY.fx.quake(P.x, P.y, P.z, min(1.4, 0.12 * s)); HY.audio.play('thump', { vol: min(1.2, 0.35 + 0.1 * s), rate: max(0.35, 0.8 - 0.05 * s) }); if (s > 2.5) HY.fx.dust(P.x, P.y, P.z, min(14, 3 + s), min(12, s * 0.8));
+    if (!S.on || P.car || P.dragon) return; const s = P.s, way = S.foot ? hypot(P.x - S.foot[0], P.z - S.foot[1]) : 0, R = 0.6 * s; S.foot = [P.x, P.z]; HY.fx.quake(P.x, P.y, P.z, min(0.5, 0.06 * s)); HY.audio.play('thump', { vol: min(1.2, 0.35 + 0.1 * s), rate: max(0.35, 0.8 - 0.05 * s) }); if (s > 2.5) HY.fx.dust(P.x, P.y, P.z, min(14, 3 + s), min(12, s * 0.8));
     for (const f of [...HY.foes]) if (!f.dead && !f.dummy && !f.friendly && hypot(f.x - P.x, f.z - P.z) < R + f.r && f.y < P.y + s) f.hurt(60 * s, { src: P, type: 'impact', dx: 0, dz: 0, knock: 8, heavy: true, x: f.x, y: f.y + 1, z: f.z });
     if (s > 2.5) { for (const c of HY.cars) if (!c.gone && !c.dead && hypot(c.x - P.x, c.z - P.z) < R + 1.5 && c.y < P.y + s) c.hurt(120 * s, P); HY.props.each(P.x, P.z, R, (p) => HY.props.hurt(p, 1e4, rand(-3, 3), 5, rand(-3, 3), P)); } if (s > 4) HY.omni.crush(P.x, P.z, max(0.5 * s, min(way, 2 * s) * 0.6), 2.5 * s);
   };
