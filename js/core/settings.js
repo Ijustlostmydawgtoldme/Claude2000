@@ -15,11 +15,22 @@
   };
   HY.TIERS = TIERS;
 
+  // How nasty the town is. The player picks one and it never changes on its own.
+  // dmg/carDmg/fall: hurt less or more. cap: how many skeletons. close: how many come looking for you at once, near: how many may be angry around you.
+  // melee/shoot: attackers at the same time. aim/slow/rest: gunner spread, reaction time and pauses. cars: 0 polite, 1 brake for you, 2 hunt you.
+  // mix: share of brutes, bombers, bangers and gunners. regen: [seconds without a hit, up to this health, per second].
+  HY.LEVELS = {
+    chill: { name: 'CHILL', line: 'Few enemies, terrible aim, polite drivers. For your first day as a skeleton.', dmg: 0.3, carDmg: 0.3, fall: 0.4, knock: 0.45, grace: 1.6, cap: 0.42, close: 1, near: 3, melee: 1, shoot: 1, aim: 2.6, slow: 2, rest: 2.3, wait: 2.6, aggro: 0.3, sight: 0.55, hp: 0.75, boss: 0.6, cars: 0, mix: [0.008, 0.03, 0.15, 0.08], heat: 0.45, lose: 0.55, cops: 1, regen: [2.5, 100, 14], fee: 0, waves: 0.6, front: 2 },
+    normal: { name: 'NORMAL', line: 'A fair fight, if you can call it that.', dmg: 0.65, carDmg: 0.65, fall: 0.8, knock: 0.8, grace: 0.8, cap: 0.75, close: 3, near: 7, melee: 2, shoot: 2, aim: 1.6, slow: 1.3, rest: 1.35, wait: 1.3, aggro: 0.7, sight: 0.85, hp: 1, boss: 0.85, cars: 1, mix: [0.03, 0.09, 0.24, 0.16], heat: 0.8, lose: 0.85, cops: 3, regen: [4, 70, 10], fee: 0.5, waves: 1, front: 1 },
+    hell: { name: 'HELL', line: 'Everyone wants your bones. All of them. At once.', dmg: 1.1, carDmg: 1, fall: 1, knock: 1, grace: 0.3, cap: 1.15, close: 5, near: 99, melee: 4, shoot: 5, aim: 1, slow: 1, rest: 1, wait: 0.8, aggro: 0.95, sight: 1.15, hp: 1.15, boss: 1.1, cars: 2, mix: [0.055, 0.16, 0.28, 0.27], heat: 1.15, lose: 1.1, cops: 4, regen: [6, 40, 7], fee: 1, waves: 1.25, front: 0 },
+  };
+  Object.defineProperty(HY, 'LV', { get: () => HY.LEVELS[HY.save.opt.level] || HY.LEVELS.normal });
+
   const KEY = 'hell-yeah-save-v1';
   const fresh = () => ({
     v: 1, money: 500, done: {}, unlocked: { snap: false, dragon: true, jetpack: true }, weapons: { fists: 1, sword: 1 }, ammo: { shotgun: 0, rifle: 0, minigun: 0, launcher: 0, grenade: 3, fireworkGun: 0, champagne: 0 },
-    look: { bone: 'classic', hat: 'none', owned: ['classic', 'none'] }, femurs: [], stats: { kills: 0, best: 0, flips: 0, fling: 0, busted: 0, boned: 0, snaps: 0, time: 0 }, nye: {}, armor: 0, tips: {},
-    opt: { tier: 'auto', music: 0.7, sfx: 0.9, sens: 1, invert: false, shake: 1, flash: true, assist: true },
+    look: { bone: 'classic', hat: 'none', fit: 'none', owned: ['classic', 'none'] }, femurs: [], stats: { kills: 0, best: 0, flips: 0, fling: 0, busted: 0, boned: 0, snaps: 0, time: 0 }, nye: {}, armor: 0, tips: {}, shakes: [],
+    opt: { level: '', tier: 'auto', music: 0.7, sfx: 0.9, sens: 1, invert: false, shake: 1, flash: true, assist: true },
   });
   const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; return a; };
   let save = fresh();

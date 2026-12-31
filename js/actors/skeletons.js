@@ -3,7 +3,7 @@
 (() => {
   const HY = window.HY, { Batch, J } = HY;
   const PART = ['pelvis', 'torso', 'skull', 'jaw', 'upperArm', 'forearm', 0, 'upperArm', 'forearm', 1, 'thigh', 'shin', 'foot', 'thigh', 'shin', 'foot'];
-  const HANDS = ['handGrip', 'handOpen', 'handHorns'];
+  const HANDS = ['handGrip', 'handOpen', 'handHorns', 'handPoint'];
   const M4 = (px, py, pz, rx = 0, ry = 0, rz = 0, s = 1) => new Float32Array(new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s)).elements);
   const H = Math.PI / 2, ID = M4(0, 0, 0);
 
@@ -13,13 +13,14 @@
     horns: [J.head, ID], mohawk: [J.head, ID], copcap: [J.head, ID], swat: [J.head, ID], viking: [J.head, ID], crown: [J.head, ID], partyhat: [J.head, ID], tophat: [J.head, ID], shades: [J.head, ID],
     vest: [J.torso, ID], swatvest: [J.torso, ID], jetpack: [J.torso, ID], belt: [J.hips, ID],
     shield: [J.foreL, M4(0.05, -0.17, 0.0, 0, H, 0)],
-    fleshHead: [J.head, ID],
+    fleshHead: [J.head, ID], hairdo: [J.head, ID], tee: [J.torso, ID], jeansTop: [J.hips, ID],
     guitar: [J.torso, M4(0.02, 0.02, 0.24, 0.1, 0, -0.95)],
     trumpet: [J.head, M4(0, -0.115, 0.19)],
   };
-  const PAIRS = { pauldron: [[J.torso, M4(0.242, 0.5, -0.026)], [J.torso, M4(-0.242, 0.5, -0.026)]], boot: [[J.footL, ID], [J.footR, ID]], bracer: [[J.foreL, ID], [J.foreR, ID]] };
+  const PAIRS = { pauldron: [[J.torso, M4(0.242, 0.5, -0.026)], [J.torso, M4(-0.242, 0.5, -0.026)]], boot: [[J.footL, ID], [J.footR, ID]], bracer: [[J.foreL, ID], [J.foreR, ID]], teeSleeve: [[J.armL, ID], [J.armR, ID]], jeansThigh: [[J.thighL, ID], [J.thighR, ID]], jeansShin: [[J.shinL, ID], [J.shinR, ID]], sneaker: [[J.footL, ID], [J.footR, ID]] };
   const HAND_ITEMS = ['sword', 'shotgun', 'rifle', 'minigun', 'launcher', 'fireworkGun', 'sparkler', 'champagne'];
   for (const n of HAND_ITEMS) ATT[n] = [J.handR, WEAPON_R];
+  ATT.shake = [J.handR, WEAPON_R]; HY.shakeHeld = { s: 1, t: [1, 1, 1] }; // size and flavour of the one in Johnny's hand
 
   const tmp = new Float32Array(16);
   const mul = (out, a, ao, b) => { // out = a[ao..] * b
@@ -58,10 +59,11 @@
   /* look: { tint:[r,g,b], eye:[r,g,b], eyeA, glow, dis, flash, seed, heat, gear:[names], cloth:[r,g,b], weapon, off, nohead } */
   SK.draw = (rig, k, lod = 0) => {
     const S = SK.lods[lod], m = rig.m, t = k.tint, seed = k.seed || 0, glow = k.glow || 0, dis = k.dis || 0, fl = k.flash || 0, heat = k.heat || 0;
-    const boots = k.gear && k.gear.indexOf('boot') >= 0;
+    const boots = k.gear && (k.gear.indexOf('boot') >= 0 || k.gear.indexOf('sneaker') >= 0), jeans = k.gear && k.gear.indexOf('jeansTop') >= 0, tee = k.gear && k.gear.indexOf('tee') >= 0;
     for (let j = 0; j < 16; j++) {
-      if ((k.hide && k.hide[j]) || (boots && (j === 12 || j === 15))) continue;
+      if ((k.hide && k.hide[j]) || (boots && (j === 12 || j === 15)) || (jeans && (j === 0 || j === 10 || j === 13))) continue;
       const p = PART[j]; const b = p === 0 ? S.hand[0][rig.handL] : p === 1 ? S.hand[1][rig.handR] : S[p];
+      if (tee && j === 1) { for (let i = 0; i < 16; i++) slim[i] = m[16 + i]; for (const i of [0, 1, 2]) { slim[i] *= 0.86; slim[8 + i] *= 0.8; } b.add(slim, t[0], t[1], t[2], glow, dis, fl, seed + 0.13, heat); continue; } // breathe in, there is a shirt over those ribs
       b.add(m.subarray(j * 16, j * 16 + 16), t[0], t[1], t[2], glow, dis, fl, seed + j * 0.13, heat);
     }
     if (!(k.hide && k.hide[2]) || k.flesh) { const e = k.eye; S.eyes.add(m.subarray(32, 48), e[0], e[1], e[2], k.eyeA === undefined ? 1 : k.eyeA, dis); }
@@ -75,10 +77,11 @@
     if (P) { for (let s = 0; s < 2; s++) gearBatch(name, lod, s === 1).add(mul(tmp, rig.m, P[s][0] * 16, P[s][1]), c[0], c[1], c[2], 0, dis, fl, seed, 0); return; }
     const a = ATT[name]; if (!a) return;
     mul(tmp, rig.m, a[0] * 16, a[1]); if (name === 'shield' && rig.sh.w > 0.02) for (let i = 0; i < 16; i++) tmp[i] += (rig.shM[i] - tmp[i]) * rig.sh.w;
+    if (name === 'shake') { const k = HY.shakeHeld; for (let i = 0; i < 11; i++) if (i % 4 !== 3) tmp[i] *= k.s; c = k.t; }
     gearBatch(name, lod).add(tmp, c[0], c[1], c[2], 0, dis, fl, seed, 0);
     if (name === 'minigun') { HY.mmul(tmp2, tmp, 0, spinM(SK.spin || 0)); gearBatch('minigunBarrels', lod).add(tmp2, 1, 1, 1, 0, dis, fl, seed, SK.barrelHeat || 0); }
   };
-  const tmp2 = new Float32Array(16), sm = M4(0, 0.02, 0.1);
+  const slim = new Float32Array(16), tmp2 = new Float32Array(16), sm = M4(0, 0.02, 0.1);
   const spinM = (a) => { const c = Math.cos(a), s = Math.sin(a); sm[0] = c; sm[1] = s; sm[4] = -s; sm[5] = c; return sm; };
   // a loose part (debris, pickups, thrown skulls)
   SK.part = (name, e, t, o = {}, lod = 1) => {

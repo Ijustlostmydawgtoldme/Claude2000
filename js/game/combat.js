@@ -13,6 +13,7 @@
     fireworkGun: { name: 'FIREWORK CANNON', slot: 7, kind: 'proj', hold: 3, model: 'fireworkGun', rate: 0.3, proj: 'firework', speed: 40, dmg: 85, radius: 6.5, sfx: 'pop', kick: 0.03, shake: 0.2, price: 4000, ammo: 60, pack: 400, muzzle: 0.5, flash: 1.2, nye: true, party: true },
     sparkler: { name: 'SPARKLER SWORD', slot: 8, kind: 'melee', hold: 1, model: 'sparkler', dmg: [44, 46, 95], range: 2.9, dur: [0.36, 0.34, 0.52], moves: [3, 4, 6], knock: [6, 6, 15], sfx: 'slash', hit: 'crack', nye: true, party: true, price: 3000, ammo: 0 },
     champagne: { name: 'CHAMPAGNE SHOTGUN', slot: 9, kind: 'gun', hold: 3, model: 'champagne', rate: 0.52, pellets: 8, spread: 0.07, dmg: 17, range: 40, knock: 15, sfx: 'pop', kick: 0.06, shake: 0.3, price: 3500, ammo: 48, pack: 300, muzzle: 0.32, flash: 0.8, nye: true, party: true, cork: true },
+    shake: { name: 'MILKSHAKE', slot: 10, kind: 'shake', hold: 6, model: 'shake', range: 70 },
   });
   K.order = Object.keys(W).sort((a, b) => W[a].slot - W[b].slot);
   HY.foes = []; HY.cars = [];

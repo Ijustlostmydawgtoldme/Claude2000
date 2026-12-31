@@ -26,4 +26,10 @@ export const MATERIALS = [
   { name: 'skin', c: '#dc9f80', m: 0, r: 0.42, e: 0, p: 1 },
   { name: 'lips', c: '#a8483a', m: 0, r: 0.35, e: 0, p: 1 },
   { name: 'olive', c: '#3b3a24', m: 0.3, r: 0.65, e: 0, p: 1 },
+  { name: 'shake', c: '#fff1ea', m: 0, r: 0.13, e: 0.05, p: 1 },
+  { name: 'cherry', c: '#b4081c', m: 0, r: 0.16, e: 0.03, p: 0 },
+  { name: 'cotton', c: '#e9e1d2', m: 0, r: 0.82, e: 0, p: 0 },
+  { name: 'denim', c: '#22304d', m: 0, r: 0.78, e: 0, p: 0 },
+  { name: 'hair', c: '#120c0b', m: 0.1, r: 0.42, e: 0, p: 0 },
+  { name: 'print', c: '#17100e', m: 0, r: 0.6, e: 0, p: 0 },
 ];
