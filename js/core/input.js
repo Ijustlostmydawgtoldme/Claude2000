@@ -19,7 +19,7 @@
   I.clear = () => { for (const k in down) down[k] = false; for (const k in I.hold) I.hold[k] = false; I.hit = {}; stick.id = -1; look.id = -1; I.sx = I.sy = 0; I.mx = I.my = 0; HY.emit('stick', 0, 0, false); };
 
   // ---- mouse ----
-  let canvas = null, denied = 0, ever = false, tries = 0, viaPromise = false;
+  let canvas = null, denied = 0, ever = false, tries = 0, viaPromise = false, own = false;
   I.attach = (c) => {
     canvas = c;
     c.addEventListener('mousedown', (e) => { if (!I.enabled || I.lastTouch) return; if (!I.locked && (ever || denied < 3)) I.lock(); if (e.button === 0 && (I.locked || denied >= 3 || I.freeLook)) press('fire'); if (e.button === 2) press('aim'); if (e.button === 1) { press('shout'); e.preventDefault(); } });
@@ -27,7 +27,7 @@
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (!I.enabled || I.lastTouch) return; if (I.locked || I.freeLook) { const m = 160; I.dx += clamp(e.movementX || 0, -m, m); I.dy += clamp(e.movementY || 0, -m, m); I.lastLook = performance.now(); I.cx = e.clientX; } });
     addEventListener('wheel', (e) => { if (I.enabled) I.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const was = I.locked; I.locked = document.pointerLockElement === canvas; if (I.locked) { denied = 0; ever = true; I.freeLook = false; } else if (was && I.enabled) HY.emit('lostlock'); });
+    document.addEventListener('pointerlockchange', () => { const was = I.locked, mine = own; own = false; I.locked = document.pointerLockElement === canvas; if (I.locked) { denied = 0; ever = true; I.freeLook = false; } else if (was && I.enabled) { if (mine) I.lock(); else HY.emit('lostlock'); } }); // a menu let go of the mouse and play already goes on: take it back, do not pause
     document.addEventListener('pointerlockerror', () => { if (!viaPromise) refused(); });
     // ---- touch ----
     const T = document.getElementById('touch');
@@ -48,7 +48,7 @@
   const refused = () => { I.freeLook = true; if (!ever) { denied++; return; } if (tries++ < 8) setTimeout(() => { if (I.enabled && !I.locked && !I.lastTouch) ask(); }, 300); };
   const ask = () => { try { const p = canvas.requestPointerLock(); viaPromise = !!(p && p.catch); if (viaPromise) p.catch(refused); } catch (e) { refused(); } };
   I.lock = () => { if (I.lastTouch || !canvas.requestPointerLock) return; tries = 0; ask(); };
-  I.unlock = () => { if (document.pointerLockElement) document.exitPointerLock(); };
+  I.unlock = () => { if (document.pointerLockElement) { own = true; document.exitPointerLock(); } };
   const stick = { id: -1, x: 0, y: 0 }, look = { id: -1, x: 0, y: 0 };
 
   I.begin = (dt) => {
