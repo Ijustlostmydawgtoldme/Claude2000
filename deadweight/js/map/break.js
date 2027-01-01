@@ -56,11 +56,11 @@
   };
 
   // ---- physics ----
-  const shapeOf = (x, b, at, still) => { const s = STUFF[x.stuff], small = x.r < 0.2 || x.stuff === 'paper'; x.shape = P.hull(b, x.hull.map((p) => [p[0] - at[0], p[1] - at[1], p[2] - at[2]]), { density: still ? 0 : clamp(x.kg / (x.vol0 || (x.vol0 = max(0.0004, bulk(x.hull)))), 20, 6000), fric: s.fric, rest: 0.03, cat: still || !small ? P.cat.PROP : P.cat.DEBRIS, mask: still || !small ? undefined : P.cat.WORLD | P.cat.PROP, tag: x.tag }); return x.shape; };
+  const shapeOf = (x, b, at, still) => { const s = STUFF[x.stuff], small = x.r < 0.2 || x.stuff === 'paper' || x.ghost; x.shape = P.hull(b, x.hull.map((p) => [p[0] - at[0], p[1] - at[1], p[2] - at[2]]), { density: still ? 0 : clamp(x.kg / (x.vol0 || (x.vol0 = max(0.0004, bulk(x.hull)))), 20, 6000), fric: s.fric, rest: 0.03, cat: x.ghost ? P.cat.GHOST : still || !small ? P.cat.PROP : P.cat.DEBRIS, mask: still || !small ? undefined : P.cat.WORLD | P.cat.PROP, tag: x.tag }); return x.shape; };
   const unshape = (x) => { if (x.shape) { P.untag(x.shape); globalThis.B3.b3DestroyShape(x.shape, false); x.shape = 0n; } };
   const write = (x, st, t, q, sc) => { const o = (floor(x.i / COLS) * COLS * 3 + (x.i % COLS) * 3) * 4; data[o + 3] = st; if (t) { data[o] = t[0]; data[o + 1] = t[1]; data[o + 2] = t[2]; } if (q) { data[o + 4] = q[0]; data[o + 5] = q[1]; data[o + 6] = q[2]; data[o + 7] = q[3]; } data[o + 8] = x.char; data[o + 9] = sc === undefined ? x.sc : sc; data[o + 10] = x.hot; data[o + 11] = x.dim; dirty = true; };
   B.reset = (phys = true) => {
-    B.groups.length = 0; B.fires = []; B.age = 0; for (const x of B.pieces) { x.st = 0; x.hp = x.hp0; x.cut = null; x.g = null; x.char = 0; x.hot = 0; x.dim = 0; x.sc = 1; x.shape = 0n; write(x, 0); if (phys && !x.prop.loose) shapeOf(x, P.ground, [0, 0, 0], true); } for (const p of B.props) { p.broken = false; p.harm = 0; p.fuse = 0; p.by = null; p.dead = false; if (p.lamp) p.lamp.on = 1; for (const l of p.lamps || []) l.on = 1; if (p.loose && phys) { const g = group(p, p.pieces, null, null); g.calm = 1; g.whole = true; } } K.sunDirty = true; if (mesh) mesh.castShadow = B.groups.length > 0;
+    B.groups.length = 0; B.fires = []; B.age = 0; for (const x of B.pieces) { x.st = 0; x.ghost = false; x.hp = x.hp0; x.cut = null; x.g = null; x.char = 0; x.hot = 0; x.dim = 0; x.sc = 1; x.shape = 0n; write(x, 0); if (phys && !x.prop.loose) shapeOf(x, P.ground, [0, 0, 0], true); } for (const p of B.props) { p.broken = false; p.harm = 0; p.fuse = 0; p.by = null; p.dead = false; if (p.lamp) p.lamp.on = 1; for (const l of p.lamps || []) l.on = 1; if (p.loose && phys) { const g = group(p, p.pieces, null, null); g.calm = 1; g.whole = true; } } K.sunDirty = true; if (mesh) mesh.castShadow = B.groups.length > 0;
   };
   // a block of pieces that moves as one
   const group = (prop, list, v, w) => { const c = [0, 0, 0]; let kg = 0; for (const x of list) { V.adds(c, c, x.c, x.kg); kg += x.kg; } V.mul(c, c, 1 / kg); return block(prop, list, c, [0, 0, 0, 1], c, v, w, kg); };
@@ -72,6 +72,10 @@
   // the middle of a piece as it is drawn, also in the film
   B.spot = (x) => { const o = (floor(x.i / COLS) * COLS * 3 + (x.i % COLS) * 3) * 4; if (data[o + 3] !== 1) return x.c.slice(); const r = Q.rot([0, 0, 0], [data[o + 4], data[o + 5], data[o + 6], data[o + 7]], x.c); return [r[0] + data[o], r[1] + data[o + 1], r[2] + data[o + 2]]; };
   const vanish = (x) => { if (x.st === 2) return; if (x.g) { const g = x.g; if (g.list.length === 1) drop(g); else { unshape(x); g.list.splice(g.list.indexOf(x), 1); } } else unshape(x); x.st = 2; x.g = null; write(x, 2); K.sunDirty = true; };
+  // everything that broke is whole again, in the middle of a battle
+  B.heal = () => { for (const g of B.groups.slice()) drop(g); for (const x of B.pieces) unshape(x); B.reset(true); };
+  // a shell falls off somebody: the pieces slide away from the middle c and touch nobody
+  B.shed = (list, c, v = 0.7) => { for (const x of list || []) { if (x.st !== 0) continue; x.ghost = true; for (const n of x.links) if (linked(x, n)) sever(x, n); const d = V.norm([], [x.c[0] - c[0] + rand(-0.1, 0.1), 0, x.c[2] - c[2] + rand(-0.1, 0.1)]), k = v * rand(0.5, 1.3); group(x.prop, [x], [d[0] * k, rand(0, 0.7), d[2] * k], [rand(-2, 2), rand(-1, 1), rand(-2, 2)]); } K.sunDirty = true; };
   const linked = (a, b) => !(a.cut && a.cut.has(b.i)) && a.st === b.st && a.g === b.g, sever = (a, b) => { (a.cut || (a.cut = new Set())).add(b.i); (b.cut || (b.cut = new Set())).add(a.i); };
   const islands = (list) => { const left = new Set(list), out = []; while (left.size) { const s = left.values().next().value, l = [s]; left.delete(s); for (let k = 0; k < l.length; k++) for (const n of l[k].links) if (left.has(n) && linked(l[k], n)) { left.delete(n); l.push(n); } out.push(l); } return out; };
   const fx = (kind, o) => W.fx(kind, o);
@@ -116,6 +120,7 @@
   // ---- every step ----
   let ids = new BigInt64Array(0), buf = new Float32Array(0); const nv = [0, 0, 0];
   const touch = (g, sp) => { // a falling or flying block meets fighters
+    if (g.list[0].ghost) return;
     const c = g.p; for (let i = 0; i < W.units.length; i++) { const u = W.units[i]; if (u.dead || u.gone || abs(u.p[0] - c[0]) > g.r + 1.4 * u.size || abs(u.p[2] - c[2]) > g.r + 1.4 * u.size) continue; if (g.hits && g.hits.get(u) > W.time) continue; if (g.by === u && g.age < 0.5) continue; let hb = -1, hd = 1e9; for (let b = 0; b < body.NB; b++) { if (!u.on[b]) continue; const o = b * 3, x = u.p[o], y = u.p[o + 1], z = u.p[o + 2]; for (const k of g.list) { const w = g.list.length === 1 ? c : V.add(nv, Q.rot(nv, g.q, V.sub(nv, k.c, g.c)), c), e = hypot(w[0] - x, w[1] - y, w[2] - z) - k.r * 0.85 - 0.12 * u.size; if (e < hd) { hd = e; hb = b; } } } if (hd > 0.04) continue;
       const rel = [g.v[0] - u.v[hb * 3], g.v[1] - u.v[hb * 3 + 1], g.v[2] - u.v[hb * 3 + 2]], rv = V.len(rel); if (rv < 2.2) continue; const at = [u.p[hb * 3], u.p[hb * 3 + 1], u.p[hb * 3 + 2]]; if (V.dot(rel, V.sub([], at, c)) < 0 && g.list.length === 1) continue; const big = min(g.kg, 900), dmg = min(95, Math.pow(big, 0.55) * (rv - 1.2) * 0.42) / sqrt(u.size); if (dmg < 2) continue; (g.hits || (g.hits = new Map())).set(u, W.time + 0.7); V.norm(rel, rel); DW.combat.hurt(u, { by: g.prop.by && g.prop.by !== u ? g.prop.by : null, b: hb, p: at, d: rel, dmg, imp: min(700, big * rv * 0.5), kind: 'blunt', big: dmg > 30, stagger: dmg > 16 ? 1 : 0, flat: true }); }
   };

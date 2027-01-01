@@ -67,7 +67,7 @@
   on('fight', () => { if (here() && E.wave === 1) { U.word(E.middle, E.name); W.fx('nightbell', {}); } });
 
   // ---- the way in and out ----
-  const skies = {}, dark = () => { // the same place under the moon
+  const skies = {}, dark = E.dark = () => { // the same place under the moon
     const s = M.def.sky; if (s.sunK < 2.5) return s; return skies[M.id] || (skies[M.id] = { ...s, sun: [s.sun[0], max(26, s.sun[1])], sunCol: 0xb9ccff, sunK: 2.5, top: 0x0a1228, hor: 0x2f3e64, low: 0x10131f, ground: 0x24262f, groundK: 0.6, envK: 1.1, hemi: 0.72, hemiTop: 0x5a72ac, fog: [s.fog[0], s.fog[1], s.fog[2], 0.3], fogCol: 0x27324f, exposure: 1.5, glow: 0.3, disc: 0, cloud: 0x6678a4, cloudS: 0x151b2e, cover: min(0.4, s.cover || 0), stars: 0.9, moon: [0.06, 2.3, 0.32], sat: 1.08, rays: 0.5, grade: { lift: [0.003, 0.005, 0.013], gamma: [1, 1, 1.02], gain: [1.03, 1, 1.02] } });
   };
   E.edit = (l) => { E.wave = 0; E.phase = ''; E.name = ''; E.guests = null; E.queue = []; E.box = null; A().edit(l, { plan: E, mode: 'night', words: { again: 'Begin the night again', edit: 'Change the army' }, sky: dark(), ui: { go: 'Begin', sandbox: false }, rules: { budget: [PURSE, 0], teams: [true, false], cap: S.cap() - most(), alone: true, foe: ['Wave 1', S.best ? `Best: wave ${S.best}` : 'Far side'], text: 'This is your first army. The waves come from the far side and grow. After each one you choose who joins you, or what makes you stronger.' } }); ahead(); };

@@ -54,6 +54,8 @@
 
   // ---- solids ---- all centred unless noted
   const S = { Geo };
+  // the same shape with far fewer triangles, for things that stand far away: everything inside one cell becomes one point
+  S.coarse = (g, cell) => { const { p, i } = g, at = new Map(), id = new Int32Array(p.length / 3), P = [], N = []; for (let v = 0; v < id.length; v++) { const k = Math.floor(p[v * 3] / cell) + ',' + Math.floor(p[v * 3 + 1] / cell) + ',' + Math.floor(p[v * 3 + 2] / cell); let o = at.get(k); if (o === undefined) { at.set(k, (o = N.length)); N.push(0); P.push(0, 0, 0); } id[v] = o; N[o]++; for (let c = 0; c < 3; c++) P[o * 3 + c] += p[v * 3 + c]; } N.forEach((n, o) => { for (let c = 0; c < 3; c++) P[o * 3 + c] /= n; }); const I = [], seen = new Set(); for (let t = 0; t < i.length; t += 3) { const a = id[i[t]], b = id[i[t + 1]], c = id[i[t + 2]]; if (a === b || b === c || a === c) continue; const k = a < b ? (b < c || a < c ? (a < c ? [a, b, c] : [c, a, b]) : [c, a, b]) : b < c ? [b, c, a] : [c, a, b], s = k.join(); if (seen.has(s)) continue; seen.add(s); I.push(a, b, c); } return new Geo(P, I); };
   // rows x cols points from f(u, v) -> [x, y, z]; closed in u when wrap is set
   S.grid = (nu, nv, f, wrap = false) => { const g = new Geo(), W = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i / nu, j / nv); g.p.push(q[0], q[1], q[2]); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; g.i.push(a, b, d, a, d, c); } return g; };
   // profile [[radius, y], ...] from bottom to top turned around y; sx/sz squash it, arc leaves it open

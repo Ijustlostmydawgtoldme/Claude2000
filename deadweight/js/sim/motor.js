@@ -92,7 +92,7 @@
     const freq = clamp(0.92 + (0.24 * u.spd) / s, 0.9, 2.6) / rt, sw = lerp(0.42, 0.64, run), T = 1 / freq; if (moving) u.gait += dt * freq; const swinging = moving ? -cos(TAU * (u.gait + 0.5 - sw)) : 0; // +1 when the left leg is furthest forward
     const cap = u.stag > 0 || u.spd > wantS + 1 ? 0.36 : 0.2; let planted = 0;
     for (const f of [0, 1]) {
-      const F = u.feet[f], m = f ? -1 : 1, a = f ? THR : THL, c = f ? CAR : CAL, lead = (f ? -1 : 1) * (u.stance || 0) * (moving ? 0 : 1), wide = (moving ? lerp(0.1, 0.055, run) : 0.125 + 0.05 * (1 - u.bal) + (u.wide || 0)) * s; if (F.on) planted++;
+      const F = u.feet[f], m = f ? -1 : 1, a = f ? THR : THL, c = f ? CAR : CAL, lead = ((f ? -1 : 1) * (u.stance || 0) + (u.seat || 0) * 0.45) * (moving ? 0 : 1), wide = (moving ? lerp(0.1, 0.055, run) : 0.125 + 0.05 * (1 - u.bal) + (u.wide || 0)) * s; if (F.on) planted++;
       const cyc = floor(u.gait + f * 0.5), ph = u.gait + f * 0.5 - cyc; rest[0] = p[px] + ch * wide * m + sh * lead * s; rest[2] = p[px + 2] - sh * wide * m + ch * lead * s;
       if (F.on) {
         let go = false; if (moving) { if (F.cyc < cyc && ph < sw) { go = true; F.cyc = cyc; F.dur = sw * T; } } else if (!fly) { const ex = rest[0] + u.vx * cap * rt - F.p[0], ez = rest[2] + u.vz * cap * rt - F.p[2], other = u.feet[1 - f], twist = abs(wrap(u.h - F.yaw)); if (other.on && (hypot(ex, ez) > (0.13 + 0.05 * (f === u.lastStep)) * s || twist > 0.7)) { go = true; F.dur = (u.spd > 0.8 ? 0.2 : 0.3) * rt; F.cyc = cyc; u.lastStep = f; } }
@@ -114,7 +114,7 @@
     if (u.kick) kicking(u);
 
     // ---- carrying the trunk ----
-    const c = (u.crouch = act && act.cr !== undefined ? act.cr : u.hunker || 0); u.crouchNow = DW.damp(u.crouchNow, c + 0.05 * (1 - u.bal) + (u.stance ? 0.035 : 0) + limp * 0.06 + run * 0.045, 12, dt); const bob = moving ? cos(2 * TAU * (u.gait - sw / 2)) * lerp(0.014, -0.03, run) : sin(M.time * 1.9 + u.sway) * 0.004;
+    const c = (u.crouch = (act && act.cr !== undefined ? act.cr : u.hunker || 0) + (u.seat || 0) * 0.47); /* seat: 0 standing, 1 sitting */ u.crouchNow = DW.damp(u.crouchNow, c + 0.05 * (1 - u.bal) + (u.stance ? 0.035 : 0) + limp * 0.06 + run * 0.045, 12, dt); const bob = moving ? cos(2 * TAU * (u.gait - sw / 2)) * lerp(0.014, -0.03, run) : sin(M.time * 1.9 + u.sway) * 0.004;
     const high = (pelH * (1 - u.crouchNow) + bob) * s * (rise < 1 ? lerp(0.28, 0.58, smooth(0, 0.4, rise)) + 0.42 * smooth(0.4, 1, rise) : 1); if (fly && u.flyY === undefined) u.flyY = p[px + 1] - high; const want = fly ? u.fly + sin(M.time * 1.6 + u.sway) * 0.06 * s : 0, top = (fly ? u.flyY : u.gy) + high + want, str = (rise < 1 ? smooth(0.05, 0.45, rise) : 1) * (fly ? 1 : lerp(0.72, 1, u.bal)) * (u.jump > 0 || air ? 0 : 1); if (u.jump > 0) u.jump -= dt;
     if (fly) u.flyY = lerp(u.flyY, max(u.under > -1e8 ? u.under : u.flyY, u.flyMin || -1e9), 0.05); else u.flyY = undefined;
     u.sink = fly || air || rise < 1 ? 0 : clamp(p[px + 1] - top - 0.05 * s, 0, 0.3 * s); /* far above where the hips want to be: the knees give way */ const kp = fly ? 22 : 210, kd = fly ? 8 : 24, ay = str * (G + clamp(kp * (top - p[px + 1]) - kd * u.vy, -(0.55 + 0.35 * sat((s - 1) / 2)) * G, (rise < 1 ? 14 : 26) * max(1, rt * 0.8)));

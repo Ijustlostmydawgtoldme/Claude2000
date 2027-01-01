@@ -53,10 +53,10 @@
       N.wind.value.set(def.wind || [1, 0.3, 0.35, 1]); const l = hypot(N.wind.value[0], N.wind.value[1]) || 1; N.wind.value[0] /= l; N.wind.value[1] /= l; DW.sky.set(def.sky); DW.fx.relight(); B.open(); K.sunR = def.sunR || 52; K.sunAt = def.sunAt || [0, 0, 0]; K.sunBias = def.sunBias || 0.24; K.tick.push((t) => N.tick(t)); const k = tools(def); def.build(k);
       if (k.st.n) { const m = new T.Mesh(k.st.geo(), K.mat()); m.receiveShadow = true; m.matrixAutoUpdate = false; K.put(m, { sun: true }); M.stone = m; } if (k.shades.p.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(k.shades.p), 3)); g.setIndex(k.shades.i); const m = new T.Mesh(g, new T.MeshBasicMaterial()); m.visible = false; K.put(m, { sun: true }); } N.leaves(k.leaves, def.leaves || {}); N.cloths(); B.close();
       if (def.border !== false) { const [x, z] = def.half, t = 3, H = 40; M.solid.push(() => { for (const [c, h] of [[[x + t, H, 0], [t, H + 20, z + 9]], [[-x - t, H, 0], [t, H + 20, z + 9]], [[0, H, z + t], [x + 9, H + 20, t]], [[0, H, -z - t], [x + 9, H + 20, t]]]) P.box(P.ground, h, { p: c, fric: 0.1, cat: WALL, mask: P.cat.UNIT | P.cat.PROP | P.cat.DEBRIS }); }); }
-    } finally { Math.random = real; } M.id = id; DW.fx.weather(def.weather || null, def.low === undefined ? 0 : def.low); W.clear(); K.sunDirty = true; DW.emit('map', id); void later;
+    } finally { Math.random = real; } M.id = id; air = def.weather || null; DW.fx.weather(air, def.low === undefined ? 0 : def.low); W.clear(); K.sunDirty = K.sunNew = true; DW.emit('map', id); void later;
   };
   // the same place in another light
-  M.mood = (sky) => { const s = sky || M.def.sky; if (DW.sky.now === s) return; DW.sky.set(s); DW.fx.relight(); K.sunDirty = true; };
+  let air = null; M.mood = (sky) => { const s = sky || M.def.sky, w = s.air || M.def.weather || null; if (w !== air) { air = w; DW.fx.weather(w, M.def.low === undefined ? 0 : M.def.low); } if (DW.sky.now === s) return; DW.sky.set(s); DW.fx.relight(); K.sunDirty = K.sunNew = true; };
   // every battle starts with a whole world
   on('clear', () => { if (!M.id) return; for (const f of M.solid) f(); B.reset(true); });
   on('tier', () => { if (!M.id) return; const id = M.id; M.id = null; M.retier = id; });
