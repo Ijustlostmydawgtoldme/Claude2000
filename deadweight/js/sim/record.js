@@ -3,8 +3,8 @@
 //   film        - where every limb was during the last seconds, for the slow-motion replay of the final blow
 'use strict';
 (() => {
-  const DW = globalThis.DW, { phys: P, world: W, motor: M, shots: S, body, on, emit } = DW, { NB } = body;
-  const R = (DW.record = { film: [], on: true, playing: false }), N3 = NB * 3, N4 = NB * 4, LEN = N3 + N4 + 8;
+  const DW = globalThis.DW, { V, Q, phys: P, world: W, motor: M, shots: S, body, on, emit } = DW, { NB } = body;
+  const R = (DW.record = { film: [], on: true, playing: false }), N3 = NB * 3, N4 = NB * 4;
 
   // ---- checkpoints ----
   const points = []; R.points = points;
@@ -46,20 +46,28 @@
   };
   const old = W.step; W.step = (dt) => { old(dt); if (R.after) { const f = R.after; R.after = null; R.queued = false; f(); } };
 
-  // ---- film ---- thirty pictures a second
-  const MAXF = 200; let pending = []; const ev = (kind, o) => { if (!R.playing && R.on && W.mode === 'fight') pending.push([W.time, kind, o]); }; on('fx', ev);
+  // ---- film ---- thirty pictures a second: every limb, what is still attached, loose things, shots, beams, and every effect with its moment
+  const MAXF = 200, EX = 3, LEN = N3 + N4 + 8 + EX; let pending = []; const ev = (kind, o) => { if (!R.playing && R.on && W.mode === 'fight') pending.push([W.time, kind, o]); }; on('fx', ev);
+  const flags = (u) => (u.dead ? 1 : 0) | (u.hidden && !u.revealed ? 2 : 0) | (u.mode === 'frozen' || u.st.ice > 0 ? 4 : 0) | (u.st.burn > 0 ? 8 : 0) | (u.armed[0] ? 16 : 0) | (u.armed[1] ? 32 : 0) | (u.away && u.away[0] ? 64 : 0) | (u.away && u.away[1] ? 128 : 0);
   const film = () => {
-    if (W.tick % 2 || W.mode !== 'fight') return; const k = (film.n = (film.n || 0) + 1) % MAXF, f = R.film[k] || (R.film[k] = { t: -1, units: [], d: new Float32Array(0), ev: [], shots: [] }); const n = W.units.length; if (f.d.length < n * LEN) f.d = new Float32Array((n + 8) * LEN); f.t = W.time; f.units.length = 0; f.ev = pending; pending = [];
-    for (let i = 0; i < n; i++) { const u = W.units[i], o = i * LEN; f.units.push(u); f.d.set(u.p, o); f.d.set(u.q, o + N3); f.d.set(u.wrist[0], o + N3 + N4); f.d.set(u.wrist[1], o + N3 + N4 + 4); } f.shots.length = 0; for (const s of S.list) f.shots.push([s, s.p[0], s.p[1], s.p[2]]);
+    if (W.tick % 2 || W.mode !== 'fight') return; const k = (film.n = (film.n || 0) + 1) % MAXF, f = R.film[k] || (R.film[k] = { t: -1, units: [], d: new Float32Array(0), ev: [], shots: [], beams: [], things: [], td: new Float32Array(0) }); const n = W.units.length; if (f.d.length < n * LEN) f.d = new Float32Array((n + 8) * LEN); f.t = W.time; f.units.length = 0; f.ev = pending; pending = [];
+    for (let i = 0; i < n; i++) { const u = W.units[i], o = i * LEN, e = o + N3 + N4 + 8; f.units.push(u); f.d.set(u.p, o); f.d.set(u.q, o + N3); f.d.set(u.wrist[0], o + N3 + N4); f.d.set(u.wrist[1], o + N3 + N4 + 4); let m = 0; for (let b = 0; b < NB; b++) if (u.on[b]) m |= 1 << b; f.d[e] = m; f.d[e + 1] = u.wounds.length + 64 * flags(u); f.d[e + 2] = u.vanish || 0; }
+    f.shots.length = 0; for (const s of S.list) f.shots.push([s, s.p[0], s.p[1], s.p[2]]); f.beams.length = 0; for (const b of S.beams) if (b.len) f.beams.push({ ...b, a: b.a.slice(), b: b.b.slice() });
+    f.things.length = 0; for (const t of W.things) if (t.body && !t.fixed) f.things.push(t); if (f.td.length < f.things.length * 7) f.td = new Float32Array((f.things.length + 16) * 7); f.things.forEach((t, i) => { f.td.set(t.p, i * 7); f.td.set(t.q, i * 7 + 3); }); emit('film', f);
   };
   // the pictures between two moments, oldest first
   R.cut = (a, b) => R.film.filter((f) => f && f.t >= a && f.t <= b).sort((x, y) => x.t - y.t);
-  // puts everyone where he was at moment t. Returns the picture that is shown
+  // puts everyone and everything where it was at moment t. Returns the picture that is shown
+  R.seen = new Set();
   R.show = (pics, t) => {
-    let i = 0; while (i < pics.length - 2 && pics[i + 1].t <= t) i++; const A = pics[i], B = pics[Math.min(i + 1, pics.length - 1)], k = B.t > A.t ? Math.min(1, Math.max(0, (t - A.t) / (B.t - A.t))) : 0, at = new Map(B.units.map((u, j) => [u, j]));
-    for (let j = 0; j < A.units.length; j++) { const u = A.units[j], m = at.get(u); if (!u.p0 || !u.bodies.length) continue; const o = j * LEN, o2 = (m === undefined ? j : m) * LEN, D = m === undefined ? A.d : B.d; for (let x = 0; x < N3; x++) { u.p0[x] = A.d[o + x]; u.p[x] = D[o2 + x]; } for (let x = 0; x < N4; x++) { u.q0[x] = A.d[o + N3 + x]; u.q[x] = D[o2 + N3 + x]; } for (let h = 0; h < 2; h++) for (let x = 0; x < 4; x++) { u.w0[h][x] = A.d[o + N3 + N4 + h * 4 + x]; u.w1[h][x] = D[o2 + N3 + N4 + h * 4 + x]; } u.capT = -1; }
-    return { k, pic: A, i };
+    let i = 0; while (i < pics.length - 2 && pics[i + 1].t <= t) i++; const A = pics[i], B = pics[Math.min(i + 1, pics.length - 1)], k = B.t > A.t ? Math.min(1, Math.max(0, (t - A.t) / (B.t - A.t))) : 0, at = new Map(B.units.map((u, j) => [u, j])); const here = new Set(A.units);
+    for (let j = 0; j < A.units.length; j++) { const u = A.units[j], m = at.get(u); if (!u.p0 || u.gone) continue; const o = j * LEN, o2 = (m === undefined ? j : m) * LEN, D = m === undefined ? A.d : B.d; for (let x = 0; x < N3; x++) { u.p0[x] = A.d[o + x]; u.p[x] = D[o2 + x]; } for (let x = 0; x < N4; x++) { u.q0[x] = A.d[o + N3 + x]; u.q[x] = D[o2 + N3 + x]; } for (let h = 0; h < 2; h++) for (let x = 0; x < 4; x++) { u.w0[h][x] = A.d[o + N3 + N4 + h * 4 + x]; u.w1[h][x] = D[o2 + N3 + N4 + h * 4 + x]; }
+      const e = o + N3 + N4 + 8, mask = A.d[e], w = A.d[e + 1] & 63, g = A.d[e + 1] >> 6, all = u.allWounds || u.wounds; for (let b = 0; b < NB; b++) u.on[b] = (mask >> b) & 1; if (u.wounds.length !== w || u.filmM !== mask) { u.allWounds = all; u.wounds = all.slice(0, w); u.filmM = mask; u.woundS = -1; } u.dead = !!(g & 1); u.hidden = !!(g & 2); u.revealed = false; u.mode = g & 4 ? 'frozen' : u.dead ? 'dead' : 'stand'; u.st.ice = g & 4 ? 1 : 0; u.st.burn = g & 8 ? 1 : 0; u.armed[0] = !!(g & 16); u.armed[1] = !!(g & 32); if (u.away) { u.away[0] = g & 64 ? 1 : 0; u.away[1] = g & 128 ? 1 : 0; } u.vanish = A.d[e + 2] + (D[o2 + N3 + N4 + 10] - A.d[e + 2]) * k; u.fade = 0; u.capT = -1; }
+    for (const u of W.units) if (!here.has(u)) u.vanish = 1; // not born yet
+    const tb = new Map(B.things.map((x, j) => [x, j])); R.seen.clear(); A.things.forEach((x, j) => { if (x.gone) return; R.seen.add(x); const m = tb.get(x), o = j * 7, o2 = (m === undefined ? j : m) * 7, D = m === undefined ? A.td : B.td; if (!x.p0) { x.p0 = x.p.slice(); x.q0 = x.q.slice(); } for (let c = 0; c < 3; c++) { x.p0[c] = A.td[o + c]; x.p[c] = D[o2 + c]; } for (let c = 0; c < 4; c++) { x.q0[c] = A.td[o + 3 + c]; x.q[c] = D[o2 + 3 + c]; } });
+    const sb = new Map(B.shots.map((x) => [x[0], x])), shots = A.shots.map((x) => { const y = sb.get(x[0]) || x; return [x[0], x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k, x[3] + (y[3] - x[3]) * k]; }); emit('unfilm', A, B, k); return { k, pic: A, i, shots, beams: A.beams };
   };
-  R.keepNow = () => W.units.map((u) => [u, u.p.slice(), u.q.slice(), u.w1 && u.w1.map((q) => q.slice())]);
-  R.giveBack = (l) => { for (const [u, p, q, w] of l) { if (u.gone) continue; u.p.set(p); u.q.set(q); if (u.p0) { u.p0.set(p); u.q0.set(q); } if (w && u.w1) for (let h = 0; h < 2; h++) for (let x = 0; x < 4; x++) u.w0[h][x] = u.w1[h][x] = w[h][x]; u.capT = -1; } };
+  const KEEPS = ['mode', 'dead', 'hidden', 'revealed', 'fade', 'vanish'];
+  R.keepNow = () => ({ units: W.units.map((u) => [u, u.p.slice(), u.q.slice(), u.w1 && u.w1.map((q) => q.slice()), u.on.slice(), u.wounds, u.armed.slice(), u.away && u.away.slice(), KEEPS.map((k) => u[k]), u.st.ice, u.st.burn, u.charK]), things: W.things.map((t) => [t, t.p.slice(), t.q.slice()]) });
+  R.giveBack = (l) => { for (const [u, p, q, w, onn, wounds, armed, away, st, ice, burn, ch] of l.units) { if (u.gone) continue; u.p.set(p); u.q.set(q); if (u.p0) { u.p0.set(p); u.q0.set(q); } if (w && u.w1) for (let h = 0; h < 2; h++) for (let x = 0; x < 4; x++) u.w0[h][x] = u.w1[h][x] = w[h][x]; u.on.set(onn); u.wounds = wounds; u.allWounds = null; u.filmM = -1; u.armed[0] = armed[0]; u.armed[1] = armed[1]; if (away) { u.away[0] = away[0]; u.away[1] = away[1]; } KEEPS.forEach((k, i) => { u[k] = st[i]; }); u.st.ice = ice; u.st.burn = burn; u.charK = ch; u.woundS = -1; u.capT = -1; } for (const [t, p, q] of l.things) { if (t.gone) continue; for (let c = 0; c < 3; c++) t.p[c] = p[c]; for (let c = 0; c < 4; c++) t.q[c] = q[c]; if (t.p0) { V.copy(t.p0, p); Q.copy(t.q0, q); } } R.seen.clear(); emit('unfilmed'); };
 })();
