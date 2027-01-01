@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   const DW = globalThis.DW, KEY = 'deadweight.v1';
-  const D = { set: { quality: 'auto', blood: true, calm: false, moves: true, intro: true, final: true, story: true, music: 0.6, sound: 0.9, sens: 1, cam: 'director' }, done: {}, best: 0, secret: false, last: {}, slots: [null, null, null, null], seen: {} };
+  const D = { set: { quality: 'auto', blood: true, calm: false, moves: true, intro: true, final: true, story: true, music: 0.6, sound: 0.9, sens: 1, cam: 'director' }, done: {}, best: 0, secret: false, last: {}, slots: [null, null, null, null], night: {}, seen: {} };
   const S = (DW.store = JSON.parse(JSON.stringify(D)));
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') for (const k in D) if (o[k] !== undefined) S[k] = D[k] && typeof D[k] === 'object' && !Array.isArray(D[k]) ? { ...D[k], ...o[k] } : o[k]; } catch (e) { /* no storage */ }
   let t = 0; S.keep = () => { clearTimeout(t); t = setTimeout(S.now, 300); };

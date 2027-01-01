@@ -17,7 +17,7 @@
   const lim = (v, d) => (v === undefined ? d : v);
   W.spawn = (def, team, x, z, h, o = {}) => {
     const y = o.y !== undefined ? o.y : W.ground(x, z, o.from) || 0, size = def.size || 1;
-    const u = { id: W.uid++, def, team, size, hp: def.hp, maxHp: def.hp, poise: lim(def.poise, 1), agile: lim(def.agile, 1), dense: lim(def.dense, 1), haste: lim(def.haste, 1), speed: lim(def.speed, 4), armor: lim(def.armor, 0), power: lim(def.power, 1), rate: lim(def.rate, 1), broken: new Uint8Array(NB), ph: new Float32Array(NB), part: new Float32Array(body.NP * 4), wounds: [], stun: 0, near: 99, act: null, dead: false, born: W.time, kills: 0, dealt: 0, target: null, foes: 0, cd: 0, cds: {}, st: {}, wards: [], master: o.master || null, temp: o.life || 0, aimP: 0, alert: 0, ready: 0, recoil: 0 };
+    const u = { id: W.uid++, def, team, as: [def.id, team], size, hp: def.hp, maxHp: def.hp, poise: lim(def.poise, 1), agile: lim(def.agile, 1), dense: lim(def.dense, 1), haste: lim(def.haste, 1), speed: lim(def.speed, 4), armor: lim(def.armor, 0), power: lim(def.power, 1), rate: lim(def.rate, 1), broken: new Uint8Array(NB), ph: new Float32Array(NB), part: new Float32Array(body.NP * 4), wounds: [], stun: 0, near: 99, act: null, dead: false, born: W.time, kills: 0, dealt: 0, target: null, foes: 0, cd: 0, cds: {}, st: {}, wards: [], master: o.master || null, temp: o.life || 0, aimP: 0, alert: 0, ready: 0, recoil: 0 };
     for (let i = 0; i < body.NP; i++) u.part[i * 4] = 1;
     R.make(u, size, [x, y, z], h); u.face = h; R.read([u]); M.init(u, h); u.guard = A.guards[def.guard || 'fists']; u.weapon = [def.weapon || null, def.off || null]; u.armed = [!!def.weapon, !!(def.off && !def.off.shield)]; u.freeL = false; u.gripQ = [GRIPQ, GRIPQ]; u.shield = def.off && def.off.shield ? def.off : null; u.tips = [null, null];
     u.home = [x, y, z]; u.homeH = h; if (def.fly) { u.fly = def.fly; u.flyMin = -1e9; } if (def.start) def.start(u); W.units.push(u); W.alive[team].push(u); emit('spawn', u); return u;
@@ -55,7 +55,7 @@
   const stumble = (u, e) => { DW.slip(e, 'fighter ' + u.def.id); u.slips = (u.slips || 0) + 1; try { A.stop(u); u.target = null; u.pw = undefined; if (u.slips > 40 && !u.dead) DW.combat.die(u, { kind: 'fall', d: [0, -1, 0] }); else if (u.slips > 160) W.remove(u); } catch (x) { DW.slip(x, 'stumble'); } };
   const freed = () => { if (!W.freeze) return; for (const t of W.units) if (t.held) t.held = Math.min(t.held, 0.001); W.freeze = null; W.holdThings(false); };
   const turn = (dt) => {
-    const t = DW.attempt; W.tick++; W.time += dt; M.time += dt; const fight = W.mode === 'fight'; if (fight) W.rush = W.endless ? 1 : 1 + Math.max(0, W.time - W.began - 75) / 40; // the longer a battle lasts, the harder the blows: every battle comes to an end
+    const t = DW.attempt; W.tick++; W.time += dt; M.time += dt; const fight = W.mode === 'fight'; if (fight) W.rush = 1 + Math.max(0, W.time - W.began - 75) / 40; // the longer a battle lasts, the harder the blows: every battle comes to an end
     for (let i = 0; i < W.units.length; i++) { const u = W.units[i]; try { one(u, dt, fight); } catch (e) { stumble(u, e); } }
     if (fight) { t('beams', DW.shots.before, dt); for (let i = 0; i < W.hooks.length; i++) { let on = true; try { on = W.hooks[i](dt) !== false; } catch (e) { on = false; DW.slip(e, 'power'); t('freed', freed); } if (!on) W.hooks.splice(i--, 1); } }
     P.step(dt); R.read(W.units); readThings(); lost();
@@ -67,10 +67,10 @@
   W.step = turn;
   const tidy = (dt) => {
     for (let i = W.things.length - 1; i >= 0; i--) { const t = W.things[i]; if (t.life && (t.life -= dt) <= 0) W.dropThing(t); }
-    for (let i = W.units.length - 1; i >= 0; i--) { const u = W.units[i]; if (!u.dead) { if (u.temp && (u.temp -= dt) <= 0) DW.combat.vanish(u); else if (u.p[1] < (W.abyss === undefined ? -30 : W.abyss)) DW.combat.die(u, { kind: 'fall', d: [0, -1, 0] }); } else if (u.fade && (u.fade -= dt) <= 0) W.remove(u); else if (u.p[1] < -80) W.remove(u); }
+    for (let i = W.units.length - 1; i >= 0; i--) { const u = W.units[i]; if (u.form > 0) { u.form -= dt; u.vanish = Math.max(0, Math.min(0.999, u.form / 1.1)); } if (!u.dead) { if (u.temp && (u.temp -= dt) <= 0) DW.combat.vanish(u); else if (u.p[1] < (W.abyss === undefined ? -30 : W.abyss)) DW.combat.die(u, { kind: 'fall', d: [0, -1, 0] }); } else if (u.fade && (u.fade -= dt) <= 0) W.remove(u); else if (u.p[1] < -80) W.remove(u); }
   };
   W.count = (team) => { let n = 0; for (const u of W.alive[team]) if (!u.master) n++; return n; };
-  const judge = () => { if (W.over || W.endless) return; const a = W.count(0), b = W.count(1); if (a && b) return; W.over = { team: a ? 0 : b ? 1 : -1, at: W.time }; emit('over', W.over); };
+  const judge = () => { if (W.over) return; const a = W.count(0), b = W.count(1); if (a && (b || W.endless)) return; W.over = { team: a ? 0 : b ? 1 : -1, at: W.time }; emit('over', W.over); };
   W.start = () => { W.mode = 'fight'; W.over = null; W.began = W.hurtAt = W.time; W.rush = 1; for (const u of W.units) { u.born = W.time; u.cd = rand(0.1, 0.7); } emit('fight'); };
 
   // stops a fighter in time: his body becomes solid as rock, and goes on exactly where it was

@@ -50,6 +50,7 @@
   // a joint gives way: the limb stays on but hangs loose
   R.snap = (u, i) => { const j = u.joints[i]; if (!j) return; (B[i].joint.hinge ? P.hinge : P.ball).loose(j); u.hzNow[i] = -1; };
   // a limb comes off. Everything below it goes with it
+  R.mend = (u, i) => { const j = u.joints[i]; if (!j) return; (B[i].joint.hinge ? P.hinge : P.ball).tight(j); u.hzNow[i] = -1; };
   R.sever = (u, i) => { const j = u.joints[i]; if (!j) return false; P.killJoint(j); u.joints[i] = 0n; u.on[i] = 0; return true; };
   R.attached = (u, i) => { for (; i > 0; i = B[i].up) if (!u.joints[i]) return false; return true; };
   R.destroy = (u) => { for (const s of u.shapes) P.untag(s); for (const b of u.bodies) P.kill(b); u.bodies = []; };

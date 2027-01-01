@@ -16,6 +16,9 @@
   };
   const crowded = (x, z, size, tight = 0.44) => { for (const u of W.units) if (!u.dead && hypot(u.home[0] - x, u.home[2] - z) < tight * (u.size + size)) return true; return false; };
   X.check = (id, x, z, tight) => { const d = DW.UNITS[id], R = rules(), t = side(z); if (!d) return { no: '' }; if (!R.teams[t]) return { t, no: 'That side is not yours' }; if (abs(z) < (R.gap === undefined ? 1.2 : R.gap)) return { t, no: 'Too close to the line' }; const y = X.spot(x, z, d.size || 1); if (y === null) return { t, no: 'No room here' }; if (crowded(x, z, d.size || 1, tight)) return { t, no: 'Someone stands here' }; if (X.size() >= (R.cap || DW.store.cap())) return { t, no: 'The field is full', full: true }; if (d.cost > X.left(t)) return { t, no: 'Not enough budget', poor: true }; return { t, y }; };
+  // the nearest free place around a point on the side of this team, counting everyone where he is now
+  const busy = (x, z, s) => { for (const u of W.units) if (hypot(u.p[0] - x, u.p[2] - z) < 0.5 * (u.size + s) + 0.15) return true; return false; };
+  X.near = (x0, z0, s, team) => { for (let k = 0; k < 110; k++) { const a = k * 2.4, r = 0.55 * s * sqrt(k), x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if ((team ? z : -z) > 1 && X.spot(x, z, s) !== null && !busy(x, z, s)) return [x, z]; } return null; };
   const born = (o) => { const u = W.spawn(DW.UNITS[o.id], o.t, o.x, o.z, o.h === undefined ? (o.t ? PI : 0) : o.h); u.lay = o; return u; };
   const remember = (op) => { X.hist.push(op); if (X.hist.length > 80) X.hist.shift(); X.redo.length = 0; };
   let stroke = null; X.begin = () => { stroke = { add: [], cut: [] }; }; X.end = () => { if (stroke && (stroke.add.length || stroke.cut.length)) remember(stroke); stroke = null; emit('army'); };
@@ -27,7 +30,7 @@
   X.clear = (team) => { const l = W.units.filter((u) => (team === undefined || u.team === team) && rules().teams[u.team]); if (!l.length) return; X.begin(); for (const u of l) X.take(u); X.end(); };
 
   // ---- whole armies ----
-  X.layout = (team) => W.units.filter((u) => !u.master && !u.dead && (team === undefined || u.team === team)).map((u) => ({ id: u.def.id, t: u.team, x: +u.home[0].toFixed(2), z: +u.home[2].toFixed(2), ...(u.lay && u.lay.hero ? { hero: 1 } : {}) }));
+  X.layout = (team) => W.units.filter((u) => !u.master && !u.dead && (team === undefined || u.team === team)).map((u) => ({ id: u.def.id, t: u.team, x: +u.home[0].toFixed(2), z: +u.home[2].toFixed(2), ...(Math.abs(DW.wrap(u.homeH - (u.team ? PI : 0))) > 0.05 ? { h: +u.homeH.toFixed(2) } : {}), ...(u.lay && u.lay.hero ? { hero: 1 } : {}) }));
   // puts an army down; on another map everyone looks for the nearest free place
   X.set = (list, o = {}) => { if (!o.keep) { W.clear(); X.hist.length = X.redo.length = 0; X.picked = null; } const cap = DW.store.cap(); let n = 0; for (const e of list || []) { const d = DW.UNITS[e.id]; if (!d || (d.secret && !DW.store.secret && !o.any) || X.size() >= max(cap, o.cap || 0)) continue; const s = d.size || 1; let at = null; for (let k = 0; k < 90 && !at; k++) { const a = k * 2.4, r = 0.55 * s * sqrt(k), x = e.x + Math.cos(a) * r, z = e.z + Math.sin(a) * r; if ((e.t ? z : -z) > 1 && X.spot(x, z, s) !== null && !crowded(x, z, s, 0.4)) at = [x, z]; } if (!at) continue; const u = born({ ...e, x: at[0], z: at[1] }); n++; if (e.hero) X.wish = u; } emit('army'); return n; };
   // lines up a list of fighters: shields and blades in front, bows, guns and mages behind, giants at the back

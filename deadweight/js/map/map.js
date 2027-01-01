@@ -54,6 +54,8 @@
       if (def.border !== false) { const [x, z] = def.half, t = 3, H = 40; M.solid.push(() => { for (const [c, h] of [[[x + t, H, 0], [t, H + 20, z + 9]], [[-x - t, H, 0], [t, H + 20, z + 9]], [[0, H, z + t], [x + 9, H + 20, t]], [[0, H, -z - t], [x + 9, H + 20, t]]]) P.box(P.ground, h, { p: c, fric: 0.1, cat: WALL, mask: P.cat.UNIT | P.cat.PROP | P.cat.DEBRIS }); }); }
     } finally { Math.random = real; } M.id = id; DW.fx.weather(def.weather || null, def.low === undefined ? 0 : def.low); W.clear(); K.sunDirty = true; DW.emit('map', id); void later;
   };
+  // the same place in another light
+  M.mood = (sky) => { const s = sky || M.def.sky; if (DW.sky.now === s) return; DW.sky.set(s); DW.fx.relight(); K.sunDirty = true; };
   // every battle starts with a whole world
   on('clear', () => { if (!M.id) return; for (const f of M.solid) f(); B.reset(true); });
   on('tier', () => { if (!M.id) return; const id = M.id; M.id = null; M.retier = id; });

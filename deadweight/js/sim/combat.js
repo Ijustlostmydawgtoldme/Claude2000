@@ -105,6 +105,8 @@
   };
   const after = (s, f) => { const at = W.time + s; return () => { if (W.time < at) return true; f(); return false; }; }; C.after = (s, f) => W.hooks.push(after(s, f));
   C.vanish = (t) => { W.fx('vanish', { t, p: W.chest(t) }); t.dead = true; const l = W.alive[t.team], i = l.indexOf(t); if (i >= 0) l.splice(i, 1); W.remove(t); };
+  // every bone that only broke is whole again
+  C.mend = (t) => { for (let i = 1; i < NB; i++) if (t.broken[i] && t.joints[i]) { t.broken[i] = 0; R.mend(t, i); } t.st.bleed = 0; };
   C.heal = (t, n) => { if (!t.dead) t.hp = min(t.maxHp, t.hp + n); };
   // nobody holds on for ever: not without a move, not lying on the ground, and never longer than four seconds
   C.holds = (u, dt) => { const p = u.pin, v = u.grabbed; if (p) { p.idle = u.act && u.mode === 'stand' ? 0 : (p.idle || 0) + dt; if (p.idle > 0.7 || W.time - (p.at || 0) > 4 || p.t.gone) C.letGo(u); } if (v && !(v.pin && v.pin.t === u)) u.grabbed = null; };

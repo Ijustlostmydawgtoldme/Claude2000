@@ -11,10 +11,11 @@ body { font: 480 15px/1.42 Archivo, "Helvetica Neue", Arial, sans-serif; font-va
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: 0; touch-action: none; }
 #ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #ui.hush .hud { opacity: 0; transition: opacity .6s; }
+#ui.gone > :not(#skip) { visibility: hidden; } /* key H: only the picture */
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 button { background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, input:focus-visible, .scroll:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, .scroll:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; } dialog .in:focus-visible { outline: 0; }
 button:disabled { opacity: .34; cursor: default; }
 svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; stroke-linejoin: miter; display: block; flex: none; }
 h1, h2, h3 { font-weight: 860; font-stretch: 70%; line-height: .94; letter-spacing: -.005em; text-wrap: balance; }
@@ -120,6 +121,12 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 220px; he
 .maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; } .map { text-align: left; display: block; } .map .pic { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; display: block; border: 1px solid var(--line); background: var(--ink2); } .map.on .pic { border-color: var(--bone); box-shadow: 0 0 0 1px var(--bone); } .map b { display: block; font-size: 22px; font-weight: 820; font-stretch: 74%; margin-top: 9px; line-height: 1.05; } .map span { color: var(--ash); font-size: 14px; line-height: 1.35; display: block; margin-top: 3px; } @media (hover: hover) { .map:hover .pic { border-color: var(--bone); } }
 .list { display: grid; gap: 0; } .list .it { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); } .list .it b { font-weight: 640; display: block; } .list .it span { color: var(--ash); font-size: 14px; } .list .it .btn { min-width: 84px; } .list .it > div:last-child { display: flex; gap: 8px; } dialog h3 { font-size: 21px; margin: 22px 0 4px; } dialog h3:first-child { margin-top: 0; } dialog .in > p { margin: 0 0 12px; max-width: 64ch; } dialog .in p + .btn { margin-top: 14px; } dialog .in a { color: var(--bone); } dialog .pick { display: grid; gap: 8px; } dialog .pick .btn { justify-content: flex-start; min-height: 50px; font-size: 17px; }
 
+/* ---- the long night: what you may choose, and who comes next ---- */
+#force p b { font-weight: 760; }
+.ask { margin-bottom: 14px; } .deals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .deal { text-align: left; display: flex; flex-direction: column; border: 1px solid var(--line2); min-width: 0; transition: border-color .15s, background .15s; } .deal .face { aspect-ratio: 6 / 5; width: 100%; background-color: #1d1917; } .deal .sign { background-image: none; display: grid; place-items: center; color: var(--ash); } .deal .sign svg { width: 76px; height: 76px; stroke-width: 1; } .deal > div:last-child { padding: 12px 14px 15px; } .deal b { display: block; font-size: 23px; font-weight: 820; font-stretch: 74%; line-height: 1.05; } .deal span { display: block; color: var(--ash); font-size: 14px; line-height: 1.38; margin-top: 6px; }
+@media (hover: hover) { .deal:hover { border-color: var(--bone); background: var(--ink2); } .deal:hover span { color: var(--bone); } }
+.foes { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 10px; } .foes > div { width: 84px; } .foes .face { aspect-ratio: 6 / 5; width: 100%; } .foes span { display: block; font-size: 13px; color: var(--ash); line-height: 1.25; margin-top: 5px; } dialog .in .acts { margin-top: 20px; }
+
 /* ---- narrow: the fighters lie at the bottom ---- */
 @media (max-aspect-ratio: 1/1) {
   #edit { grid-template: "head" auto "field" 1fr "tools" auto "box" auto / minmax(0, 1fr); } #edit .box { border: 0; border-top: 1px solid var(--line); flex-direction: column; } #edit .head { flex-wrap: wrap; gap: 8px; padding: calc(8px + var(--t)) 8px 8px; } #edit .tools { padding: 8px; } #edit .tools > div { gap: 6px; } .sides { order: 5; width: 100%; } .sides > div { flex: 1; } #edit .head .mapB { margin-left: auto; }
@@ -128,6 +135,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 220px; he
   #title { background: linear-gradient(0deg, rgba(13, 11, 10, .93), rgba(13, 11, 10, .6) 36%, rgba(13, 11, 10, 0) 60%), linear-gradient(180deg, rgba(13, 11, 10, .5), rgba(13, 11, 10, 0) 34%); } #title nav button span { font-size: 13px; } .logo { font-size: clamp(58px, 23.5vw, 210px); }
   #over { width: 100%; background: linear-gradient(0deg, rgba(13, 11, 10, .95), rgba(13, 11, 10, .8) 66%, rgba(13, 11, 10, 0)); padding: 90px 20px calc(18px + var(--b)); top: auto; } #ctl { flex-wrap: wrap; justify-content: center; width: calc(100vw - 16px); } #who { bottom: calc(120px + var(--b)); } #force { top: calc(66px + var(--t)); width: calc(100vw - 28px); } #foe { top: calc(108px + var(--t)); } #who.me { bottom: auto; top: calc(108px + var(--t)); width: 180px; } #who.me ~ #foe { left: auto; right: 14px; transform: none; width: 150px; text-align: right; } #plate { bottom: 22vh; }
 }
+@media (max-width: 720px) { .deals { grid-template-columns: 1fr; gap: 8px; } .deal { flex-direction: row; align-items: stretch; } .deal .face { width: 92px; flex: none; aspect-ratio: auto; min-height: 96px; } .deal > div:last-child { padding: 10px 12px; } .deal b { font-size: 20px; } .deal .sign svg { width: 48px; height: 48px; } .foes { gap: 8px; } .foes > div { width: 64px; } }
 @media (max-width: 560px) { #edit .redo { display: none; } #edit .tools { flex-wrap: nowrap; } #edit .tools .btn.go { padding: 0 20px; } .set { grid-template-columns: 1fr; } .set .seg { width: 100%; } .set .seg button { flex: 1; } input[type=range] { width: 100%; } dialog .in { padding: 14px 16px 18px; } dialog .top { padding-left: 16px; } .btn.lab span { display: none; } .btn.lab { padding: 0 10px; } .list .it { grid-template-columns: 1fr; } }
 /* ---- low and wide: a phone on its side ---- */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {

@@ -10,7 +10,7 @@
   A.veil = async (job, name, text) => { if (A.busy) return false; A.busy = true; if (Z && Z.score && Z.score.on) Z.score.on(3.2); curtain.classList.toggle('named', !!name); cardT.textContent = name || ''; cardP.textContent = text || ''; curtain.classList.add('on'); await sleep(A.up ? 320 : 0); await frame(); const t = performance.now(); try { await job(); } catch (e) { DW.slip(e, 'scene change'); } if (A.up && !A.stop) { DW.attempt('first picture', draw, 0.001); acc = 0; } if (name) await sleep(max(0, 900 - (performance.now() - t))); await frame(); await frame(); last = performance.now(); curtain.classList.remove('on'); A.busy = false; return true; };
   const loadMap = (id) => { if (M.id !== id) M.load(DW.MAPS[id] ? id : DW.MAPORDER[0]); }, looks = (l) => { const s = new Set(), add = (id) => { const k = T.look(id); s.add(k); if (DW.LOOKS[k + '2']) s.add(k + '2'); }; for (const e of l) { const id = typeof e === 'string' ? e : e.id, d = DW.UNITS[id]; add(id); if (d && d.calls) d.calls.forEach(add); } return [...s]; }; // with the second clothes and with whom they call
   // only the costumes that may be needed stay on the graphics card
-  const tidy = () => { if (DW.army.types.size > 40) DW.army.forget(new Set(W.units.map((u) => (u.e ? u.e.id : '')))); };
+  const tidy = (more = []) => { if (DW.army.types.size > 40) { const s = new Set(more); for (const u of W.units) if (u.e) { s.add(u.e.id); s.add(u.e.id + '2'); } DW.army.forget(s); } }; A.tidy = tidy;
 
   // ---- title ---- two champions in the evening light, again and again
   const PAIRS = [['stormking', 'blackhelm'], ['paragon', 'pitlord'], ['samurai', 'knight'], ['jadewarden', 'ironbaron'], ['zenkai', 'fury'], ['ghostofwar', 'reaper'], ['mooncutter', 'onewing'], ['gargoyle', 'wildcard']]; let duel = 0, demo = null;
@@ -21,32 +21,34 @@
     C.toFree(); C.play([{ ...C.glide({ p: o.a, to: [o.x, o.y + 1.18 * big, o.c + 0.2] }, { p: o.b, to: [o.x, o.y + 1.14 * big, o.c - 0.1] }, { time: 9, fov: 33, blur: 0.4, ease: 0 }), bars: 0 }], { name: 'title', fixed: true, back: false, done: () => { if (A.state !== 'title') return; demo.go = true; W.start(); C.director(); } });
   };
   const show = (dt) => { if (!demo) return; demo.t += dt; const f = G.fx; if (demo.end) { f.fade = clamp(f.fade + dt * 1.1, 0, 1); if (f.fade >= 1) { const n = looks(PAIRS[duel % PAIRS.length]); if (n.every((id) => T.ready.has(id))) { f.fade = 1; act(); } } } else { f.fade = max(0, f.fade - dt * 1.2); if (demo.go && ((W.over && W.time - W.over.at > 4) || demo.t > 75)) demo.end = 1; } };
-  const items = () => [['Sandbox', 'Any army against any army', () => A.sandbox()], ['Settings', '', () => U.settings(), true], ['Credits', '', () => U.credits(), true]]; A.items = items;
-  const titleNow = () => { H.off(true); X.unlock(); P.on = false; P.border(false); P.rules = null; A.mode = 'title'; A.state = 'title'; A.paused = false; A.speed = 1; loadMap('field'); G.fx.fade = 0; act(); U.title(A.items()); };
+  const items = () => [['The Long Night', S.best ? `Your best: wave ${S.best}` : 'One army, wave after wave', () => DW.night.open()], ['Sandbox', 'Any army against any army', () => A.sandbox()], ['Settings', '', () => U.settings(), true], ['Credits', '', () => U.credits(), true]]; A.items = items;
+  const titleNow = () => { H.off(true); X.unlock(); P.on = false; P.border(false); P.rules = null; A.plan = null; W.endless = false; A.mode = 'title'; A.state = 'title'; A.paused = false; A.speed = 1; loadMap('field'); M.mood(); G.fx.fade = 0; act(); U.title(A.items()); };
   A.title = () => A.veil(async () => { W.clear(); await T.need(looks(PAIRS[duel % PAIRS.length])); titleNow(); });
   const leaveTitle = () => { demo = null; G.fx.fade = 0; C.noBars = false; S.apply(); };
 
   // ---- sandbox ----
   const army = (b) => (b.l ? b.l : P.line(DW.roll(b.a), 0).concat(P.line(DW.roll(b.b), 1)));
-  const editNow = (l) => { leaveTitle(); H.off(true); X.unlock(); A.mode = 'sandbox'; A.words = WORDS.sandbox; P.rules = null; A.state = 'edit'; A.paused = false; W.clear(); tidy(); P.on = true; P.set(l); P.border(true); C.normal(); C.toFree(); C.home(0); U.edit(); };
+  // o: another way to play than the sandbox (see game/night.js): its plan, words, rules, light
+  const editNow = (l, o = {}) => { leaveTitle(); H.off(true); X.unlock(); A.plan = o.plan || null; A.mode = o.mode || 'sandbox'; A.words = o.words || WORDS.sandbox; P.rules = o.rules || null; A.state = 'edit'; A.paused = false; W.endless = false; M.mood(o.sky); W.clear(); tidy(); P.on = true; P.set(l); P.border(true); C.normal(); C.toFree(); C.home(0); U.edit(o.ui); }; A.edit = editNow; const reopen = (l) => (A.plan ? A.plan.edit(l) : editNow(l));
   A.sandbox = () => { const s = S.last.l && S.last.l.length ? S.last : DW.BATTLES[0]; return A.battle(s); };
   // b: a saved or ready battle
   A.battle = (b) => { const id = DW.MAPS[b.map] ? b.map : M.id, far = M.id !== id || A.state === 'title', m = DW.MAPS[id]; return A.veil(async () => { loadMap(id); const l = army(b); await T.need(looks(l)); editNow(l); }, far ? m.name : '', far ? m.text : ''); };
-  A.travel = (id) => { const l = P.layout(), m = DW.MAPS[id]; return A.veil(() => { loadMap(id); editNow(l); }, m.name, m.text); };
+  A.travel = (id) => { const l = P.layout(), m = DW.MAPS[id]; return A.veil(() => { loadMap(id); reopen(l); }, m.name, m.text); };
   A.random = (money) => { const l = P.line(P.random(money, { n: min(16, S.cap() / 2) }), 0).concat(P.line(P.random(money, { n: min(16, S.cap() / 2) }), 1)); return A.veil(async () => { await T.need(looks(l)); P.hist.length = 0; P.set(l); }); };
   on('army', () => { if (A.state === 'edit' && A.mode === 'sandbox') { S.last = { map: M.id, l: P.layout() }; S.keep(); } });
 
   // ---- a battle ----
   let cast = []; const begin = () => { A.state = 'fight'; A.paused = false; P.on = false; P.at = null; P.border(false); cast = W.units.slice(); A.cast = cast; T.want(looks(cast.map((u) => u.def.id)), true); X.reset(); U.fight(); };
   const roll = () => { const u = P.wish && !P.wish.gone ? P.wish : null; W.start(); if (u) { if (!X.touch && X.locked === false) X.lock(); H.on(u); } else if (S.set.cam === 'director') C.director(); else C.toFree(); U.marks(); };
-  A.fight = (quick) => { if (A.state !== 'edit' || A.busy) return; if (!W.count(0) || !W.count(1)) { U.say('Both sides need a fighter'); return; } if (P.picked) P.pick(null); const w = P.wish; A.layout = P.layout().map((e) => e); if (w) { const k = W.units.filter((u) => !u.master && !u.dead).indexOf(w); if (A.layout[k]) A.layout[k].hero = 1; } begin(); P.wish = w; if (quick) roll(); else N.before(roll); emit('battle'); };
+  A.fight = (quick) => { if (A.state !== 'edit' || A.busy) return; const alone = P.rules && P.rules.alone; if (!W.count(0) || (!W.count(1) && !alone)) { U.say(alone ? 'Your side needs a fighter' : 'Both sides need a fighter'); return; } if (P.picked) P.pick(null); const w = P.wish; A.layout = P.layout().map((e) => e); if (w) { const k = W.units.filter((u) => !u.master && !u.dead).indexOf(w); if (A.layout[k]) A.layout[k].hero = 1; } if (A.plan && A.plan.fight) { A.plan.fight(quick, w); return; } begin(); P.wish = w; if (quick) roll(); else N.before(roll); emit('battle'); };
   A.pause = (v) => { if (A.state !== 'fight' && A.state !== 'over') return; A.paused = v === undefined ? !A.paused : v; if (A.paused) X.reset(); U.marks(); emit('paused', A.paused); };
-  A.again = () => A.veil(() => { H.off(true); W.clear(); P.set(A.layout, { any: true, cap: A.layout.length }); begin(); const l = A.layout.findIndex((e) => e.hero); if (l >= 0) P.wish = W.units[l] || null; roll(); emit('battle'); });
-  A.back = () => A.veil(() => { editNow(A.layout); });
-  on('finished', (r) => { if (A.state !== 'fight' || A.mode === 'title') return; if (A.ended && A.ended(r, cast) === false) return; A.end(r); });
-  A.best = () => cast.concat(W.units.filter((u) => !u.master && !cast.includes(u))).map((u) => ({ id: u.def.id, team: u.team, kills: u.kills, dealt: u.dealt, stands: !u.dead })).sort((a, b) => b.dealt + b.kills * 150 - a.dealt - a.kills * 150);
+  A.again = () => A.plan && A.plan.again ? A.plan.again() : A.veil(() => { H.off(true); W.clear(); P.set(A.layout, { any: true, cap: A.layout.length }); begin(); const l = A.layout.findIndex((e) => e.hero); if (l >= 0) P.wish = W.units[l] || null; roll(); emit('battle'); });
+  A.back = () => A.veil(() => { reopen(A.layout); });
+  on('finished', (r) => { if (A.state !== 'fight' || A.mode === 'title') return; const p = A.plan; if (p && p.ended && p.ended(r, cast) === false) return; A.end(r, p && p.over ? p.over(r) : {}); });
+  A.who = (u) => ({ id: u.as[0], team: u.as[1], kills: u.kills, dealt: u.dealt, stands: !u.dead && !u.gone && u.team === u.as[1] }); // as what and for whom he came: the dead may have been raised by the other side
+  A.best = () => cast.concat(W.units.filter((u) => !u.master && !cast.includes(u))).map(A.who).sort((a, b) => b.dealt + b.kills * 150 - a.dealt - a.kills * 150);
   A.end = (r, o = {}) => { A.state = 'over'; const was = H.u; A.was = !!was; A.side = was ? was.team : 0; H.off(true); X.unlock(); A.speed = 1; if (C.mode !== 'free' || was) C.director(); U.over(r, { top: A.best(), ...o }); emit('ended', r); };
-  A.quality = () => { const t = S.tier(); if (t === G.tier) return; const redo = () => { const id = M.id, st = A.state, l = st === 'edit' ? P.layout() : A.layout; G.setTier(t); G.scale = 1; M.load(M.retier || id); if (st === 'title') titleNow(); else editNow(l); DW.stage.update(1, 0.016); DW.army.flush(); warm(); }; if (A.state === 'fight') U.say('The new quality begins after this battle'); A.veil(redo); };
+  A.quality = () => { const t = S.tier(); if (t === G.tier) return; const redo = () => { const id = M.id, st = A.state, l = st === 'edit' ? P.layout() : A.layout; G.setTier(t); G.scale = 1; M.load(M.retier || id); if (st === 'title') titleNow(); else reopen(l); DW.stage.update(1, 0.016); DW.army.flush(); warm(); }; if (A.state === 'fight') U.say('The new quality begins after this battle'); A.veil(redo); };
 
   // ---- the clock ----
   let last = performance.now(), acc = 0, cost = 3; const now = C.now, far = [0, 0, 0];

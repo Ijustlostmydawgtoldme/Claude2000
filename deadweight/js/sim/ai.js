@@ -32,6 +32,7 @@
   // ---- one thought ----
   I.tick = (u, dt) => {
     u.cd -= dt; for (const k in u.cds) u.cds[k] -= dt; if (u.mode !== 'stand' || u.stun > 0 || u.st.web > 0 || u.grabbed) { u.want[0] = u.want[1] = 0; if (u.grabbed && (u.grabbed.dead || u.grabbed.gone)) u.grabbed = null; u.near = u.target ? gapTo(u, u.target) : 99; if (u.act && u.mode !== 'stand') A.stop(u); return; }
+    if (u.wait > 0) { u.wait -= dt; u.want[0] = u.want[1] = 0; return; }
     u.think = (u.think || 0) - dt; if (u.think <= 0 || !u.target || u.target.dead || u.target.gone) { u.think = rand(0.25, 0.55); choose(u); } const t = u.target, D = u.def; if (!t) return atPeace(u, dt);
     const dx = t.p[0] - u.p[0], dz = t.p[2] - u.p[2], far = hypot(dx, dz), gap = (u.near = far - 0.2 * (u.size + t.size)), to = atan2(dx, dz); W.headAt(t, te); u.look = te.slice(); const sy = u.p[CHE * 3 + 1] + 0.19 * u.size, ty = t.mode === 'down' || t.mode === 'fall' ? t.p[1] : t.p[CHE * 3 + 1] + 0.05 * t.size; u.aimP = clamp(atan2(ty - sy, max(0.4, far)), -1.1, 1.1); u.alert = gap < 7 + u.size || D.shoot || u.act ? 1 : 0; u.dash = false;
     if (u.brain && u.brain(u, t, gap, dt)) return;
@@ -107,6 +108,9 @@
   };
 
   // ---- nothing left to fight ----
-  const atPeace = (u, dt) => { u.alert = 0; u.look = null; u.want[0] = u.want[1] = 0; if (u.def.fly) u.fly = max(0.05, u.fly - dt * 0.8); if (W.over && W.over.team === u.team && !u.act && !u.cheered && W.time - W.over.at > 0.6 + (u.id % 7) * 0.13) { u.cheered = true; if (!u.def.stoic && chance(0.7)) A.start(u, 'raise', { speed: 0.75 }); } };
+  const atPeace = (u, dt) => {
+    u.alert = 0; u.look = null; u.want[0] = u.want[1] = 0; if (u.def.fly) u.fly = max(0.05, u.fly - dt * 0.8);
+    if (W.endless && !W.over) { const x = u.home[0] - u.p[0], z = u.home[2] - u.p[2], d = hypot(x, z), far = u.back ? 0.35 : 1.6; u.back = d > far * u.size; if (u.back) { u.face = atan2(x, z); go(u, u.face, min(u.speed * 0.55, 1.2 + d * 0.5, 3.4 * u.size), dt); } else u.face = u.homeH; }
+    if (W.over && W.over.team === u.team && !u.act && !u.cheered && W.time - W.over.at > 0.6 + (u.id % 7) * 0.13) { u.cheered = true; if (!u.def.stoic && chance(0.7)) A.start(u, 'raise', { speed: 0.75 }); } };
   I.idle = (u, dt) => { u.want[0] = u.want[1] = 0; u.face = u.homeH; u.alert = 0; u.gaze = (u.gaze || 0) - dt; if (u.gaze <= 0) { u.gaze = rand(1.5, 5); const a = u.homeH + (chance(0.4) ? rand(-0.9, 0.9) : 0); u.look = [u.p[0] + sin(a) * 8, u.p[1] + 0.7 * u.size + rand(-0.6, 0.8), u.p[2] + cos(a) * 8]; } if (u.def.fly) u.fly = 0.12; const dx = u.home[0] - u.p[0], dz = u.home[2] - u.p[2]; if (hypot(dx, dz) > 0.5 * u.size && u.mode === 'stand') { u.want[0] = dx * 1.5; u.want[1] = dz * 1.5; } };
 })();
