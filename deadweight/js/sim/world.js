@@ -70,6 +70,7 @@
   // stops a fighter in time: his body becomes solid as rock, and goes on exactly where it was
   W.hold = (u, t) => { if (!u.held) { u.keepV = [u.v.slice(), u.w.slice()]; for (const b of u.bodies) P.setType(b, 0); } u.held = Math.max(u.held || 0, t); };
   W.unhold = (u) => { u.held = 0; u.bodies.forEach((b, i) => { P.setType(b, 2); P.setV(b, u.keepV[0][i * 3], u.keepV[0][i * 3 + 1], u.keepV[0][i * 3 + 2]); P.setW(b, u.keepV[1][i * 3], u.keepV[1][i * 3 + 1], u.keepV[1][i * 3 + 2]); }); if (u.owed) { const l = u.owed; u.owed = null; for (const o of l) DW.combat.hurt(u, o); } };
+  W.holdThings = (on) => { for (const t of W.things) if (t.body && !t.fixed) { if (on && !t.keepV) { const q = [0, 0, 0]; P.getV(t.body, q, 0); t.keepV = [q, [0, 0, 0]]; P.setType(t.body, 0); } else if (!on && t.keepV) { P.setType(t.body, 2); P.setV(t.body, ...t.keepV[0]); P.setW(t.body, ...t.keepV[1]); t.keepV = null; } } };
   // everyone within r of a point; f(u, distance)
   W.around = (p, r, f, team = -1) => { for (let i = 0; i < W.units.length; i++) { const u = W.units[i]; if (team >= 0 && u.team !== team) continue; const dx = u.p[CHE * 3] - p[0], dy = u.p[CHE * 3 + 1] - p[1], dz = u.p[CHE * 3 + 2] - p[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) - 0.25 * u.size; if (d < r) f(u, Math.max(0, d)); } };
   W.foe = (u) => W.alive[1 - u.team];

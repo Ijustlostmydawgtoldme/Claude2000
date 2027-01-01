@@ -35,7 +35,7 @@
   const q = [0, 0, 0], tp = [0, 0, 0];
   S.tick = (dt) => {
     for (let i = S.list.length - 1; i >= 0; i--) {
-      const s = S.list[i]; if (!s) continue; s.age += dt; if (s.age > s.life) { S.end(s, s.boomOnEnd ? 'end' : 'gone'); continue; }
+      const s = S.list[i]; if (!s) continue; if (W.freeze && (s.by !== W.freeze.u || s.age > (s.hang || 9))) continue; s.age += dt; if (s.age > s.life) { S.end(s, s.boomOnEnd ? 'end' : 'gone'); continue; }
       if (s.home && s.target && !s.target.dead && !s.target.gone) { W.chest(s.target, tp); V.sub(tp, tp, s.p); const sp = V.len(s.v); V.norm(tp, tp); V.mul(tp, tp, sp); V.lerp(s.v, s.v, tp, min(1, s.home * dt)); const l = V.len(s.v) || 1; V.mul(s.v, s.v, sp / l); } if (s.back && s.age > s.back) { const u = s.by; if (u && !u.dead && !u.gone) { W.chest(u, tp); V.sub(tp, tp, s.p); const D = V.len(tp); if (D < 0.9 * u.size + 0.3) { S.end(s, 'gone'); if (s.caught) s.caught(u); continue; } V.mul(s.v, tp, s.speed / D); s.done2 = s.done2 || (s.done = new Set()); } }
       s.v[1] += P.gravity * s.g * dt; if (s.push) s.push(s, dt); V.adds(q, s.p, s.v, dt); let h = null, wall = null; if (!s.ghost) { V.sub(d, q, s.p); const w = P.ray(s.p, V.adds([], d, d, (s.r * 0.5) / (V.len(d) || 1)), SOLID); if (w) wall = { p: w.p.slice(), n: w.n.slice(), tag: w.tag, t: w.t }; }
       const end = wall ? wall.p : q;

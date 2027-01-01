@@ -61,5 +61,19 @@
   X.nextTo = (u, t) => I.gap(u, t) < I.reach(u) * 0.95;
   // takes the weapon out of a hand from afar
   X.disarm = (t, k = 0) => { if (!t.armed[k] || (t.weapon[k] && t.weapon[k].bound)) return false; W.drop(t, k); return true; };
+  // another costume in the middle of a fight
+  X.look = (u, id) => DW.emit('look', u, id);
+  // everything stands still except one fighter and what he throws
+  X.timestop = (u, time) => { if (W.freeze) return false; W.fx('timestop', { u, time, p: W.chest(u) }); W.freeze = { u, t: time }; for (const t of W.units) if (t !== u) { A.stop(t); W.hold(t, time); } W.holdThings(true); W.hooks.push((dt) => { W.freeze.t -= dt; for (const t of W.units) if (t !== u && !t.held && W.freeze.t > 0.02) W.hold(t, W.freeze.t); if (W.freeze.t > 0 && !u.dead && !u.gone) return true; for (const t of W.units) if (t.held) t.held = Math.min(t.held, 0.001); W.freeze = null; W.holdThings(false); W.fx('timego', { u, p: W.chest(u) }); return false; }); return true; };
+  // spikes that break out of the ground in a line toward someone. o: { n, gap, r, h, dmg, imp, look, wide, each(t) }
+  X.spikes = (u, t, o = {}) => { const n = o.n || 7, gap = o.gap || 1.1, h = o.dir === undefined ? atan2(t.p[0] - u.p[0], t.p[2] - u.p[2]) : o.dir, done = new Set(); for (let i = 0; i < n; i++) X.after(0.045 * i, () => { const d = (1.2 + i * gap) * (o.k || 1), x = u.p0x + sin(h) * d + rand(-0.15, 0.15) * (o.wide || 1), z = u.p0z + cos(h) * d + rand(-0.15, 0.15) * (o.wide || 1), y = W.ground(x, z, u.p[1] + 2); if (y === null) return; const H = (o.h || 1.5) * (0.7 + 0.5 * (i / n)) * rand(0.85, 1.15); W.fx('spike', { p: [x, y, z], h: H, r: o.r || 0.4, look: o.look || 'rock', dir: h, u, life: o.life || 2.4 }); for (const f of X.foes(u, [x, y + 0.7, z], (o.r || 0.4) + 0.75)) if (!done.has(f)) { done.add(f); C.hurt(f, { by: u, dmg: (o.dmg || 50) * u.power, imp: o.imp || 320, d: V.norm([], [sin(h) * 0.35, 1, cos(h) * 0.35]), kind: o.kind || 'pierce', lift: 0.8, stagger: 1.2, flat: true, big: true }); if (o.each) o.each(f); } X.break(u, [x, y + 0.5, z], 1, o.dmg || 50); }); u.p0x = u.p[0]; u.p0z = u.p[2]; };
+  // copies of a fighter that are made of little more than will
+  X.clones = (u, n, o = {}) => { const d = u.def, k = d.clone || (d.clone = { ...d, id: d.id + '-copy', look: d.look || d.id, hp: o.hp || 60, powers: (d.powers || []).filter((p) => p.copy), power: (d.power || 1) * 0.5, poise: 0.8, lastStand: null, start: null, onDeath: (t) => { W.fx('blink', { u: t, p: W.chest(t), look: 'smoke' }); X.after(0.05, () => { if (!t.gone) W.remove(t); }); }, temp: true }); return X.summon(u, k, n, { life: o.life || 12, r: o.r || 1.4, ring: o.ring, look: 'smoke' }); };
+  // everybody of the other side that stands in a strip ahead of somebody
+  X.strip = (u, h, far, half, f) => { const sx = sin(h), cz = cos(h); for (const t of W.alive[1 - u.team].slice()) { const x = t.p[0] - u.p[0], z = t.p[2] - u.p[2], a = x * sx + z * cz, b = abs(x * cz - z * sx); if (a > -0.5 && a < far && b < half + 0.3 * t.size) f(t, a); } };
+  // the strongest enemy in sight
+  X.strongest = (u, f = () => true) => { let b = null, m = 0; for (const t of W.alive[1 - u.team]) { const v = (t.hp || 1) * (1 + (t.def.cost || 100) / 900); if (v > m && f(t)) { m = v; b = t; } } return b; };
+  // a slash that leaves the blade and flies on
+  X.slashwave = (u, t, o = {}) => S.fire({ by: u, p: o.from || X.front(u, 0.7, -0.1), v: V.mul([], o.dir || S.aim(X.front(u, 0.7, -0.1), t, o.v || 22), o.v || 22), r: o.r || 0.55, dmg: o.dmg || 70, imp: o.imp || 220, kind: o.kind || 'cut', look: o.look || 'wind', shape: 'crescent', tilt: o.tilt === undefined ? rand(-0.9, 0.9) : o.tilt, size: o.size || 1, pierce: o.pierce || 4, life: o.life || 1.1, sever: o.sever, burn: o.burn, stagger: o.stagger || 0.8, big: true, onHit: o.onHit });
   void Q; void PEL; void HEA; void LAR; void LAL;
 })();
