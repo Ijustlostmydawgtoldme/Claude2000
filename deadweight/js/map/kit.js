@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const DW = globalThis.DW, T = globalThis.THREE, { V, Q, gfx: G, phys: P, shape: S, surface: SF, clamp, lerp, smooth, rand } = DW, { Geo } = S, { sin, cos, abs, min, max, hypot, PI, floor } = Math, TAU = PI * 2;
-  const K = (DW.mapkit = { lamps: [], group: null });
+  const K = (DW.mapkit = { lamps: [], fires: [], group: null });
   const GLUE = (on, k, o) => { const s = on.indexOf(k); if (s < 0) throw new Error('no ' + k); return on.replace(k, o); };
 
   // ---- the material ---- two colours per point: on the raised parts of the surface (aA, with roughness) and in its gaps (aB, with metal share)
@@ -111,7 +111,7 @@
   K.meshes = [];
   K.put = (m, o = {}) => { if (!K.group) { K.group = new T.Group(); G.scene.add(K.group); } m.frustumCulled = false; K.group.add(m); K.meshes.push(m); if (o.sun) K.sunMeshes.push(o.sun === true ? m : o.sun); return m; };
   K.sunMeshes = [];
-  K.clear = () => { for (const m of K.meshes) { K.group.remove(m); m.geometry.dispose(); for (const x of [].concat(m.material)) x.dispose(); for (const t of m.userData.tex || []) t.dispose(); } K.meshes.length = 0; K.sunMeshes.length = 0; K.lamps.length = 0; K.tick.length = 0; G.shared.gLampN.value[0] = 0; U.uWet.value.fill(0); U.uCover.value.fill(0); K.mirror = null; };
+  K.clear = () => { for (const m of K.meshes) { K.group.remove(m); m.geometry.dispose(); for (const x of [].concat(m.material)) x.dispose(); for (const t of m.userData.tex || []) t.dispose(); } K.meshes.length = 0; K.sunMeshes.length = 0; K.lamps.length = 0; K.fires.length = 0; K.tick.length = 0; G.shared.gLampN.value[0] = 0; U.uWet.value.fill(0); U.uCover.value.fill(0); K.mirror = null; };
   K.tick = []; // f(time, dt) for everything that moves by itself
 
   // ---- the big sun shadow ---- drawn again only when something has broken

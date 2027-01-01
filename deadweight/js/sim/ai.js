@@ -24,6 +24,10 @@
     if (v < 0.05) { u.want[0] = u.want[1] = 0; return; } h = steer(u, h, dt); let x = sin(h) * v, z = cos(h) * v; for (const f of W.alive[u.team]) { if (f === u) continue; const dx = u.p[0] - f.p[0], dz = u.p[2] - f.p[2], r = 0.62 * (u.size + f.size) * 0.85, d2 = dx * dx + dz * dz; if (d2 < r * r && d2 > 1e-4) { const d = sqrt(d2), k = ((r - d) / r) * 2.4 * (f.size > u.size * 1.5 ? 2.5 : 1); x += (dx / d) * k; z += (dz / d) * k; } } const s = u.st.slow > 0 ? 0.45 : 1; u.want[0] = x * s; u.want[1] = z * s;
   };
   I.go = go;
+  // maps with an edge (rim: how far it is to the edge): nobody runs over it by himself, and who flies comes back
+  I.rim = (u) => {
+    const f = W.map && W.map.rim; if (!f || u.mode !== 'stand' || u.leap > 0) return; const x = u.p[0] + u.vx * 0.22, z = u.p[2] + u.vz * 0.22, d = f(x, z), m = 0.75 * u.size + 0.25; if (d > m + 0.7) return; const e = 0.3, gx = f(x + e, z) - f(x - e, z), gz = f(x, z + e) - f(x, z - e), l = hypot(gx, gz); if (l < 1e-4) return; const nx = gx / l, nz = gz / l, out = -(u.want[0] * nx + u.want[1] * nz), k = clamp((m + 0.7 - d) / 0.9, 0, 1); let add = out > 0 ? out * k : 0; if (d < m) add += min(u.fly ? 6 : 3, (m - d) * 3.5); u.want[0] += nx * add; u.want[1] += nz * add;
+  };
 
   // ---- one thought ----
   I.tick = (u, dt) => {

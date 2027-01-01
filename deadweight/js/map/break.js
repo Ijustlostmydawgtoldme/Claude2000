@@ -29,7 +29,7 @@
 
   // ---- building ----
   const RAW = { stone: { tex: 'rubble', a: 0x9a948a, b: 0x5d574e, r: 0.95, cover: 0 }, wood: { tex: 'bark', a: 0xb08a5a, b: 0x6d5030, r: 0.9, cover: 0 }, glass: { tex: 'plain', a: 0xbfd8dc, r: 0.1, cover: 0 }, metal: { tex: 'metal', a: 0x6b6d70, b: 0x35363a, r: 0.55, m: 0.8, cover: 0 }, ice: { tex: 'ice', a: 0xd8eef6, b: 0x9cc4d8, r: 0.2, cover: 0 }, paper: { tex: 'plain', a: 0xe8e0cc, r: 0.9, cover: 0 } }; B.raw = RAW;
-  B.open = () => { batch = new K.Batch(true); B.props.length = 0; B.pieces.length = 0; B.groups.length = 0; };
+  B.fires = []; B.open = () => { batch = new K.Batch(true); B.fires = []; B.props.length = 0; B.pieces.length = 0; B.groups.length = 0; };
   // o: { stuff, at: [x, y, z], ry, q, loose: stands free (crate, car), hp, hard: factor, tough, boom: { r, dmg }, lamp }
   class Prop {
     constructor(o = {}) { Object.assign(this, { stuff: 'stone', at: [0, 0, 0], ry: 0, hard: 1, pieces: [], parts: [], broken: false, harm: 0 }, o); this.q = o.q || Q.yaw([], this.ry); const s = STUFF[this.stuff]; this.tough = o.tough || s.tough; this.m = { p: this.at, q: this.q }; B.props.push(this); this.id = B.props.length - 1; }

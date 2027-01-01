@@ -50,7 +50,7 @@
   };
 
   // ---- one step of the whole battle ----
-  const one = (u, dt, fight) => { if (u.held) { u.held -= dt; if (u.held <= 0) W.unhold(u); return; } if (fight) { DW.combat.status(u, dt); if (u.pin || u.grabbed) DW.combat.holds(u, dt); } if (!u.dead) { if (u.stun > 0) u.stun -= dt; if (fight) { if (u.player) u.player(u, dt); else DW.ai.tick(u, dt); } else if (DW.ai.idle) DW.ai.idle(u, dt); A.tick(u, dt); } M.tick(u, dt); };
+  const one = (u, dt, fight) => { if (u.held) { u.held -= dt; if (u.held <= 0) W.unhold(u); return; } if (fight) { DW.combat.status(u, dt); if (u.pin || u.grabbed) DW.combat.holds(u, dt); } if (!u.dead) { if (u.stun > 0) u.stun -= dt; if (fight) { if (u.player) u.player(u, dt); else DW.ai.tick(u, dt); } else if (DW.ai.idle) DW.ai.idle(u, dt); if (!u.player) DW.ai.rim(u); A.tick(u, dt); } M.tick(u, dt); };
   // a mistake with one fighter costs him his move, never the battle. If it does not end, he falls, and at last he is taken away
   const stumble = (u, e) => { DW.slip(e, 'fighter ' + u.def.id); u.slips = (u.slips || 0) + 1; try { A.stop(u); u.target = null; u.pw = undefined; if (u.slips > 40 && !u.dead) DW.combat.die(u, { kind: 'fall', d: [0, -1, 0] }); else if (u.slips > 160) W.remove(u); } catch (x) { DW.slip(x, 'stumble'); } };
   const freed = () => { if (!W.freeze) return; for (const t of W.units) if (t.held) t.held = Math.min(t.held, 0.001); W.freeze = null; W.holdThings(false); };
@@ -63,7 +63,7 @@
     emit('tick', dt);
   };
   // who is nowhere any more (his place is no number) is taken away before he spoils the others
-  const lost = () => { for (let i = W.units.length - 1; i >= 0; i--) { const u = W.units[i], n = u.p[0] + u.p[1] + u.p[2] + u.p[6] + u.p[7] + u.p[8]; if (n - n === 0 && u.p[0] < 1e5 && u.p[0] > -1e5 && u.p[1] < 1e4) continue; DW.slip(new Error('nowhere'), 'fighter ' + u.def.id); u.dead = true; W.remove(u); } for (let i = W.things.length - 1; i >= 0; i--) { const p = W.things[i].p, n = p[0] + p[1] + p[2]; if (n - n !== 0) W.dropThing(W.things[i]); } };
+  const lost = () => { for (let i = W.units.length - 1; i >= 0; i--) { const u = W.units[i], n = u.p[0] + u.p[1] + u.p[2] + u.p[6] + u.p[7] + u.p[8]; if (n - n === 0 && u.p[0] < 1e5 && u.p[0] > -1e5 && u.p[1] < 1e4) continue; DW.slip(new Error('nowhere'), 'fighter ' + u.def.id); u.dead = true; W.remove(u); } for (let i = W.things.length - 1; i >= 0; i--) { const p = W.things[i].p, n = p[0] + p[1] + p[2]; if (n - n !== 0 || p[1] < -160) W.dropThing(W.things[i]); } };
   W.step = turn;
   const tidy = (dt) => {
     for (let i = W.things.length - 1; i >= 0; i--) { const t = W.things[i]; if (t.life && (t.life -= dt) <= 0) W.dropThing(t); }
