@@ -36,7 +36,7 @@
     if (D.shoot && shooter(u, t, gap, to, far, dt)) return;
     fighter(u, t, gap, to, dt);
   };
-  const reach = (u) => u.reach || (u.reach = (() => { const g = u.armed[0] ? u.weapon[0] : null; return (0.66 + (g && g.to > 0.2 ? g.to * 0.82 : 0)) * u.size + (u.def.reach || 0); })()); I.reach = reach; I.forget = (u) => { u.reach = 0; };
+  const reach = (u) => u.reach || (u.reach = (() => { const g = u.armed[0] && !(u.away && u.away[0]) ? u.weapon[0] : null; return (0.66 + (g && g.to > 0.2 ? g.to * 0.82 : 0)) * u.size + (u.def.reach || 0); })()); I.reach = reach; I.forget = (u) => { u.reach = 0; };
 
   const fighter = (u, t, gap, to, dt) => {
     const D = u.def, r = reach(u), down = t.mode === 'down' || t.mode === 'fall' || t.size < u.size * 0.6; u.face = to; const off = abs(wrap(to - u.h)), vel = (t.vx - u.vx) * sin(to) + (t.vz - u.vz) * cos(to), lead = gap + vel * 0.16; if (D.fly) u.fly = gap < 4 + r ? max(0.05, min(D.fly, t.p[1] - u.gy - 0.8 * t.size - 0.25 * u.size)) : D.fly;

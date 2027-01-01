@@ -14,6 +14,8 @@
   on('spawn', attach); on('remove', (u) => { if (u.e) { A.drop(u.e); u.e = null; } S.units.delete(u); if (DW.cape) DW.cape.drop(u); });
   on('clear', () => { for (const u of S.units) if (u.e) { A.drop(u.e); u.e = null; } S.units.clear(); if (DW.cape) DW.cape.clear(); });
   S.relook = (u, look) => { if (!u.e || u.look2 === look) return; u.look2 = look; A.drop(u.e); if (DW.cape) DW.cape.drop(u); const p0 = u.p0, q0 = u.q0; attach(u); if (u.e) { u.p0 = p0; u.q0 = q0; } }; on('look', S.relook);
+  on('defect', (u) => { if (u.e) u.e.team = u.def.tone || S.team[u.team]; });
+  on('place', (u) => { if (!u.e) return; u.p0.set(u.p); u.q0.set(u.q); if (DW.cape) DW.cape.jump(u); });
   // remembers where everyone was one step ago
   S.remember = () => { for (const u of W.units) { if (!u.e) continue; u.p0.set(u.p); u.q0.set(u.q); for (const k of [0, 1]) Q.copy(u.w0[k], u.w1[k]); } for (const t of W.things) if (t.body) { if (!t.p0) { t.p0 = t.p.slice(); t.q0 = t.q.slice(); } else { V.copy(t.p0, t.p); Q.copy(t.q0, t.q); } } };
   on('tick', () => { for (const u of W.units) if (u.e && u.wrist) { Q.copy(u.w1[0], u.wrist[0]); Q.copy(u.w1[1], u.wrist[1]); } });
@@ -27,7 +29,7 @@
       // states
       e.flash = Math.max(0, e.flash - dt * 7); e.ice = damp(e.ice, u.st.ice > 0 || u.mode === 'frozen' ? 1 : 0, 5, dt); if (u.st.burn > 0) u.charK = Math.min(0.75, (u.charK || 0) + dt * 0.12); e.char = u.charK || 0; const gh = u.hidden && !u.revealed ? 0.86 : 0; e.ghost = damp(e.ghost, gh, 6, dt); if (u.dead && u.fade > 0 && u.fade < 1.4) e.dissolve = clamp(1 - u.fade / 1.4, 0, 1); else if (u.vanish) e.dissolve = u.vanish;
       e.openR = damp(e.openR, u.dead ? (u.armed[0] ? 0 : 0.5) : 1 - u.grip[0], 11, dt); e.openL = damp(e.openL, u.dead ? (u.armed[1] || u.shield ? 0 : 0.5) : u.shield ? 0 : 1 - u.grip[1], 11, dt);
-      const w = u.part; w[18 * 4] = 1; A.pose(e, s); const d = A.data, o = e.o; if (!u.armed[0]) d[o + 18 * 12 + 3] = 0; if (!u.armed[1] && !u.shield) d[o + 19 * 12 + 3] = 0; if (u.shield && (u.broken[DW.body.UAL] || u.broken[DW.body.LAL])) { /* the shield stays strapped to the arm */ }
+      const w = u.part; w[18 * 4] = 1; A.pose(e, s); const d = A.data, o = e.o; if (!u.armed[0] || (u.away && u.away[0])) d[o + 18 * 12 + 3] = 0; if ((!u.armed[1] && !u.shield) || (u.away && u.away[1])) d[o + 19 * 12 + 3] = 0; if (u.shield && (u.broken[DW.body.UAL] || u.broken[DW.body.LAL])) { /* the shield stays strapped to the arm */ }
     }
   };
 })();

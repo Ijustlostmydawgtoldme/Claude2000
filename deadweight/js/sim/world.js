@@ -74,4 +74,6 @@
   // everyone within r of a point; f(u, distance)
   W.around = (p, r, f, team = -1) => { for (let i = 0; i < W.units.length; i++) { const u = W.units[i]; if (team >= 0 && u.team !== team) continue; const dx = u.p[CHE * 3] - p[0], dy = u.p[CHE * 3 + 1] - p[1], dz = u.p[CHE * 3 + 2] - p[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) - 0.25 * u.size; if (d < r) f(u, Math.max(0, d)); } };
   W.foe = (u) => W.alive[1 - u.team];
+  // changes sides in the middle of a battle (and back again)
+  W.defect = (u, team) => { if (u.team === team || u.dead) return; const l = W.alive[u.team], i = l.indexOf(u); if (i >= 0) l.splice(i, 1); u.team = team; W.alive[team].push(u); u.target = null; A.stop(u); for (const o of W.units) if (o.target === u) o.target = null; emit('defect', u); };
 })();
