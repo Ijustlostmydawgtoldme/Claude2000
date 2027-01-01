@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const DW = globalThis.DW, { V, shape: S, MAT: M, DEG, lerp, smooth, rng, body, fitOf: fit } = DW, { sin, cos, max, min, abs, PI, sqrt, exp } = Math, ORG = body.org, PI_ = body.part, { Geo } = S;
-  const K = (DW.kit = {}); DW.UNITS = {}; DW.ORDER = []; DW.unit = (d) => { DW.UNITS[d.id] = d; DW.ORDER.push(d.id); if (d.dress) DW.look(d.look || d.id, d.dress); return d; };
+  const K = (DW.kit = {}); DW.UNITS = {}; DW.ORDER = []; DW.unit = (d) => { /* health and power as measured in thousands of test fights: every fighter is worth his price */ const t = (DW.TUNE || {})[d.id]; if (t) { d.hp = Math.round(d.hp * t[0]); d.power = (d.power || 1) * t[1]; } d.poise = max(d.poise === undefined ? 1 : d.poise, 1 + d.cost / 500); DW.UNITS[d.id] = d; DW.ORDER.push(d.id); if (d.dress) DW.look(d.look || d.id, d.dress); return d; };
   const O = (n) => ORG[PI_[n]], g1 = (x, m, w) => exp(-(((x - m) / w) ** 2)), ang = (a) => { a = abs(a) % (2 * PI); return a > PI ? 2 * PI - a : a; }, lum = (c, k) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, f = (v) => Math.round(max(0, min(255, v * k))); return (f(r) << 16) | (f(g) << 8) | f(b); }; K.lum = lum;
 
   // ---- suits with muscles ---- a tight suit over the whole body. o: { c, mat, bulk, tag, neck: V opening, arms: lowest height of sleeves, legs: false }
