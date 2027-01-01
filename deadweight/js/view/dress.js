@@ -155,11 +155,11 @@
   }
   // a cheaper index list for fighters far away: points inside the same small cell become one
   const simplify = (o, cell) => {
-    const rep = new Int32Array(o.n), m = new Map(); for (let v = 0; v < o.n; v++) { const pw = o.part[v * 4 + 3], c = pw === 1 || pw === 2 ? cell * 1.1 : cell, k = o.part[v * 4] + '|' + o.col[v * 4] + ',' + o.col[v * 4 + 1] + ',' + o.col[v * 4 + 2] + '|' + o.surf[v * 4 + 3] + '|' + round(o.pos[v * 3] / c) + ',' + round(o.pos[v * 3 + 1] / c) + ',' + round(o.pos[v * 3 + 2] / c) + (o.part[v * 4] >= 18 ? ',' + v : ''); const r = m.get(k); if (r === undefined) { m.set(k, v); rep[v] = v; } else rep[v] = r; }
-    const out = [], seen = new Set(); for (let k = 0; k < o.idx.length; k += 3) { const a = rep[o.idx[k]], b = rep[o.idx[k + 1]], c = rep[o.idx[k + 2]]; if (a === b || b === c || a === c) continue; const s = a < b ? (a < c ? [a, b, c] : [c, a, b]) : b < c ? [b, c, a] : [c, a, b], key = s[0] * 4294967296 + s[1] * 65536 + s[2]; if (seen.has(key)) continue; seen.add(key); out.push(a, b, c); } return Uint32Array.from(out);
+    const rep = new Int32Array(o.n), m = new Map(), look = new Map(); for (let v = 0; v < o.n; v++) { const P = o.part[v * 4], pw = o.part[v * 4 + 3]; if (P >= 18) { rep[v] = v; continue; } const c = pw === 1 || pw === 2 ? cell * 1.1 : cell, a = (P * 64 + o.surf[v * 4 + 3]) * 16777216 + o.col[v * 4] * 65536 + o.col[v * 4 + 1] * 256 + o.col[v * 4 + 2]; let l = look.get(a); if (l === undefined) look.set(a, (l = look.size)); const k = ((l * 2048 + round(o.pos[v * 3] / c) + 1024) * 2048 + round(o.pos[v * 3 + 1] / c) + 1024) * 2048 + round(o.pos[v * 3 + 2] / c) + 1024, r = m.get(k); if (r === undefined) { m.set(k, v); rep[v] = v; } else rep[v] = r; }
+    const out = [], seen = new Set(); for (let k = 0; k < o.idx.length; k += 3) { const a = rep[o.idx[k]], b = rep[o.idx[k + 1]], c = rep[o.idx[k + 2]]; if (a === b || b === c || a === c) continue; const s = a < b ? (a < c ? [a, b, c] : [c, a, b]) : b < c ? [b, c, a] : [c, a, b], key = (s[0] * 131072 + s[1]) * 131072 + s[2]; if (seen.has(key)) continue; seen.add(key); out.push(a, b, c); } return Uint32Array.from(out);
   };
   DW.Dress = Dress; DW.fitOf = fit; DW.LOOKS = DW.LOOKS || {};
   DW.look = (id, f) => { DW.LOOKS[id] = f; };
-  const cache = new Map(); // finished costumes
+  const cache = new Map(); DW.sewn = cache; // finished costumes
   DW.costume = (id) => { let c = cache.get(id); if (!c) { const d = new Dress(); (DW.LOOKS[id] || (() => {}))(d, S, MAT); c = d.pack(); c.id = id; cache.set(id, c); } return c; };
 })();

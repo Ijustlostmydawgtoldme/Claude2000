@@ -63,7 +63,7 @@
   // o: { by, b: body part, p: where, d: direction, dmg, imp: push in N s, kind, lift }
   C.hurt = (t, o) => {
     if (t.gone || t.dummy) return 0; if (t.held && !o.now) { (t.owed = t.owed || []).push(o); return 0; } if (o.b === undefined) o.b = o.p ? C.partAt(t, o.p) : CHE; if (!o.p) o.p = W.chest(t); if (!o.d) o.d = [0, 0, 0]; if (!t.dead) for (const w of t.wards) if (w(t, o) === false) return 0;
-    if (o.imp > 40 * t.mass) o.imp = 40 * t.mass; const part = o.b, kind = o.kind || 'blunt', dv = (o.imp || 0) / t.mass, arm = clamp(t.armor * (PROTECT[kind] === undefined ? 1 : PROTECT[kind]), 0, 0.95); let dmg = (o.dmg || 0) * (1 - arm) * (o.flat ? 1 : WORTH[part]) * (o.by && o.by.st.weak ? 0.6 : 1) * (t.mode === 'stand' || o.flat ? 1 : 2 / (1 + (t.firm || 1)));
+    if (o.imp > 40 * t.mass) o.imp = 40 * t.mass; const part = o.b, kind = o.kind || 'blunt', dv = (o.imp || 0) / t.mass, arm = clamp(t.armor * (PROTECT[kind] === undefined ? 1 : PROTECT[kind]), 0, 0.95); let dmg = (o.dmg || 0) * (1 - arm) * (o.flat ? 1 : WORTH[part]) * (o.by && o.by.st.weak ? 0.6 : 1) * (t.player ? 0.62 : 1) * (t.mode === 'stand' || o.flat ? 1 : 2 / (1 + (t.firm || 1)));
     if (t.st.ice > 0 && dmg > 0) dmg *= 1.5;
     // the push: part of it where it landed (that turns the body), the rest on the whole body
     if (o.imp) { const k = o.imp * (t.mode === 'stand' ? 0.3 : 0.45), d = o.d, lim = t.kg[part] * 26, kk = min(k, lim); P.pushAt(t.bodies[part], d[0] * kk, d[1] * kk, d[2] * kk, o.p[0], o.p[1], o.p[2]); const r = (o.imp - kk) / t.mass; if (r > 0.05) W.push(t, d[0] * r, d[1] * r + (o.lift || 0) * dv * 0.45, d[2] * r); t.weak[part] = max(t.weak[part], sat(dv * 0.45)); const up = B[part].up; if (up > 0) t.weak[up] = max(t.weak[up], sat(dv * 0.25)); }

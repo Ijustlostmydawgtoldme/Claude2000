@@ -44,7 +44,7 @@
   const typing = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '');
   const key = (e) => {
     if (typing(e)) return; const c = e.code, s = game().state; if (e.ctrlKey || e.metaKey) { if (c === 'KeyZ' && s === 'edit') { e.preventDefault(); if (e.shiftKey) P.again(); else P.undo(); } if (c === 'KeyY' && s === 'edit') { e.preventDefault(); P.again(); } if (!(H.u && !e.metaKey)) return; } if (/^(Space|Arrow|Tab)/.test(c) && !(c === 'Tab' && document.querySelector('dialog[open]'))) { if (s !== 'title' || c === 'Space') { if (!document.querySelector('dialog[open]')) e.preventDefault(); } }
-    if (e.repeat) return; emit('wake'); K[c] = true; if (C.scene && /^(Space|Escape|Enter)$/.test(c)) { C.skip(); K[c] = false; return; } if (DW.ui && DW.ui.key && DW.ui.key(c, e)) { K[c] = false; return; }
+    if (c === 'Escape' && !document.querySelector('dialog[open]')) e.preventDefault(); if (e.repeat) return; emit('wake'); K[c] = true; if (C.scene && /^(Space|Escape|Enter)$/.test(c)) { C.skip(); K[c] = false; return; } if (DW.ui && DW.ui.key && DW.ui.key(c, e)) { K[c] = false; return; }
     if (playing()) { const n = /^Digit([1-6])$/.exec(c); if (n) H.want = +n[1] - 1; else if (c === 'KeyQ') H.want = 0; else if (c === 'KeyE') H.want = 1; else if (c === 'KeyR') H.want = 2; else if (c === 'KeyF') H.want = 3; else if (c === 'Space') H.hop = true; else if (c === 'Tab') H.next(); else if (c === 'KeyC') H.off(); return; }
     emit('key', c, e);
   };

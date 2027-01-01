@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deadweight</title>
+<meta name="claude:search" content="Deadweight is a 3D battle simulator game with physical ragdoll fighters, in the spirit of totally accurate battle simulators. Two armies of knights, soldiers, martial artists, monsters and parodies of anime, comic book, film and game heroes fight on cinematic maps with blood, breakable walls, slow motion and film scenes. Place armies in a sandbox, take control of a fighter, and watch every legend fall. Plays in the browser on computer, tablet and phone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0b0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="view" aria-label="The battlefield"></canvas>
+<div id="ui"></div>
+<div id="curtain" class="on">
+  <div class="opening" id="opening">
+    <h1 class="logo">Deadweight</h1>
+    <p id="loadline" role="status">Opening the gates</p>
+    <div class="loadbar"><i id="loadbar"></i></div>
+  </div>
+</div>
+<script>
+// Loads every part of the game in order and shows how far it is.
+(function () {
+  'use strict';
+  var parts = [
+    ['vendor/three.bundle', 689, 'The eye'], ['vendor/box3d.bundle', 1480, 'The weight of things'], ['core/util', 10], ['body/skeleton', 9], ['body/rig', 3], ['data/model', 1104, 'The body'], ['data/fit', 29], ['data/balance', 3], ['view/model', 7],
+    ['sim/physics', 10, 'Muscles and bones'], ['sim/ragdoll', 7], ['sim/motor', 32], ['sim/moves', 31], ['sim/world', 11], ['sim/combat', 19], ['sim/shots', 12], ['sim/ai', 13], ['sim/powers', 23], ['sim/record', 11],
+    ['view/shape', 19, 'Cloth and steel'], ['view/dress', 36], ['view/gfx', 21], ['view/sky', 7], ['view/army', 23], ['view/cape', 12], ['view/stage', 5], ['view/paint', 19], ['view/fx', 42], ['view/magic', 94], ['view/camera', 19], ['view/cinema', 12],
+    ['map/surface', 14, 'Stone and earth'], ['map/kit', 26], ['map/break', 31], ['map/props', 21], ['map/nature', 22], ['map/map', 10], ['map/m_field', 12], ['map/m_city', 14],
+    ['units/kit', 44, 'The fighters'], ['units/a_stock', 26], ['units/b_arch', 17], ['units/c_anime', 53], ['units/d_heroes', 70], ['units/e_action', 54], ['units/f_monsters', 58], ['data/words', 4], ['data/battles', 4],
+    ['game/store', 2], ['game/tailor', 4], ['game/place', 11], ['game/hero', 9], ['game/input', 11], ['game/ui', 30], ['game/main', 14]
+  ], all = 0, got = 0, i, bar = document.getElementById('loadbar'), line = document.getElementById('loadline');
+  for (i = 0; i < parts.length; i++) all += parts[i][1];
+  window.loading = function (k, text) { bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, k)) + ')'; if (text) line.textContent = text; };
+  window.failed = function (why) { var o = document.getElementById('opening'); o.classList.add('bad'); line.textContent = why; };
+  addEventListener('error', function (e) { if (!window.DW || !window.DW.game || !window.DW.game.up) { var t = e.target; if (t && t.tagName === 'SCRIPT') window.failed('A part of the game did not load. Reload the page to try again.'); else if (e.message) { window.why = e.message; window.failed('The game could not start here. It needs a browser with WebGL 2 and WebAssembly.'); } } }, true);
+  parts.forEach(function (p) { var s = document.createElement('script'); s.src = 'js/' + p[0] + '.js'; s.async = false; s.onload = function () { got += p[1]; window.loading(0.6 * got / all, p[2]); }; document.body.appendChild(s); });
+})();
+</script>
+</body>
+</html>
