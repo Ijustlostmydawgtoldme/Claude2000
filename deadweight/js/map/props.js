@@ -2,7 +2,7 @@
 // Each maker takes a place { at: [x, y, z], ry: turn } and gives back the finished prop.
 'use strict';
 (() => {
-  const DW = globalThis.DW, { V, Q, shape: S, mapkit: K, breaks: B, body, clamp, lerp, rand, pick, chance } = DW, { Geo } = S, { sin, cos, abs, min, max, PI, sqrt } = Math, TAU = PI * 2;
+  const DW = globalThis.DW, { V, Q, shape: S, mapkit: K, breaks: B, body, clamp, lerp, rand, pick, chance } = DW, { Geo } = S, { sin, cos, abs, min, max, PI, sqrt, floor } = Math, TAU = PI * 2;
   const M = (DW.props = {});
   // ready-made looks
   const L = (M.look = {
@@ -73,9 +73,18 @@
     const lo = pos.reduce((s, x, i) => (i % 3 === 1 ? min(s, x) : s), 9); for (let i = 0; i < n; i++) pos[i * 3 + 1] -= lo; const r = { p: pos, n: nor, b, i: c.mid, far: c.far }; poses.set(id, r); W.clear(); return r;
   };
 
+  // the same pose with far fewer triangles: all points that share a small cell become one point. On weathered stone nobody can tell
+  const lites = new Map(); M.lite = (id, cell) => {
+    const key = id + cell; if (lites.has(key)) return lites.get(key); const q = M.pose(id); if (!q) return null; const at = new Map(), n = q.b.length, own = new Int32Array(n).fill(-1), P = [], N = [], cnt = [], vote = []; const used = new Uint8Array(n); for (const v of q.i) used[v] = 1;
+    for (let v = 0; v < n; v++) { if (!used[v]) continue; const nx = q.n[v * 3], ny = q.n[v * 3 + 1], nz = q.n[v * 3 + 2], ax = abs(nx), ay = abs(ny), az = abs(nz), side = ax > ay && ax > az ? (nx > 0 ? 0 : 1) : ay > az ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5 /* front and back of a thin shield stay apart */, k = floor(q.p[v * 3] / cell + 512) + floor(q.p[v * 3 + 1] / cell + 512) * 1024 + floor(q.p[v * 3 + 2] / cell + 512) * 1048576 + side * 1073741824; let o = at.get(k); if (o === undefined) { at.set(k, (o = cnt.length)); cnt.push(0); vote.push({}); P.push(0, 0, 0); N.push(0, 0, 0); } own[v] = o; cnt[o]++; vote[o][q.b[v]] = (vote[o][q.b[v]] || 0) + 1; for (let c = 0; c < 3; c++) { P[o * 3 + c] += q.p[v * 3 + c]; N[o * 3 + c] += q.n[v * 3 + c]; } }
+    for (let o = 0; o < cnt.length; o++) for (let c = 0; c < 3; c++) P[o * 3 + c] /= cnt[o]; const I = [], seen = new Set(), F = new Float32Array(P.length); for (let t = 0; t < q.i.length; t += 3) { let a = own[q.i[t]], b = own[q.i[t + 1]], c = own[q.i[t + 2]]; if (a === b || b === c || a === c) continue; while (a > b || a > c) { const x = a; a = b; b = c; c = x; } const k = a * 4294967296 + b * 65536 + c; if (seen.has(k)) continue; seen.add(k); I.push(a, b, c); const e1 = [P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]], e2 = [P[c * 3] - P[a * 3], P[c * 3 + 1] - P[a * 3 + 1], P[c * 3 + 2] - P[a * 3 + 2]], f = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; for (const v of [a, b, c]) for (let z = 0; z < 3; z++) F[v * 3 + z] += f[z]; }
+    for (let o = 0; o < cnt.length; o++) { const src = Math.hypot(N[o * 3], N[o * 3 + 1], N[o * 3 + 2]) > cnt[o] * 0.35 ? N : F, l = Math.hypot(src[o * 3], src[o * 3 + 1], src[o * 3 + 2]) || 1; for (let c = 0; c < 3; c++) N[o * 3 + c] = src[o * 3 + c] / l; }
+    const r = { p: P, n: N, b: vote.map((v) => +Object.entries(v).sort((x, y) => y[1] - x[1])[0][0]), i: I, far: I }; lites.set(key, r); return r;
+  };
+
   // ---- fighters of stone ---- the costume of a fighter in the pose he takes when he waits, cut at the joints
   M.statue = (o) => {
-    const pose = M.pose(o.id); if (!pose) return null; const s = o.size || 1, ped = o.pedestal === undefined ? 0.9 : o.pedestal, lk = { ...(o.look || L.smooth), shift: rand(9), crease: 40 }, p = B.prop({ stuff: 'stone', hard: 1.4, ...placed(o) }), w = (o.wide || 0.62) * s; if (ped) { p.solid(at(box(w * 2, ped, w * 2, 0.04), 0, ped / 2, 0), 5, { ...lk, tex: 'ashlar' }); p.piece([[at(box(w * 2.3, 0.12, w * 2.3, 0.03), 0, 0.06, 0), lk]], { hp: 200, anchor: true }); }
+    const pose = M.lite(o.id, DW.gfx.q.detail ? 0.038 : 0.056); if (!pose) return null; const s = o.size || 1, ped = o.pedestal === undefined ? 0.9 : o.pedestal, lk = { ...(o.look || L.smooth), shift: rand(9), crease: 40 }, p = B.prop({ stuff: 'stone', hard: 1.4, ...placed(o) }), w = (o.wide || 0.62) * s; if (ped) { p.solid(at(box(w * 2, ped, w * 2, 0.04), 0, ped / 2, 0), 5, { ...lk, tex: 'ashlar' }); p.piece([[at(box(w * 2.3, 0.12, w * 2.3, 0.03), 0, 0.06, 0), lk]], { hp: 200, anchor: true }); }
     const own = new Map(); if (ped && o.plate) p.piece([[at(box(w * 1.2, 0.2, 0.03, 0.006), 0, ped * 0.62, w + 0.012), o.plate]], { hp: 40, kg: 2, stuff: 'metal' }); for (let f = 0; f < pose.i.length; f += 3) { const cnt = {}; let best = 0; for (let k = 0; k < 3; k++) { const b = pose.b[pose.i[f + k]]; cnt[b] = (cnt[b] || 0) + 1; if (cnt[b] > (cnt[best] || 0)) best = b; } let l = own.get(best); if (!l) own.set(best, (l = [])); l.push(pose.i[f], pose.i[f + 1], pose.i[f + 2]); }
     const map = new Map(); for (const [b, tr] of own) { const g = new Geo([], [], []), at2 = new Map(); for (const v of tr) { let k = at2.get(v); if (k === undefined) { k = g.p.length / 3; at2.set(v, k); g.p.push(pose.p[v * 3] * s, pose.p[v * 3 + 1] * s + ped, pose.p[v * 3 + 2] * s); g.n.push(pose.n[v * 3], pose.n[v * 3 + 1], pose.n[v * 3 + 2]); } g.i.push(k); } if (g.i.length < 24) continue; map.set(b, p.piece([[g, lk]], { hp: 85 * s })); }
     for (let b = 1; b < body.NB; b++) { const x = map.get(b), y = map.get(body.P[b]); if (x && y) { x.links.push(y); y.links.push(x); } } p.figure = [...map.values()]; return p.end({ gap: 0.02, touch: (a, b2) => !(a.cell && b2.cell) });

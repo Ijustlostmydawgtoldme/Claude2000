@@ -35,6 +35,7 @@
     if (u.wait > 0) { u.wait -= dt; u.want[0] = u.want[1] = 0; return; }
     u.think = (u.think || 0) - dt; if (u.think <= 0 || !u.target || u.target.dead || u.target.gone) { u.think = rand(0.25, 0.55); choose(u); } const t = u.target, D = u.def; if (!t) return atPeace(u, dt);
     const dx = t.p[0] - u.p[0], dz = t.p[2] - u.p[2], far = hypot(dx, dz), gap = (u.near = far - 0.2 * (u.size + t.size)), to = atan2(dx, dz); W.headAt(t, te); u.look = te.slice(); const sy = u.p[CHE * 3 + 1] + 0.19 * u.size, ty = t.mode === 'down' || t.mode === 'fall' ? t.p[1] : t.p[CHE * 3 + 1] + 0.05 * t.size; u.aimP = clamp(atan2(ty - sy, max(0.4, far)), -1.1, 1.1); u.alert = gap < 7 + u.size || D.shoot || u.act ? 1 : 0; u.dash = false;
+    if (D.fly && u.fly < D.fly && gap > 4 + 2 * u.size) u.fly = min(D.fly, u.fly + 2.2 * dt); // up again as soon as somebody comes
     if (u.brain && u.brain(u, t, gap, dt)) return;
     if (u.vault && flight(u)) { u.want[0] = u.want[1] = 0; return; }
     // a strike that is under way: step into it
