@@ -51,7 +51,7 @@
   };
   Q.over = (r) => {
     const i = Q.i, b = B[i], w = Q.won || { joins: [] }, a = A(), name = (id) => DW.UNITS[id].name, next = i + 1 < B.length; if (r.team !== 0) return {}; const n = st().loops;
-    return { title: b.last ? 'The end' : 'Victory', join: w.joins, text: b.last ? `The Looper turned back ${n ? times(n) : 'not a single time'}. The Weight can now be called in the sandbox${w.fresh ? ', and it comes into the long night' : ''}.` : w.joins.length ? `${['', 'One more walks', 'Two more walk', 'Three more walk', 'Four more walk', 'Five more walk', 'Six more walk', 'Seven more walk'][w.joins.length]} with you.` : 'They fell once more.', acts: [next ? ['Go on', 'next', () => Q.start(i + 1), true] : ['To the fire', 'next', () => Q.camp(), true], ['Fight again', 'again', () => a.again()], ['Camp', 'back', () => Q.camp()]] }; void name;
+    return { title: b.last ? 'The end' : 'Victory', join: w.joins, text: b.last ? `The Looper turned back ${n ? times(n) : 'not a single time'}. In the sandbox you can now call the Weight and fight in the Mute Place.${w.fresh ? ' The Weight also comes into the long night.' : ''}` : w.joins.length ? `${['', 'One more walks', 'Two more walk', 'Three more walk', 'Four more walk', 'Five more walk', 'Six more walk', 'Seven more walk'][w.joins.length]} with you.` : 'They fell once more.', acts: [next ? ['Go on', 'next', () => Q.start(i + 1), true] : ['To the fire', 'next', () => Q.camp(), true], ['Fight again', 'again', () => a.again()], ['Camp', 'back', () => Q.camp()]] }; void name;
   };
 
   // ---- the camp ---- everybody sits at the fire, and you choose where to go

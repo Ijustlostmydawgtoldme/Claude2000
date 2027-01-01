@@ -239,7 +239,8 @@
       after: (cut, x) => {
         cut(over('I waited for the moment when I have to turn back.'));
         cut(near(x.L, ['It did not come.', 'I don\'t know what happens next. I have never been here before.'], { on: { a: [0.5, 0.2] }, begin: () => { x.L.role.look = null; }, do: [[3, () => { x.L.role.look = 'eye'; }]] }));
-        cut(rise(x.up[1], 'Even those two got up.', { on: { r: [2.9, 2.7] }, fade: [0, 0.6] }));
+        const k = x.up[0], a = free(k); cut(rise(x.up[1], 'Even those two got up.', { on: { r: [2.9, 2.7] }, do: [[1.1, () => F.join(k, 2.4)], [2.8, () => { F.wake(k, 0.1); k.role.face = a + 0.3; }]] }));
+        cut(low(k, 'Now there is only the hall.', { on: { abs: true, a: [a, a + 0.22], r: [2.5, 2.3], y: [-0.72, -0.7] }, t: 4.8, fade: [0, 0.6], do: [[1.6, () => F.act(k, 'roar', 0.5)]] }));
       },
     }, {
       name: 'The Weight', map: 'hall', sky: SKY.names, foes: 'weight', budget: 12500, joins: [], at: { weight: [0, 15] }, last: true, hint: 'It calls down stones and raises those who fall. Nobody can stop it alone, and it can be hurt from every side.',

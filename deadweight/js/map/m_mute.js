@@ -1,4 +1,4 @@
-// The Mute Place: a grey plain of ash where everyone lands whose story is over. Only for the story, so it is not in the list of places.
+// The Mute Place: a grey plain of ash where everyone lands whose story is over. It joins the list of places when the campaign is won.
 // Two stages: the open plain around the middle, and a fire behind a dune at FIRE.
 'use strict';
 (() => {
