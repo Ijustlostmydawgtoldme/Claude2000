@@ -2,7 +2,7 @@
 'use strict';
 globalThis.DW.TUNE = {
   hoplite: [1.51, 1.29], corsair: [1.45, 1.26], samurai: [1.91, 1.47], cleric: [1.43, 1.22], bruiser: [0.99, 1.02], grappler: [1.28, 1.14],
-  wanderer: [0.88, 0.94], zenkai: [0.93, 0.96], stormheir: [2.64, 1.72], hookcorps: [5, 2.8], looper: [5, 2.8], branded: [1.14, 1.07],
+  wanderer: [0.88, 0.94], zenkai: [0.93, 0.96], stormheir: [2.64, 1.72], hookcorps: [5, 2.8], looper: [5, 2.8], branded: [1.06, 1],
   breath: [3.54, 2.08], prototype: [0.62, 0.79], fury: [0.5, 0.71], weaver: [4.33, 2.71], equalizer: [0.47, 0.67], host: [1, 1],
   contract: [1.48, 1.23], onemanarmy: [0.55, 0.73], ghostofwar: [1.02, 1.01], blackhelm: [0.42, 0.55], trophyhunter: [2.14, 1.47], onewing: [0.78, 0.89],
   gravecaller: [3.48, 2.31], lakeslasher: [0.57, 0.73], kaiju: [0.28, 0.52], apeking: [0.54, 0.72], voidborn: [1.56, 1.27], levy: [0.93, 0.99],

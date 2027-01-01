@@ -63,15 +63,15 @@
     if (m === 'frozen') return; if (m === 'dead') { dying(u, dt); return apply(u); }
 
     // what is under the fighter
-    const legs = legPower(u), g = floorAt(u, p[px], p[px + 2], p[px + 1] + 0.25 * s, pelH * s * (u.fly ? 30 : 1.75) + 0.25 * s); u.under = g ? g.p[1] : -1e9; if (g) { u.gy = lerp(u.gy, g.p[1], abs(u.gy - g.p[1]) > 1.2 * s ? 1 : 0.35); V.copy(u.gn, g.n); u.onto = g.tag; u.high = p[px + 1] - g.p[1]; } else u.high = 1e9;
-    const near = u.high < pelH * s * 1.3, firm = (u.firm = clamp(1 + 0.16 * (u.poise - 1), 1, 3)); if (u.fresh > 0) u.fresh -= dt; // firm: how hard it is to keep this one on the floor
+    const legs = legPower(u), wing = !!u.def.fly, g = floorAt(u, p[px], p[px + 2], p[px + 1] + 0.25 * s, pelH * s * (u.fly ? 30 : 1.75) + 0.25 * s); u.under = g ? g.p[1] : -1e9; if (g) { u.gy = lerp(u.gy, g.p[1], abs(u.gy - g.p[1]) > 1.2 * s ? 1 : 0.35); V.copy(u.gn, g.n); u.onto = g.tag; u.high = p[px + 1] - g.p[1]; } else u.high = 1e9;
+    u.lame = legs < 0.35 && !wing; const near = u.high < pelH * s * 1.3, firm = (u.firm = clamp(1 + 0.16 * (u.poise - 1), 1, 3)); if (u.fresh > 0) u.fresh -= dt; // firm: how hard it is to keep this one on the floor
     if (m === 'stand') {
       if (u.leap > 0) { u.leap -= dt; u.leapT += dt; u.air = 0; if (u.leapT > 0.12 && u.vy < 0.6 && u.high < pelH * s * 1.02 - u.vy * dt * 1.5) { u.leap = 0; u.crouchNow = 0.34; u.bal = max(u.bal, 0.7); const f = u.onLand; u.onLand = null; DW.world.stopAll(u, 0.3); DW.world.fx('land', { u, p: [p[px], u.gy, p[px + 2]], v: -u.vy }); if (f) f(u); } }
       else if (!u.fly) { if (near) u.air = 0; else if ((u.air += dt) > 0.14 + 0.16 * (firm - 1) + 0.16 * max(0, u.agile - 1)) M.go(u, 'fall'); }
       u.bal = min(1, u.bal + dt * (u.stag > 0 ? 0.25 : 0.55) * u.poise); const off = hypot(u.vx - u.want[0], u.vz - u.want[1]);
-      if (u.bal <= 0 || u.tilt > (58 + 4 * firm) * DEG + (u.pose && u.pose.bow > 0 ? u.pose.bow * 0.5 : 0) || (off > (5.2 + 2 * u.bal) * rt * firm * max(1, u.speed / 5) && !u.fly && !u.dash && !(u.leap > 0)) || legs < 0.35) { M.go(u, 'fall'); u.down = max(u.down, 0.35 + Math.random() * 0.5); }
+      if (u.bal <= 0 || u.tilt > (58 + 4 * firm) * DEG + (u.pose && u.pose.bow > 0 ? u.pose.bow * 0.5 : 0) || (off > (5.2 + 2 * u.bal) * rt * firm * max(1, u.speed / 5) && !u.fly && !u.dash && !(u.leap > 0)) || u.lame) { M.go(u, 'fall'); u.down = max(u.down, 0.35 + Math.random() * 0.5); }
     } else if (m === 'fall') { u.air = near ? 0 : u.air + dt; const slow = hypot(u.vx, u.vy, u.vz) < 1.1 * rt * firm, low = u.high < 0.55 * s; u.calm = slow && low ? u.calm + dt : max(0, u.calm - dt); if (u.calm > 0.16 / firm) { u.calm = 0; M.go(u, 'down'); } else if (u.fly && u.modeT > 1.1 && u.hp > 0) M.go(u, 'stand'); }
-    else if (m === 'down') { if (!near && u.vy < -2) M.go(u, 'fall'); else if (u.modeT > u.down / firm && legs > 0.35) { u.down = 0; M.go(u, 'rise'); riseFeet(u); } }
+    else if (m === 'down') { if (!near && u.vy < -2) M.go(u, 'fall'); else if (u.modeT > u.down / firm && (legs > 0.35 || wing)) { u.down = 0; M.go(u, 'rise'); riseFeet(u); } }
     else if (m === 'rise') { if (!near) M.go(u, 'fall'); else if (u.modeT > u.riseT) { u.bal = max(u.bal, 0.7); u.fresh = 0.5 + 0.6 * firm; M.go(u, 'stand'); } }
 
     if (u.mode === 'stand' || u.mode === 'rise') upright(u, dt, legs); else tumble(u, dt);
@@ -193,12 +193,29 @@
         for (const k of [0, 1]) { const g = k ? 1 : -1; quat(u, CHE, bq); Q.rot(X, bq, [g, 0, 0]); const x = [X[0], X[1], X[2]]; t3[0] = lx + x[0] * 0.3 * s + y[0] * 0.1 * s; t3[1] = u.gy; t3[2] = lz + x[2] * 0.3 * s + y[2] * 0.1 * s; pole[0] = x[0] - z[0] * 0.3; pole[1] = 0.3; pole[2] = x[2] - z[2] * 0.3; armIK(u, k, t3, pole, br * 0.95); u.hz[k ? UAL : UAR] = u.hz[k ? LAL : LAR] = 11 * stun; legAng(u, k, 0.55 + 0.25 * k, 0.14, 0.75, 0.2, br); }
         Q.axis(u.tq[HEA], 1, 0, 0, belly ? -0.5 : 0.7); u.hz[HEA] = 9; Q.axis(u.tq[CHE], 1, 0, 0, belly ? -0.1 : 0.35); u.hz[CHE] = u.hz[BEL] = 6;
       } else { Q.axis(u.tq[CHE], 1, 0, 0, 0.15 + tuck * 0.4); u.hz[CHE] = 5; }
+    } else if (u.lame && alive && stun === 1 && u.modeT > 0.9 && u.creep && u.creep.at === DW.world.tick && drag(u, dt)) { /* on the way without legs */
     } else { // lying: hurt ones curl up and hold the wound, the rest gather themselves
       const hurt = sat(1.3 - u.hp / u.maxHp), w = M.time * 2.6 + u.sway, danger = u.near < 3 * s ? 1 : 0;
       for (const k of [0, 1]) { const f = w + k * 2.2; legAng(u, k, 0.5 + 0.35 * sin(f) * hurt + 0.3 * danger, 0.12, 0.9 + 0.4 * sin(f + 1), 0.2); armAng(u, k, 0.55 + 0.2 * sin(f * 1.3), 0.3, 0, 1.1); if (danger && !rx.clutch) { at(u, HEA, [0.1 * (k ? 1 : -1), 0.17, 0.1], t3); V.set(pole, z[0], z[1] + 0.2, z[2]); armIK(u, k, t3, pole, 0.9); } u.hz[k ? UAL : UAR] = u.hz[k ? LAL : LAR] = 6 * stun; u.hz[k ? THL : THR] = u.hz[k ? CAL : CAR] = 4.5 * stun; }
       Q.axis(u.tq[CHE], 1, 0, 0, 0.25 + 0.15 * hurt + 0.1 * sin(w)); Q.axis(u.tq[BEL], 1, 0, 0, 0.15 * hurt); Q.axis(u.tq[HEA], 1, 0, 0, 0.35); u.hz[HEA] = 5; clutching(u, 1);
     }
     ailments(u, dt, sin(u.h), cos(u.h));
+  };
+
+  // ---- without legs ---- he lies on his belly and pulls himself along on his arms, one after the other. u.creep = { at: tick, to: where, go, hit: { k, p }, aim }
+  const armOk = (u, k) => R.attached(u, k ? LAL : LAR) && !u.broken[k ? UAL : UAR] && !u.broken[k ? LAL : LAR], prone = (o, h, a) => { const sh = sin(h), ch = cos(h), ca = cos(a), sa = sin(a); V.set(Y, sh * ca, sa, ch * ca); V.set(Z, sh * sa, -ca, ch * sa); V.cross(X, Y, Z); return Q.basis(o, X, Y, Z); };
+  const tA = [0, 0, 0, 1], tB = [0, 0, 0, 1]; M.armOk = armOk;
+  const drag = (u, dt) => {
+    const g = u.creep, { p, size: s } = u, rt = sqrt(s), c = CHE * 3, n = (armOk(u, 0) ? 1 : 0) + (armOk(u, 1) ? 1 : 0); if (!n) return false; const e = wrap(atan2(g.to[0] - p[c], g.to[2] - p[c + 2]) - u.h); u.h = wrap(u.h + clamp(e, -1.7 * dt, 1.7 * dt)); const sh = sin(u.h), ch = cos(u.h), go = g.go && abs(e) < 1 ? 1 : 0, W0 = u.heavy * s; u.face = u.h;
+    hold(u, prone(tA, u.h, 0.04), prone(tB, u.h, g.aim ? 0.5 : 0.3), 3, 75 * W0, 3.4, 120 * W0); Q.axis(u.tq[BEL], 1, 0, 0, -0.14); Q.axis(u.tq[CHE], 1, 0, 0, -0.14); u.hz[BEL] = u.hz[CHE] = 7; Q.axis(u.tq[HEA], 1, 0, 0, -0.75); u.hz[HEA] = 8;
+    u.dragT = (u.dragT || u.sway) + (dt * (go ? 0.95 : 0.25) * clamp(u.haste || 1, 0.7, 1.5)) / rt; let pull = 0; at(u, CHE, [0, 0.19, 0], frame);
+    for (const k of [0, 1]) {
+      legAng(u, k, 0.02, 0.1, 0.1, 0.5); u.hz[k ? THL : THR] = u.hz[k ? CAL : CAR] = 1.5; if (!armOk(u, k)) continue; const m = k ? 1 : -1, U = k ? UAL : UAR, F = k ? LAL : LAR; V.set(pole, ch * m + 0.2 * sh, 0.45, -sh * m + 0.2 * ch); u.hz[U] = u.hz[F] = 11;
+      if (g.hit && g.hit.k === k) { V.copy(t3, g.hit.p); u.hz[U] = u.hz[F] = 17; } else if (g.aim && k === 0) { V.sub(t3, g.aim, frame); V.norm(t3, t3); t3[0] = frame[0] + t3[0] * 0.56 * s; t3[1] = frame[1] + t3[1] * 0.56 * s; t3[2] = frame[2] + t3[2] * 0.56 * s; u.hz[U] = u.hz[F] = 16; }
+      else { const f = (((u.dragT + k * 0.5) % 1) + 1) % 1, out = f < 0.4, x = out ? f / 0.4 : (f - 0.4) / 0.6, r = (out ? lerp(-0.02, 0.5, smooth(0, 1, x)) : lerp(0.5, -0.02, x)) * s, w = 0.25 * m * s; if (!out) pull = max(pull, sin(PI * x)); t3[0] = frame[0] + sh * r + ch * w; t3[1] = u.gy + (0.03 + (out ? 0.13 * sin(PI * x) : 0)) * s; t3[2] = frame[2] + ch * r - sh * w; }
+      armIK(u, k, t3, pole, 1); Q.slerp(u.wrist[k], u.wrist[k], REST[k], 0.12);
+    }
+    if (go && pull > 0) { const v = 1.25 * rt * pull * clamp(u.speed / 4.5, 0.6, 1.35) * (n === 2 ? 1 : 0.7), a = clamp((v - u.vx * sh - u.vz * ch) * 9, -2, 13); for (const i of [PEL, BEL, CHE, HEA, THL, THR]) if (R.attached(u, i)) P.force(u.bodies[i], sh * a * u.kg[i], 4.4 * u.kg[i], ch * a * u.kg[i]); } return true;
   };
 
   // ---- the last seconds ---- strength runs out. Depending on the blow he drops at once, or staggers on with a hand on the wound

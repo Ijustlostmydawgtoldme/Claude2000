@@ -110,7 +110,7 @@
   // after(cut, x): x.up who joins, still lying there, x.L the Looper, x.stay who of ours still stands
   T.battles = [
     {
-      name: 'A War Nobody Won', map: 'field', foes: 'risen:11, boneguard:2', budget: 620, start: 'levy:4, archer:2', joins: ['hoplite', 'northman'], lost: ['hoplite', 'northman'], hint: 'They are slow. Archers behind a few levies get many shots.',
+      name: 'A War Nobody Won', map: 'field', foes: 'risen:11, boneguard:2', budget: 620, start: 'levy:4, archer:2', joins: ['hoplite', 'northman'], lost: ['hoplite', 'northman'], hint: 'They are slow and clumsy. Bruisers break through them while levies keep them busy.',
       before: (cut, x) => {
         cut({ from: [[-11, 0.85, 7.2], [1, 1.5, 9.8], 40], to: [[-9.4, 1.05, 6.6], [1.5, 1.45, 9.8], 38], ease: 0, blur: 0.3, t: 5, fade: [1.2, 0], wait: 1, say: 'This field was the end of a war. Nobody won it.' });
         cut(row(x.S, 1, 'They still stand in line. They don\'t know that it is over.'));
@@ -122,7 +122,7 @@
         cut(group([x.up[1], x.L, x.up[0]], 'Whoever it lets go of can walk with us.'));
       },
     }, {
-      name: 'A Gate Without a King', map: 'field', sky: SKY.grey, foes: 'levy:5, archer:4, knight:4, hoplite:2, cleric', budget: 1750, joins: ['knight', 'cleric', 'mage'], hint: 'The cleric heals them. Send somebody who gets there quickly.',
+      name: 'A Gate Without a King', map: 'field', sky: SKY.grey, foes: 'levy:5, archer:4, knight:4, hoplite:2, cleric', budget: 2150, joins: ['knight', 'cleric', 'mage'], hint: 'The cleric heals them. Send somebody who gets there quickly.',
       before: (cut, x) => {
         cut({ from: [[-7, 0.9, -5], [0, 1.6, 9], 42], to: [[-5.4, 1.15, -2.5], [0.3, 1.6, 9], 40], t: 5.4, fade: [1.2, 0], wait: 1, blur: 0.25, say: 'A garrison. Their king left in the first chapter. They kept the gate.' });
         cut(row(x.S, -1, 'Nobody ever came back to tell them that they can stop.'));
@@ -134,7 +134,7 @@
         cut(group([x.up[1], x.up[0], x.L, x.up[2]], 'He looked back at the gate once. Then he walked in front.'));
       },
     }, {
-      name: 'The Man on the Bridge', map: 'bridge', foes: 'branded, boneguard:6, corsair:2, northman:2', budget: 2300, joins: ['branded', 'corsair'], at: { branded: [0, 8.2] }, back: 2.1, hint: 'His sword needs room. Keep him busy from several sides, and shoot.',
+      name: 'The Man on the Bridge', map: 'bridge', foes: 'branded, boneguard:6, corsair:2, northman:2', budget: 2300, joins: ['branded', 'corsair'], at: { branded: [0, 8.2] }, back: 2.1, hint: 'Archers and mages help most. When his armor closes, hold out: it eats him too.',
       before: (cut, x) => {
         cut({ from: [[6.5, 2.2, -12], [0, 2.2, 9], 46], to: [[3.6, 1.5, -6], [0, 1.9, 9], 42], t: 5.6, fade: [1.2, 0], wait: 1, blur: 0.2, say: 'He held this bridge for somebody. He forgot who.' });
         cut(low(x.one('branded'), 'He did not forget how.'));
@@ -158,7 +158,7 @@
         cut(group([x.up[1], x.up[0], x.up[4], x.L, x.up[5], x.up[6]], 'I think they only wanted somebody to sit down and look.'));
       },
     }, {
-      name: 'One Page Short', map: 'court', foes: 'samurai:4, shinobi:3, hookcorps, breath, threeblade', budget: 4300, joins: ['samurai', 'shinobi', 'hookcorps', 'breath', 'threeblade'], hint: 'The ones in black jump over your front row. Leave somebody strong at the back.',
+      name: 'One Page Short', map: 'court', foes: 'samurai:4, shinobi:3, hookcorps, breath, threeblade', budget: 4400, joins: ['samurai', 'shinobi', 'hookcorps', 'breath', 'threeblade'], hint: 'The ones in black jump over your front row. Leave somebody strong at the back.',
       before: (cut, x) => {
         cut({ from: [[2.6, 1.5, -15], [-0.8, 4, 8], 48], to: [[1.2, 1.25, -10.8], [-0.5, 3, 9], 44], t: 5.4, fade: [1.2, 0], wait: 1, blur: 0.2, say: 'Drawn with ink, in a court of paper.' });
         cut(row(x.S, -1, ['They are one page short of an ending.', 'They have read it a thousand times. It always stops here.']));
@@ -182,7 +182,7 @@
         cut(group([x.up[1], x.L, x.up[0]], 'Then he stood next to us, as if he had always been there.'));
       },
     }, {
-      name: 'Old Orders', map: 'city', foes: 'trooper:6, sapper:2, ringsoldier, endoskeleton, plasmaknight', budget: 5000, joins: ['trooper', 'sapper', 'ringsoldier', 'endoskeleton', 'plasmaknight'], hint: 'They shoot from far away. Shields in front, or somebody who gets close at once.',
+      name: 'Old Orders', map: 'city', foes: 'trooper:3, sapper, ringsoldier, endoskeleton, plasmaknight', budget: 6800, joins: ['trooper', 'sapper', 'ringsoldier', 'endoskeleton', 'plasmaknight'], hint: 'They shoot from far away and win every duel at a distance. Send those who are suddenly close, and shields ahead of them.',
       before: (cut, x) => {
         cut({ from: [[-5, 2.5, -13.5], [0.6, 2.9, 9], 46], to: [[-2.9, 1.7, -7.6], [0.5, 1.8, 9.4], 42], t: 5.4, fade: [1.2, 0], wait: 1, blur: 0.2, say: 'Nobody told the machines that the war was over.' });
         cut(row(x.S, 1, 'Nobody told the soldiers either. That is worse.', { begin: () => { for (const u of x.all) u.role.still = true; }, do: [[2.4, () => { for (const u of x.all) u.role.look = 'eye'; }]] }));
@@ -194,7 +194,7 @@
         cut(group([x.up[3], x.up[0], x.L, x.up[2], x.up[4]], 'They walk in step. Maybe they will lose that too, some day.'));
       },
     }, {
-      name: 'Nobody Left to Save', map: 'city', sky: SKY.blue, foes: 'weaver, redline, gargoyle, widower, jadewarden, firstshield', budget: 6400, joins: ['weaver', 'redline', 'gargoyle', 'widower', 'jadewarden', 'firstshield'], hint: 'Six heroes, each one strong alone. Bring down one after the other.',
+      name: 'Nobody Left to Save', map: 'city', sky: SKY.blue, foes: 'weaver, redline, gargoyle, widower, jadewarden, firstshield', budget: 7900, joins: ['weaver', 'redline', 'gargoyle', 'widower', 'jadewarden', 'firstshield'], hint: 'Six heroes, each one strong alone. Bring down one after the other.',
       before: (cut, x) => {
         cut({ from: [[5.5, 0.8, -8], [0, 2.2, 9], 44], to: [[3.6, 0.95, -3.4], [0, 1.9, 9], 42], t: 5.2, fade: [1.2, 0], wait: 1, blur: 0.25, say: 'They save people. That is all they are.' });
         cut(row(x.S, -1, 'There is nobody left here to save. It broke them.'));
@@ -206,7 +206,7 @@
         cut(group([x.up[1], x.up[0], x.up[5], x.L, x.up[2], x.up[4], x.up[3]], 'He put his shield in front of the smallest of us.'));
       },
     }, {
-      name: 'The Best of Us', map: 'arena', sky: SKY.storm, foes: 'paragon, fury, stormking', budget: 8000, joins: ['paragon', 'fury', 'stormking'], at: { paragon: [0, 8.6], fury: [-5, 11.4], stormking: [5, 11.4] }, hint: 'Three against many. Whoever can hold, freeze or bind one of them wins time for the rest.',
+      name: 'The Best of Us', map: 'arena', sky: SKY.storm, foes: 'paragon, fury, stormking', budget: 8200, joins: ['paragon', 'fury', 'stormking'], at: { paragon: [0, 8.6], fury: [-5, 11.4], stormking: [5, 11.4] }, hint: 'Three against many. Whoever can hold, freeze or bind one of them wins time for the rest.',
       before: (cut, x) => {
         const p = x.one('paragon'); cut({ from: [[-9, 1.2, -9], [0, 3, 10], 48], to: [[-6, 1.1, -4], [0, 2.4, 10], 44], t: 5.4, fade: [1.2, 0], wait: 1, blur: 0.2, say: 'I have lost here more often than anywhere else.' });
         cut(low(p, 'He is the best of us. So it holds him the tightest.', { on: { r: [3, 2.5] } }));
@@ -218,7 +218,7 @@
         cut(group([x.up[1], x.up[0], x.L, x.up[2]], 'The rain stopped when he stood up. Maybe that was only the weather.', { begin: () => { DW.fx.weather(null, 0); } }));
       },
     }, {
-      name: 'Somebody Has to Be the Monster', map: 'bridge', sky: SKY.night, foes: 'count, werewolf:2, tallman, reaper, gravecaller, drowned:2', budget: 8900, joins: ['count', 'werewolf', 'tallman', 'reaper', 'gravecaller', 'drowned'], hint: 'The gravecaller raises the dead. Bring that one down first.',
+      name: 'Somebody Has to Be the Monster', map: 'bridge', sky: SKY.night, foes: 'count, werewolf:2, tallman, reaper, gravecaller, drowned', budget: 10000, joins: ['count', 'werewolf', 'tallman', 'reaper', 'gravecaller', 'drowned'], hint: 'The gravecaller raises the dead. Bring that one down first.',
       before: (cut, x) => {
         cut({ from: [[-6, 2, -10.5], [0, 2, 9], 46], to: [[-3.4, 1.2, -4.5], [0, 1.8, 9], 42], t: 5.6, fade: [1.2, 0], wait: 1, blur: 0.25, say: 'Somebody has to be the monster. They were good at it.' });
         cut(row(x.S, 1, 'They were always beaten in the end. That was their whole part.'));
@@ -230,7 +230,7 @@
         cut(group([x.up[0], x.up[1], x.L, x.up[5], x.up[3]], 'They are careful with us. As if we could break.'));
       },
     }, {
-      name: 'The First Field Again', map: 'field', sky: SKY.burn, foes: 'kaiju, pitlord', budget: 10000, joins: ['kaiju', 'pitlord'], at: { kaiju: [3.5, 17], pitlord: [-4.5, 10.5] }, hint: 'The big one is slow to turn. Flyers and archers reach its head, and it breaks like everybody else.',
+      name: 'The First Field Again', map: 'field', sky: SKY.burn, foes: 'kaiju, pitlord, risen:11, boneguard:2', budget: 10200, joins: ['kaiju', 'pitlord'], at: { kaiju: [3.5, 17], pitlord: [-4.5, 10.5] }, hint: 'The big one is slow to turn. Flyers and archers reach its head, and it breaks like everybody else.',
       before: (cut, x) => {
         const k = x.one('kaiju'); cut({ from: [[-12, 0.9, -6], [1, 3.4, 14], 50], to: [[-9, 1, -3.4], [1.6, 4, 14], 48], t: 5.4, fade: [1.2, 0], wait: 1, blur: 0.15, say: 'We are back on the first field. Every road to the hall goes through it.' });
         cut(low(k, 'This is where it always ends.', { on: { r: [2.5, 2.3], a: [0.5, 0.3], y: [-0.72, -0.7] }, do: [[0.7, () => F.act(k, 'roar', 0.5)]] }));
@@ -242,7 +242,7 @@
         cut(rise(x.up[1], 'Even those two got up.', { on: { r: [2.9, 2.7] }, fade: [0, 0.6] }));
       },
     }, {
-      name: 'The Weight', map: 'hall', sky: SKY.names, foes: 'weight', budget: 12000, joins: [], at: { weight: [0, 15] }, last: true, hint: 'It calls down stones and raises those who fall. Nobody can stop it alone, and it can be hurt from every side.',
+      name: 'The Weight', map: 'hall', sky: SKY.names, foes: 'weight', budget: 12500, joins: [], at: { weight: [0, 15] }, last: true, hint: 'It calls down stones and raises those who fall. Nobody can stop it alone, and it can be hurt from every side.',
       before: (cut, x) => {
         const B = x.one('weight'), S = (z) => [9.02, 1.9, z]; cut({ from: [[-3.4, 1.5, -25], [0.6, 7.5, 16], 56], to: [[-2, 2.6, -19], [0.4, 6.4, 16], 52], t: 6, fade: [1.4, 0], wait: 1.2, say: 'I told you that all our names are in this hall.' });
         cut({ from: [[6.9, 0.95, -9.3], [8.6, 0.72, -8], 38], to: [[6.2, 1.5, -6.6], [9, 1.7, -8], 42], t: 4.4, wait: 0.5, blur: 0.4, fix: true, focus: [8.5, 0.72, -8], say: 'Look at the plates.' }); void S;
