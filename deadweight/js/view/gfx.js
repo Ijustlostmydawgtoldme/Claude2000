@@ -76,6 +76,8 @@
     const u = G.mFinal.uniforms; u.b.value = M[0].texture; u.ao.value = ao ? G.aoA.texture : G.white; u.kao.value = ao ? f.ao * 0.85 : 0; u.ry.value = ry ? G.rA.texture : G.black; u.kry.value = ry; u.time.value = time % 61; u.asp.value = G.w / G.h; for (const k of ['ca', 'gray', 'flash', 'neg', 'vig', 'exposure', 'bloom', 'sat', 'grain', 'radial', 'tint', 'bars', 'hurt', 'fade']) u[k].value = f[k];
     if (G.ldr) { pass(G.mFinal, src, G.ldr); pass(G.mFxaa, G.ldr, G.target || null); } else pass(G.mFinal, src, G.target || null); G.stats.all = r.info.render.calls;
   };
+  // the steps of the picture that only some scenes need: prepared once, with the picture as it is
+  G.warm = () => { const q = G.q; if (!G.main) return; if (!G.dofT || G.dofT.width !== G.main.width) { if (G.dofT) G.dofT.dispose(); G.dofT = rt(G.main.width, G.main.height); } if (q.dof !== false) { G.mDof.uniforms.d.value = G.main.depthTexture; pass(G.mDof, G.main, G.dofT); } if (q.rays && G.rA) { G.mMask.uniforms.d.value = G.main.depthTexture; pass(G.mMask, G.main, G.rA); pass(G.mRays, G.rA, G.rB); } G.r.setRenderTarget(null); };
   // ---- watchdog ---- lowers the resolution in small steps when frames take too long, raises it again when there is room
   const W = { n: 0, sum: 0, hold: 0 }; G.watch = (ms, on = true) => { if (!on || ms > 400) return; W.n++; W.sum += ms; if (W.n < 45) return; const avg = W.sum / W.n; W.n = W.sum = 0; if (W.hold > 0) { W.hold--; return; } if (avg > 21 && G.scale > 0.55) { G.scale = Math.max(0.55, G.scale * (avg > 32 ? 0.8 : 0.9)); G.dirty = true; W.hold = 1; W.low = (W.low || 0) + 1; } else if (avg < 15 && G.scale < 1 && (W.low || 0) < 4) { G.scale = Math.min(1, G.scale * 1.08); G.dirty = true; W.hold = 4; } G.avg = avg; };
 })();

@@ -51,6 +51,7 @@
   };
   const link = (p, a, b, l, k) => { const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, f = (d - l) / d, g = k === 1 ? 0 : f * 0.5, h = k === 1 ? f : f * 0.5; p[a] += x * g; p[a + 1] += y * g; p[a + 2] += z * g; p[b] -= x * h; p[b + 1] -= y * h; p[b + 2] -= z * h; };
   const link2 = (p, a, b, l, k, pin) => { const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (d > l) return; const f = ((d - l) / d) * k, g = pin ? 0 : f * 0.5, h = pin ? f : f * 0.5; p[a] += x * g; p[a + 1] += y * g; p[a + 2] += z * g; p[b] -= x * h; p[b + 1] -= y * h; p[b + 2] -= z * h; };
+  C.warm = () => { if (!mesh) setup(); mesh.visible = true; geo.setDrawRange(0, 3); }; // one empty triangle
   // hands the cloth to the graphics card; both faces get their own points so the lining can have another colour
   C.write = () => {
     if (!mesh) return; let v = 0, x = 0; const nn = [];

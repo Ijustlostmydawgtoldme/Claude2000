@@ -92,6 +92,12 @@
     let t = A.types.get(id); if (t) return t; const c = DW.costume(id), base = { position: attr(c.pos, 3), normal: attr(c.nor, 4, true), aMorph: attr(c.morph, 4, true), aMnor: attr(c.mnor, 4, true), aPart: attr(c.part, 4), aCol: attr(c.col, 4, true), aSurf: attr(c.surf, 4, true), aDec: attr(c.dec, 3) }; const dec = decals(c);
     t = { id, c, dec, mat: patch(new T.MeshStandardMaterial({ side: T.DoubleSide, shadowSide: T.DoubleSide }), dec), meshes: [] }; for (const [k, idx] of [[0, c.idx], [1, c.mid], [2, c.far], [3, c.far]]) { const g = new T.InstancedBufferGeometry(); for (const n in base) g.setAttribute(n, base[n]); g.setIndex(new T.BufferAttribute(c.n < 65536 ? Uint16Array.from(idx) : idx, 1)); const r = new T.InstancedBufferAttribute(new Float32Array(H), 1); r.setUsage(T.DynamicDrawUsage); g.setAttribute('aRow', r); g.instanceCount = 0; const m = new T.Mesh(g, k === 3 ? A.shadowOnly : t.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.receiveShadow = k < 3; m.castShadow = k === 3; if (k === 3) m.customDepthMaterial = A.depth; A.group.add(m); t.meshes.push(m); } A.types.set(id, t); return t;
   };
+  // clothes with and without pictures on them are two programs on the graphics card: both are made once, before anybody needs them
+  let spare = []; A.warm = () => {
+    const t = A.types.values().next().value, old = spare; if (!t) return () => {}; const src = t.meshes[2].geometry.attributes;
+    spare = [null, { tex: new T.DataTexture(new Uint8Array(4), 1, 1), glow: new T.Vector4() }].map((dec) => { const g = new T.InstancedBufferGeometry(); for (const n in src) if (n !== 'aRow') g.setAttribute(n, attr(new src[n].array.constructor(3 * src[n].itemSize), src[n].itemSize, src[n].normalized)); g.setAttribute('aRow', new T.InstancedBufferAttribute(new Float32Array(1), 1)); g.instanceCount = 1; if (dec) dec.tex.needsUpdate = true; const m = new T.Mesh(g, patch(new T.MeshStandardMaterial({ side: T.DoubleSide, shadowSide: T.DoubleSide }), dec)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.receiveShadow = true; A.group.add(m); return m; });
+    return () => { for (const m of spare) m.visible = false; for (const m of old) { A.group.remove(m); m.geometry.dispose(); m.material.dispose(); } };
+  };
   A.forget = (keep) => { for (const [id, t] of A.types) if (!keep.has(id)) { for (const m of t.meshes) { A.group.remove(m); m.geometry.dispose(); } t.mat.dispose(); if (t.dec) t.dec.tex.dispose(); A.types.delete(id); } };
 
   // ---- fighters ---- an entry holds what the view knows about one fighter

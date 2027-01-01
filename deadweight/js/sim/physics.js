@@ -41,14 +41,15 @@
 
   // ---- hot calls ----
   const w3 = (i, x, y, z) => { F[f + i] = x; F[f + i + 1] = y; F[f + i + 2] = z; };
-  P.force = (b, x, y, z) => { w3(0, x, y, z); M._w_b3Body_ApplyForceToCenter(b, s, 1); };
-  P.torque = (b, x, y, z) => { w3(0, x, y, z); M._w_b3Body_ApplyTorque(b, s, 1); };
-  P.push = (b, x, y, z) => { w3(0, x, y, z); M._w_b3Body_ApplyLinearImpulseToCenter(b, s, 1); };
-  P.pushAt = (b, x, y, z, px, py, pz) => { w3(0, x, y, z); w3(4, px, py, pz); M._w_b3Body_ApplyLinearImpulse(b, s, s + 16, 1); };
-  P.spin = (b, x, y, z) => { w3(0, x, y, z); M._w_b3Body_ApplyAngularImpulse(b, s, 1); };
-  P.setV = (b, x, y, z) => { w3(0, x, y, z); M._w_b3Body_SetLinearVelocity(b, s); };
-  P.setW = (b, x, y, z) => { w3(0, x, y, z); M._w_b3Body_SetAngularVelocity(b, s); };
-  P.place = (b, p, q) => { w3(0, p[0], p[1], p[2]); F[f + 4] = q[0]; F[f + 5] = q[1]; F[f + 6] = q[2]; F[f + 7] = q[3]; M._w_b3Body_SetTransform(b, s, s + 16); };
+  const ok = (x, y, z) => { const n = x + y + z; return n - n === 0; }; // false for 'not a number' and for endless: one of them would spoil everything it touches
+  P.force = (b, x, y, z) => { if (!ok(x, y, z)) return; w3(0, x, y, z); M._w_b3Body_ApplyForceToCenter(b, s, 1); };
+  P.torque = (b, x, y, z) => { if (!ok(x, y, z)) return; w3(0, x, y, z); M._w_b3Body_ApplyTorque(b, s, 1); };
+  P.push = (b, x, y, z) => { if (!ok(x, y, z)) return; w3(0, x, y, z); M._w_b3Body_ApplyLinearImpulseToCenter(b, s, 1); };
+  P.pushAt = (b, x, y, z, px, py, pz) => { if (!ok(x, y, z) || !ok(px, py, pz)) return; w3(0, x, y, z); w3(4, px, py, pz); M._w_b3Body_ApplyLinearImpulse(b, s, s + 16, 1); };
+  P.spin = (b, x, y, z) => { if (!ok(x, y, z)) return; w3(0, x, y, z); M._w_b3Body_ApplyAngularImpulse(b, s, 1); };
+  P.setV = (b, x, y, z) => { if (!ok(x, y, z)) return; w3(0, x, y, z); M._w_b3Body_SetLinearVelocity(b, s); };
+  P.setW = (b, x, y, z) => { if (!ok(x, y, z)) return; w3(0, x, y, z); M._w_b3Body_SetAngularVelocity(b, s); };
+  P.place = (b, p, q) => { if (!ok(p[0], p[1], p[2]) || !ok(q[0] + q[3], q[1], q[2])) return; w3(0, p[0], p[1], p[2]); F[f + 4] = q[0]; F[f + 5] = q[1]; F[f + 6] = q[2]; F[f + 7] = q[3]; M._w_b3Body_SetTransform(b, s, s + 16); };
   P.getV = (b, o, i) => { M._w_b3Body_GetLinearVelocity(s, b); o[i] = F[f]; o[i + 1] = F[f + 1]; o[i + 2] = F[f + 2]; };
   P.getW = (b, o, i) => { M._w_b3Body_GetAngularVelocity(s, b); o[i] = F[f]; o[i + 1] = F[f + 1]; o[i + 2] = F[f + 2]; };
   P.gravityScale = (b, k) => M._w_b3Body_SetGravityScale(b, k);
@@ -59,7 +60,7 @@
   P.hinge = { target: (j, a) => M._w_b3RevoluteJoint_SetTargetAngle(j, a), hertz: (j, h) => M._w_b3RevoluteJoint_SetSpringHertz(j, h), damp: (j, d) => M._w_b3RevoluteJoint_SetSpringDampingRatio(j, d), drag: (j, t) => M._w_b3RevoluteJoint_SetMaxMotorTorque(j, t), loose: (j) => M._w_b3RevoluteJoint_EnableLimit(j, 0) };
   // a spring to the world: holds a body at an orientation with limited strength
   P.hold = (b, at) => B3().b3CreateMotorJoint(P.world, { base: { bodyIdA: P.ground, bodyIdB: b, localFrameB: { p: v3(at || [0, 0, 0]), q: q4([0, 0, 0, 1]) }, collideConnected: true }, linearHertz: 0, maxSpringForce: 0, maxVelocityForce: 0, maxVelocityTorque: 0, angularHertz: 8, angularDampingRatio: 4, maxSpringTorque: 0 });
-  P.holdAt = (j, p, q) => { w3(0, p[0], p[1], p[2]); F[f + 3] = q[0]; F[f + 4] = q[1]; F[f + 5] = q[2]; F[f + 6] = q[3]; M._w_b3Joint_SetLocalFrameA(j, s); };
+  P.holdAt = (j, p, q) => { if (!ok(p[0], p[1], p[2]) || !ok(q[0] + q[3], q[1], q[2])) return; w3(0, p[0], p[1], p[2]); F[f + 3] = q[0]; F[f + 4] = q[1]; F[f + 5] = q[2]; F[f + 6] = q[3]; M._w_b3Joint_SetLocalFrameA(j, s); };
   P.holdTorque = (j, hertz, torque) => { M._w_b3MotorJoint_SetAngularHertz(j, hertz); M._w_b3MotorJoint_SetMaxSpringTorque(j, torque); };
   P.holdForce = (j, hertz, force) => { M._w_b3MotorJoint_SetLinearHertz(j, hertz); M._w_b3MotorJoint_SetMaxSpringForce(j, force); };
   // rope or stick between two bodies
@@ -70,7 +71,7 @@
   // ---- queries ----
   const hit = (P.hit = { ok: false, p: [0, 0, 0], n: [0, 1, 0], t: 1, tag: null, shape: 0n });
   // ray from p along d (the length of d is the reach). Returns P.hit, or null
-  P.ray = (p, d, mask = C.WORLD | C.PROP | C.DEBRIS) => { const r = B3().b3World_CastRayClosest(P.world, { x: p[0], y: p[1], z: p[2] }, { x: d[0], y: d[1], z: d[2] }, { maskBits: mask }); if (!r.hit) return null; hit.p[0] = r.point.x; hit.p[1] = r.point.y; hit.p[2] = r.point.z; hit.n[0] = r.normal.x; hit.n[1] = r.normal.y; hit.n[2] = r.normal.z; hit.t = r.fraction; hit.shape = r.shapeId; hit.tag = P.tags.get(r.shapeId) || null; return hit; };
+  P.ray = (p, d, mask = C.WORLD | C.PROP | C.DEBRIS) => { if (!ok(p[0], p[1], p[2]) || !ok(d[0], d[1], d[2])) return null; const r = B3().b3World_CastRayClosest(P.world, { x: p[0], y: p[1], z: p[2] }, { x: d[0], y: d[1], z: d[2] }, { maskBits: mask }); if (!r.hit) return null; hit.p[0] = r.point.x; hit.p[1] = r.point.y; hit.p[2] = r.point.z; hit.n[0] = r.normal.x; hit.n[1] = r.normal.y; hit.n[2] = r.normal.z; hit.t = r.fraction; hit.shape = r.shapeId; hit.tag = P.tags.get(r.shapeId) || null; return hit; };
   P.readAll = (ids, out) => B3().readTransforms(ids, out);
   P.save = () => B3().saveWorld({ id: P.world }); P.load = (img) => { B3().loadWorld({ id: P.world }, img); P.sync(); };
 })();

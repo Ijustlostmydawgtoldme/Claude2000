@@ -8,7 +8,8 @@
   const gapTo = (u, t) => hypot(t.p[0] - u.p[0], t.p[2] - u.p[2]) - 0.2 * (u.size + t.size); I.gap = gapTo;
   // ---- whom ----
   const choose = (u) => {
-    let best = null, low = 1e9; const foes = W.foe(u), R0 = u.def.shoot ? u.def.shoot.range : 0; for (const t of foes) { if (t.hidden && !t.revealed) continue; const d = gapTo(u, t); let s = d + t.foes * (u.def.shoot ? 0.4 : 1.1) / t.size; if (t === u.target) s -= 2.2; if (t.mode === 'down' || t.mode === 'fall') s += 1.5; if (t.fly > 1 && !u.def.shoot && !u.fly && !u.def.jumps) s += 14; if (u.def.hunts) s -= u.def.hunts(t); if (t.taunt) s -= t.taunt; if (s < low) { low = s; best = t; } } if (best !== u.target) { if (u.target) u.target.foes = max(0, u.target.foes - 1); u.target = best; if (best) best.foes++; } return best;
+    let best = null, low = 1e9; const foes = W.foe(u), R0 = u.def.shoot ? u.def.shoot.range : 0; const nobody = W.time - W.hurtAt > 9; for (const t of foes) { if (t.hidden && !t.revealed && !nobody) continue; // after a while without a blow even the hidden are found
+      const d = gapTo(u, t); let s = d + t.foes * (u.def.shoot ? 0.4 : 1.1) / t.size; if (t === u.target) s -= 2.2; if (t.mode === 'down' || t.mode === 'fall') s += 1.5; if (t.fly > 1 && !u.def.shoot && !u.fly && !u.def.jumps) s += 14; if (u.def.hunts) s -= u.def.hunts(t); if (t.taunt) s -= t.taunt; if (s < low) { low = s; best = t; } } if (best !== u.target) { if (u.target) u.target.foes = max(0, u.target.foes - 1); u.target = best; if (best) best.foes++; } return best;
   };
   DW.on('clear', () => {}); DW.on('death', (t) => { if (t.target) { t.target.foes = max(0, t.target.foes - 1); t.target = null; } });
 

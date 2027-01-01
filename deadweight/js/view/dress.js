@@ -10,7 +10,7 @@
 
   // ---- measurements ----
   let model = null, FIT = null; const u16 = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Uint16Array(a.buffer); };
-  const ready = () => { if (model) return; model = DW.readModel(DW.GLB); DW.model = model; FIT = {}; for (const k in DW.FIT) { const f = DW.FIT[k]; FIT[k] = { ...f, r: u16(f.r) }; } };
+  const ready = () => { if (model) return; model = DW.theModel(); FIT = {}; for (const k in DW.FIT) { const f = DW.FIT[k]; FIT[k] = { ...f, r: u16(f.r) }; } };
   const table = (f, j, i) => f.r[clamp(j, 0, f.ny - 1) * f.na + (((i % f.na) + f.na) % f.na)] * 1e-4;
   const sample = (f, v, t) => { const j = clamp(v, 0, 1) * (f.ny - 1), i = (t / TAU) * f.na, j0 = floor(j), i0 = floor(i), a = j - j0, b = i - i0; return lerp(lerp(table(f, j0, i0), table(f, j0, i0 + 1), b), lerp(table(f, j0 + 1, i0), table(f, j0 + 1, i0 + 1), b), a); };
   // distance from the middle line to the body's surface at height y in direction t (0 front, 90° left)

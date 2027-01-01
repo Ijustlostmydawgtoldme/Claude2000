@@ -25,12 +25,12 @@
     emit('save', s); return s;
   };
   R.load = (s) => {
-    for (const q of S.list.slice()) { q.dead = true; emit('unshot', q, 'rewound'); } S.list.length = 0; for (const b of S.beams.slice()) emit('unbeam', b); S.beams.length = 0;
+    P.load(s.world); for (const q of S.list.slice()) { q.dead = true; emit('unshot', q, 'rewound'); } S.list.length = 0; for (const b of S.beams.slice()) emit('unbeam', b); S.beams.length = 0;
     const then = new Set(s.units.map((x) => x[0])), now = new Set(W.units), had = new Set(s.things.map((x) => x[0]));
     for (const u of W.units) if (!then.has(u)) { u.gone = true; emit('remove', u); } for (const t of W.things) if (!had.has(t)) { t.gone = true; emit('unthing', t); }
-    P.load(s.world); P.tags.clear(); for (const [k, v] of s.tags) P.tags.set(k, v);
+    P.tags.clear(); for (const [k, v] of s.tags) P.tags.set(k, v);
     W.time = s.t; W.tick = s.tick; M.time = s.mt; W.over = s.over; W.mode = s.mode; W.freeze = s.freeze; W.hooks = s.hooks.slice(); W.alive = s.alive.map((l) => l.slice()); const look = new Map(W.units.map((u) => [u, u.look2])), team = new Map(W.units.map((u) => [u, u.team]));
-    W.units.length = 0; for (const [u, o, def] of s.units) { u.def = def; give(u, o); u.gone = false; u.capT = -1; u.woundS = -1; W.units.push(u); } const gone = W.things.slice(); W.things.length = 0; for (const [t, o, b] of s.things) { const was = t.gone; Object.assign(t, copy(o, 0), { body: b, def: t.def, gone: false }); W.things.push(t); if (was || !gone.includes(t)) emit('thing', t); }
+    W.units.length = 0; for (const [u, o, def] of s.units) { u.def = def; give(u, o); u.gone = false; u.capT = -1; u.woundS = -1; W.units.push(u); } const gone = W.things.slice(); W.things.length = 0; for (const [t, o, b] of s.things) { const was = t.gone; t.keepV = null; Object.assign(t, copy(o, 0), { body: b, def: t.def, gone: false }); W.things.push(t); if (was || !gone.includes(t)) emit('thing', t); }
     DW.ragdoll.read(W.units); W.readThings(); for (const u of W.units) if (!now.has(u)) emit('spawn', u); else { if (look.get(u) !== u.look2) { const l = u.look2; u.look2 = null; emit('look', u, l || u.def.look || u.def.id); u.look2 = l; } if (team.get(u) !== u.team) emit('defect', u); emit('place', u); }
     emit('load', s);
   };
@@ -41,10 +41,10 @@
   R.can = (u) => (u.loops || 0) < (u.def.rewinds || 0) && points.length > 0 && W.time - points[0].t > 1.5;
   // everyone goes back, only he remembers
   R.rewind = (u) => {
-    const s = points[0], n = (u.loops || 0) + 1, at = W.time, p = W.chest(u), run = () => { if (!points.includes(s)) return; R.load(s); points.length = 0; points.push(s); u.loops = n; u.hp = Math.max(u.hp, u.maxHp * 0.7); u.haste = (u.def.haste || 1) * (1 + 0.09 * n); u.agile = (u.def.agile || 1) + 0.35 * n; u.power = (u.def.power || 1) * (1 + 0.3 * n); u.st = {}; W.fx('rewound', { u, n, back: at - s.t }); };
+    const s = points[0], n = (u.loops || 0) + 1, at = W.time, p = W.chest(u), run = () => { if (!points.includes(s)) return; try { R.load(s); } catch (e) { DW.slip(e, 'going back'); u.hp = Math.max(u.hp, u.maxHp * 0.7); u.loops = n; return; } points.length = 0; points.push(s); u.loops = n; u.hp = Math.max(u.hp, u.maxHp * 0.7); u.haste = (u.def.haste || 1) * (1 + 0.09 * n); u.agile = (u.def.agile || 1) + 0.35 * n; u.power = (u.def.power || 1) * (1 + 0.3 * n); u.st = {}; W.fx('rewound', { u, n, back: at - s.t }); };
     u.hp = 1; if (R.queued) return; R.queued = true; W.fx('rewind', { u, n, p, back: at - s.t }); R.after = run; // the world must not change in the middle of a step
   };
-  const old = W.step; W.step = (dt) => { old(dt); if (R.after) { const f = R.after; R.after = null; R.queued = false; f(); } };
+  const old = W.step; W.step = (dt) => { old(dt); if (R.after) { const f = R.after; R.after = null; R.queued = false; DW.attempt('going back', f); } };
 
   // ---- film ---- thirty pictures a second: every limb, what is still attached, loose things, shots, beams, and every effect with its moment
   const MAXF = 200, EX = 3, LEN = N3 + N4 + 8 + EX; let pending = []; const ev = (kind, o) => { if (!R.playing && R.on && W.mode === 'fight') pending.push([W.time, kind, o]); }; on('fx', ev);

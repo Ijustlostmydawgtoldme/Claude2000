@@ -16,6 +16,9 @@
   const apply = (m, x, y, z, w) => [m[0] * x + m[4] * y + m[8] * z + m[12] * w, m[1] * x + m[5] * y + m[9] * z + m[13] * w, m[2] * x + m[6] * y + m[10] * z + m[14] * w];
   const turnModel = (p) => [-p[2], p[1], p[0]]; // the GLB looks along +x, the game along +z
 
+  // the body of the GLB. Costumes are sewn on a second thread, so both threads read it for themselves, each only once
+  let model = null; DW.theModel = () => model || (model = DW.model = DW.readModel(DW.GLB));
+
   // returns { parts: [{ name, pos, nor, fistPos, fistNor, eye, idx }] } in the order of body.P
   DW.readModel = (base64) => {
     const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), dv = new DataView(bin.buffer), jl = dv.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(bin.subarray(20, 20 + jl))), base = 20 + jl + 8;

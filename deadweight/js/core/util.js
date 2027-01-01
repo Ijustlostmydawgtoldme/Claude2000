@@ -91,7 +91,12 @@
   const handlers = {};
   const on = (n, f) => ((handlers[n] = handlers[n] || []).push(f), f);
   const off = (n, f) => { const l = handlers[n], i = l ? l.indexOf(f) : -1; if (i >= 0) l.splice(i, 1); };
-  const emit = (n, ...a) => { const l = handlers[n]; if (l) for (let i = 0; i < l.length; i++) l[i](...a); };
+  const emit = (n, ...a) => { const l = handlers[n]; if (l) for (let i = 0; i < l.length; i++) { const f = l[i]; try { f(...a); } catch (e) { DW.slip(e, 'on ' + n + (n === 'fx' ? ' ' + a[0] : '')); } } };
 
-  Object.assign(DW, { clamp, sat, lerp, smooth, ease, damp, wrap, dampAngle, turn, rand, pick, chance, rng, h2, noise2, fbm2, V, Q, fwd, segseg, on, off, emit, TAU, DEG });
+  // Nothing that goes wrong in one place may stop the whole battle. It is written down here once, and everything else goes on
+  const slips = (DW.slips = new Map()); DW.slip = (e, where = '') => { const k = where + ': ' + String((e && e.message) || e).slice(0, 160), o = slips.get(k); if (o) { o.n++; return o; } const s = { n: 1, at: Date.now(), stack: String((e && e.stack) || '').slice(0, 700) }; if (slips.size < 60) slips.set(k, s); console.error(where, e); return s; };
+  // runs f; a mistake in it costs only what f does
+  const attempt = (where, f, ...a) => { try { return f(...a); } catch (e) { DW.slip(e, where); return undefined; } };
+
+  Object.assign(DW, { clamp, sat, lerp, smooth, ease, damp, wrap, dampAngle, turn, rand, pick, chance, rng, h2, noise2, fbm2, V, Q, fwd, segseg, on, off, emit, attempt, TAU, DEG });
 })();

@@ -50,14 +50,20 @@
   };
 
   // ---- one step of the whole battle ----
+  const one = (u, dt, fight) => { if (u.held) { u.held -= dt; if (u.held <= 0) W.unhold(u); return; } if (fight) { DW.combat.status(u, dt); if (u.pin || u.grabbed) DW.combat.holds(u, dt); } if (!u.dead) { if (u.stun > 0) u.stun -= dt; if (fight) { if (u.player) u.player(u, dt); else DW.ai.tick(u, dt); } else if (DW.ai.idle) DW.ai.idle(u, dt); A.tick(u, dt); } M.tick(u, dt); };
+  // a mistake with one fighter costs him his move, never the battle. If it does not end, he falls, and at last he is taken away
+  const stumble = (u, e) => { DW.slip(e, 'fighter ' + u.def.id); u.slips = (u.slips || 0) + 1; try { A.stop(u); u.target = null; u.pw = undefined; if (u.slips > 40 && !u.dead) DW.combat.die(u, { kind: 'fall', d: [0, -1, 0] }); else if (u.slips > 160) W.remove(u); } catch (x) { DW.slip(x, 'stumble'); } };
+  const freed = () => { if (!W.freeze) return; for (const t of W.units) if (t.held) t.held = Math.min(t.held, 0.001); W.freeze = null; W.holdThings(false); };
   const turn = (dt) => {
-    W.tick++; W.time += dt; M.time += dt; const fight = W.mode === 'fight';
-    for (let i = 0; i < W.units.length; i++) { const u = W.units[i]; if (u.held) { u.held -= dt; if (u.held <= 0) W.unhold(u); continue; } if (fight) DW.combat.status(u, dt); if (!u.dead) { if (u.stun > 0) u.stun -= dt; if (fight) { if (u.player) u.player(u, dt); else DW.ai.tick(u, dt); } else if (DW.ai.idle) DW.ai.idle(u, dt); A.tick(u, dt); } M.tick(u, dt); }
-    if (fight) { DW.shots.before(dt); for (let i = 0; i < W.hooks.length; i++) if (W.hooks[i](dt) === false) W.hooks.splice(i--, 1); }
-    P.step(dt); R.read(W.units); readThings();
-    if (fight) { DW.combat.sweep(dt); DW.shots.tick(dt); tidy(dt); judge(); }
+    const t = DW.attempt; W.tick++; W.time += dt; M.time += dt; const fight = W.mode === 'fight'; if (fight) W.rush = W.endless ? 1 : 1 + Math.max(0, W.time - W.began - 75) / 40; // the longer a battle lasts, the harder the blows: every battle comes to an end
+    for (let i = 0; i < W.units.length; i++) { const u = W.units[i]; try { one(u, dt, fight); } catch (e) { stumble(u, e); } }
+    if (fight) { t('beams', DW.shots.before, dt); for (let i = 0; i < W.hooks.length; i++) { let on = true; try { on = W.hooks[i](dt) !== false; } catch (e) { on = false; DW.slip(e, 'power'); t('freed', freed); } if (!on) W.hooks.splice(i--, 1); } }
+    P.step(dt); R.read(W.units); readThings(); lost();
+    if (fight) { t('blows', DW.combat.sweep, dt); t('shots', DW.shots.tick, dt); t('tidy', tidy, dt); judge(); }
     emit('tick', dt);
   };
+  // who is nowhere any more (his place is no number) is taken away before he spoils the others
+  const lost = () => { for (let i = W.units.length - 1; i >= 0; i--) { const u = W.units[i], n = u.p[0] + u.p[1] + u.p[2] + u.p[6] + u.p[7] + u.p[8]; if (n - n === 0 && u.p[0] < 1e5 && u.p[0] > -1e5 && u.p[1] < 1e4) continue; DW.slip(new Error('nowhere'), 'fighter ' + u.def.id); u.dead = true; W.remove(u); } for (let i = W.things.length - 1; i >= 0; i--) { const p = W.things[i].p, n = p[0] + p[1] + p[2]; if (n - n !== 0) W.dropThing(W.things[i]); } };
   W.step = turn;
   const tidy = (dt) => {
     for (let i = W.things.length - 1; i >= 0; i--) { const t = W.things[i]; if (t.life && (t.life -= dt) <= 0) W.dropThing(t); }
@@ -65,7 +71,7 @@
   };
   W.count = (team) => { let n = 0; for (const u of W.alive[team]) if (!u.master) n++; return n; };
   const judge = () => { if (W.over || W.endless) return; const a = W.count(0), b = W.count(1); if (a && b) return; W.over = { team: a ? 0 : b ? 1 : -1, at: W.time }; emit('over', W.over); };
-  W.start = () => { W.mode = 'fight'; W.over = null; for (const u of W.units) { u.born = W.time; u.cd = rand(0.1, 0.7); } emit('fight'); };
+  W.start = () => { W.mode = 'fight'; W.over = null; W.began = W.hurtAt = W.time; W.rush = 1; for (const u of W.units) { u.born = W.time; u.cd = rand(0.1, 0.7); } emit('fight'); };
 
   // stops a fighter in time: his body becomes solid as rock, and goes on exactly where it was
   W.hold = (u, t) => { if (!u.held) { u.keepV = [u.v.slice(), u.w.slice()]; for (const b of u.bodies) P.setType(b, 0); } u.held = Math.max(u.held || 0, t); };

@@ -74,7 +74,8 @@
   // the strongest enemy in sight
   X.strongest = (u, f = () => true) => { let b = null, m = 0; for (const t of W.alive[1 - u.team]) { const v = (t.hp || 1) * (1 + (t.def.cost || 100) / 900); if (v > m && f(t)) { m = v; b = t; } } return b; };
   // a slash that leaves the blade and flies on
-  X.slashwave = (u, t, o = {}) => S.fire({ by: u, p: o.from || X.front(u, 0.7, -0.1), v: V.mul([], o.dir || S.aim(X.front(u, 0.7, -0.1), t, o.v || 22), o.v || 22), r: o.r || 0.55, dmg: o.dmg || 70, imp: o.imp || 220, kind: o.kind || 'cut', look: o.look || 'wind', shape: 'crescent', tilt: o.tilt === undefined ? rand(-0.9, 0.9) : o.tilt, size: o.size || 1, pierce: o.pierce || 4, life: o.life || 1.1, sever: o.sever, burn: o.burn, stagger: o.stagger || 0.8, big: true, onHit: o.onHit });
+  // dir: a direction, or a heading (then it only takes the height from the aim)
+  X.slashwave = (u, t, o = {}) => { const a = S.aim(X.front(u, 0.7, -0.1), t, o.v || 22), g = o.dir, c = sqrt(max(0, 1 - a[1] * a[1])), d = typeof g === 'number' ? [sin(g) * c, a[1], cos(g) * c] : g || a; return S.fire({ by: u, p: o.from || X.front(u, 0.7, -0.1), v: V.mul([], d, o.v || 22), r: o.r || 0.55, dmg: o.dmg || 70, imp: o.imp || 220, kind: o.kind || 'cut', look: o.look || 'wind', shape: 'crescent', tilt: o.tilt === undefined ? rand(-0.9, 0.9) : o.tilt, size: o.size || 1, pierce: o.pierce || 4, life: o.life || 1.1, sever: o.sever, burn: o.burn, stagger: o.stagger || 0.8, big: true, onHit: o.onHit }); };
   // throws the weapon in hand k (or the shield) and gets it back. o: S.fire fields plus { k, v, after, leaps: how many more fighters it jumps to, caught }
   X.toss = (u, t, o = {}) => {
     const k = o.k || 0; if (!(k && u.shield) && !u.armed[k]) return null; u.away = u.away || [false, false]; if (u.away[k]) return null; u.away[k] = true; I.forget(u); const v = o.v || 24; let leaps = o.leaps || 0; const seen = new Set();
