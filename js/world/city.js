@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   const HY = window.HY, { LAY, map: MAP, world: World, rng, clamp } = HY, { sin, cos, PI, max, min, abs, round, floor, hypot } = Math;
-  const City = (HY.city = { blips: [], lamps: [], props: [], spots: {}, bones: [], buildings: [], glows: [], rings: [], smoke: [], ads: [] });
+  const City = (HY.city = { refill: [], blips: [], lamps: [], props: [], spots: {}, bones: [], buildings: [], glows: [], rings: [], smoke: [], ads: [] });
 
   // ---------------------------------------------------------------- geometry builder
   class Geo {
@@ -58,14 +58,15 @@
           vec3 wc = h2 < .55 ? vec3(1., .33, .06) : h2 < .82 ? vec3(1., .56, .17) : h2 < .94 ? vec3(1., .09, .025) : vec3(.55, .2, 1.);
           float fl = h2 > .8 && h > .1 ? .75 + .25 * sin(uTime * (6. + h * 20.) + h2 * 60.) : 1.;
           hyEm = wc * hyMask * on * (.55 + 1.5 * h2 * h2) * fl; bs *= mix(1., .55, hyMask);
-        } else hyEm = vec3(1., .19, .022) * hyMask * smoothstep(.38, .62, nz.b) * (lit - 1.) * (1.5 + .7 * sin(uTime * 1.3 + vW.x * .06 + vW.z * .05));
+        } else if (L > 21.5 && L < 22.5) hyEm = tx.rgb * hyMask * (lit - 1.) * (.75 + .25 * sin(uTime * 1.6 - length(vW.xz - vec2(0., 3000.)) * .09)); // the grid of the test island
+        else hyEm = vec3(1., .19, .022) * hyMask * smoothstep(.38, .62, nz.b) * (lit - 1.) * (1.5 + .7 * sin(uTime * 1.3 + vW.x * .06 + vW.z * .05));
         #ifdef HY_LAVAFALL
           vec2 vq = vW.xz - vec2(${MAP.VX}., ${MAP.VZ}.); float vr = length(vq), va = atan(vq.x, vq.y);
           if (vr < 390. && L > 18.5) { float w1 = texture2D(uNoise, vec2(vr * .0042, va * .7)).r - .5, st = texture2D(uNoise, vec2(va * 1.45 + w1 * .22, vr * .0011 + .3)).b; float fl2 = texture2D(uNoise, vec2(va * 5., vr * .016 - uTime * .035)).g;
             float s2 = smoothstep(.60, .70, st + smoothstep(140., 50., vr) * .12) * smoothstep(385., 260., vr); s2 *= 1. - smoothstep(12., 17., 13. - abs(vW.x - ${MAP.VX}.) + 14. ) * step(-730., vW.z) * step(0., vq.y);
             hyEm += mix(vec3(.9, .07, .005), vec3(3.4, 1.0, .12), fl2 * fl2 * 1.5) * s2 * (1.1 + smoothstep(230., 60., vr)); bs *= 1. - s2 * .8; }
         #endif
-        hyEm += (vec3(1.35, .52, .11) * exp(-abs(sd - uSnap.z) * .13) + vec3(.4, .1, .015) * step(sd, uSnap.z) * exp((sd - uSnap.z) * .03)) * step(.01, uSnap.w) * step(uSnap.z, 1040.);
+        hyEm += (vec3(1.35, .52, .11) * exp(-abs(sd - uSnap.z) * .13) + vec3(.4, .1, .015) * step(sd, uSnap.z) * exp(min(sd - uSnap.z, 0.) * .03)) * step(.01, uSnap.w) * step(uSnap.z, 1040.);
         float ug = exp(-max(vW.y, 0.) * .16); hyEm += vec3(1., .16, .02) * ug * (1. - abs(vWN.y)) * .05 * (.4 + nz.r) * step(L, 11.5); hyEm += bs * vB.w * vec3(2.4, 1.0, .5);
         diffuseColor.rgb = bs;`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += hyEm;');
@@ -183,7 +184,7 @@
 
   // ---------------------------------------------------------------- assemble
   City.build = (scene, tex, q, step) => {
-    const mat = (City.mat = HY.makeCityMat(tex, q)), r = rng(666); City.cars = City.cars || [];
+    const had = scene.children.length, mat = (City.mat = HY.makeCityMat(tex, q)), r = rng(666); City.cars = City.cars || [];
     const chunks = {}, chunk = (x, z) => { const k = floor((x + 420) / 252) + ',' + floor((z + 420) / 252); return (chunks[k] = chunks[k] || new Geo()); };
     // roads: segments between crossings, with crosswalks at both ends
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
@@ -226,17 +227,23 @@
 
     City.meshes = Object.values(chunks).map((g) => { const m = g.mesh(mat); m.castShadow = m.receiveShadow = q.shadows; scene.add(m); return m; });
 
-    // neon signs
-    const sg = { p: [], u: [], c: [], i: [] }; City.adIndex = {};
-    for (const a of City.ads) { const uv = HY.signs.uv[a.name], c = cos(a.yaw), s = sin(a.yaw), k = sg.p.length / 3, hw = a.w / 2, hh = a.h / 2; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sg.p.push(a.x + u * hw * c, a.y + v * hh, a.z - u * hw * s); sg.u.push(u < 0 ? uv[0] : uv[2], v < 0 ? uv[1] : uv[3]); sg.c.push(a.k, a.k, a.k); } sg.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sg.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(sg.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(sg.c, 3)); g.setIndex(sg.i); const sm = (City.signMat = new THREE.MeshBasicMaterial({ map: HY.signs.tex, vertexColors: true, toneMapped: false })); sm.color.setScalar(1.25); scene.add(new THREE.Mesh(g, sm));
-
-    // giant bones, instanced per model
-    const by = {}; for (const b of City.bones) (by[b.model] = by[b.model] || []).push(b); const e = new THREE.Euler(), qn = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), M4 = new THREE.Matrix4(); City.eyes = [];
-    for (const k in by) for (const flip of [1, -1]) for (const big of [0, 1]) { const list = by[k].filter((b) => b.sx === flip && (b.s > 40 || k.startsWith('dragon') ? 1 : 0) === big); if (!list.length) continue; const lod = q.lodBias + 1 - big, batch = new HY.Batch(scene, flip < 0 ? HY.models.mirrored(k, lod) : HY.models.geo(k, lod), HY.mats.sculpt, list.length, { shadow: q.shadows }); for (const b of list) { e.set(b.rx, b.yaw, b.rz, 'YXZ'); M4.compose(P.set(b.x, b.y, b.z), qn.setFromEuler(e), Sc.set(b.s, b.s, b.s)); batch.add(M4.elements, b.tint[0], b.tint[1], b.tint[2], 0, 0, 0, b.x * 0.1, b.heat); if (b.eyes) City.eyes.push([Float32Array.from(M4.elements), b.eyes]); } batch.end(); }
-    if (City.eyes.length) { const mk = (x) => { const g2 = new THREE.SphereGeometry(0.0172, 14, 10); g2.translate(x, -0.0125, 0.079); return g2; }, b = new HY.Batch(scene, THREE.mergeGeometries([mk(0.0405), mk(-0.0405)]), HY.mats.eye, City.eyes.length, { shadow: false, receive: false }); for (const [m, c] of City.eyes) b.add(m, c[0], c[1], c[2], 1.6); b.end(); }
+    City.signMesh(scene, City.ads); City.boneMeshes(scene, City.bones, q); City.parts = scene.children.slice(had);
     City.signsPlaced = n;
   };
+
+  // neon signs, all in one mesh
+  City.signMesh = (scene, ads) => {
+    const sg = { p: [], u: [], c: [], i: [] };
+    for (const a of ads) { const uv = HY.signs.uv[a.name], c = cos(a.yaw), s = sin(a.yaw), k = sg.p.length / 3, hw = a.w / 2, hh = a.h / 2; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sg.p.push(a.x + u * hw * c, a.y + v * hh, a.z - u * hw * s); sg.u.push(u < 0 ? uv[0] : uv[2], v < 0 ? uv[1] : uv[3]); sg.c.push(a.k, a.k, a.k); } sg.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sg.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(sg.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(sg.c, 3)); g.setIndex(sg.i); const sm = (City.signMat = City.signMat || new THREE.MeshBasicMaterial({ map: HY.signs.tex, vertexColors: true, toneMapped: false })); sm.color.setScalar(1.25); const am = new THREE.Mesh(g, sm); am.ads = ads; City.adMesh = City.adMesh || am; scene.add(am);
+  };
+  // giant bones, instanced per model
+  City.boneMeshes = (scene, bones, q) => {
+    const by = {}, eyes = []; for (const b of bones) (by[b.model] = by[b.model] || []).push(b); const e = new THREE.Euler(), qn = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), M4 = new THREE.Matrix4();
+    for (const k in by) for (const flip of [1, -1]) for (const big of [0, 1]) { const list = by[k].filter((b) => b.sx === flip && (b.s > 40 || k.startsWith('dragon') ? 1 : 0) === big); if (!list.length) continue; const lod = q.lodBias + 1 - big, batch = new HY.Batch(scene, flip < 0 ? HY.models.mirrored(k, lod) : HY.models.geo(k, lod), HY.mats.sculpt, list.length, { shadow: q.shadows }); const fill = (first) => { batch.begin(); for (const b of list) { if (b.off) continue; e.set(b.rx, b.yaw, b.rz, 'YXZ'); M4.compose(P.set(b.x, b.y, b.z), qn.setFromEuler(e), Sc.set(b.s, b.s, b.s)); batch.add(M4.elements, b.tint[0], b.tint[1], b.tint[2], 0, 0, 0, b.x * 0.1, b.heat); if (first && b.eyes) eyes.push([Float32Array.from(M4.elements), b.eyes, b]); } batch.end(); }; fill(true); City.refill.push(fill); }
+    if (eyes.length) { const mk = (x) => { const g2 = new THREE.SphereGeometry(0.0172, 14, 10); g2.translate(x, -0.0125, 0.079); return g2; }, b = new HY.Batch(scene, THREE.mergeGeometries([mk(0.0405), mk(-0.0405)]), HY.mats.eye, eyes.length, { shadow: false, receive: false }); const fill = () => { b.begin(); for (const [m, c, w] of eyes) if (!w.off) b.add(m, c[0], c[1], c[2], 1.6); b.end(); }; fill(); City.refill.push(fill); }
+  };
+  City.kit = { col, bone, prop, sign, building, house };
 
   // ---------------------------------------------------------------- minimap picture (1 px = 2 m)
   City.drawMap = () => {

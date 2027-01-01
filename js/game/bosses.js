@@ -3,20 +3,21 @@
 'use strict';
 (() => {
   const HY = window.HY, { clamp, sat, rand, pick, chance, wrap, smooth } = HY, { sin, cos, hypot, atan2, abs, min, max, PI, floor } = Math, P = HY.player, Po = HY.poses, J = HY.J, Z = HY.zones;
-  const BS = (HY.boss = { cur: null, KITS: {}, ORDER: ['skin', 'tibia', 'king'], lost: null, held: null, gear: null }), LVL = { chill: 0, normal: 1, hell: 2 };
-  BS.level = () => { const l = LVL[HY.save.opt.level]; return l === undefined ? 1 : l; };
+  const BS = (HY.boss = { cur: null, more: [], KITS: {}, ORDER: ['skin', 'tibia', 'king'], lost: null, held: null, gear: null }), LVL = { chill: 0, normal: 1, hell: 2 };
+  BS.level = () => { if (HY.might.on) return 2; const l = LVL[HY.save.opt.level]; return l === undefined ? 1 : l; };
 
   // warn: how early you see an attack. rest: pause between attacks. dps + pool: how much damage his bones let through before they harden (over: what still gets through then).
   // mercy: once you are back on your feet, nothing can hit you for this many seconds (being knocked down must never be a death sentence). hurt: his strength
   const RULE = (BS.RULE = [{ warn: 1.6, rest: [1.9, 3], dps: 58, pool: 170, over: 0.3, mercy: 1.3, milk: 14, hurt: 1.2 }, { warn: 1, rest: [0.8, 1.5], dps: 34, pool: 115, over: 0.18, mercy: 0.8, milk: 24, hurt: 1.35 }, { warn: 0.66, rest: [0.2, 0.65], dps: 30, pool: 100, over: 0.1, mercy: 0.45, milk: 34, hurt: 1 }]);
   // On Hell a boss fight is pure skill: no aura, no poke, no Snap, no hiding behind an emote or a milkshake
-  Object.defineProperty(HY, 'pure', { get: () => !!BS.cur && BS.level() === 2 });
-  BS.noRide = () => !!BS.cur && BS.level() > 0; // and from Normal on: no cars, no dragon
+  Object.defineProperty(HY, 'pure', { get: () => !!BS.cur && BS.level() === 2 && (!HY.sandbox.on || HY.sandbox.fair()) });
+  BS.noRide = () => !!BS.cur && BS.level() > 0 && (!HY.sandbox.on || HY.sandbox.fair()); // and from Normal on: no cars, no dragon
   BS.deny = (s) => { HY.audio.play('denied', { vol: 0.4, gap: 0.3 }); HY.hud.hint(s, 2.4); };
 
   // run a move: a generator that yields seconds to wait, or a function that says when to go on
   const step = (g, dt) => { let left = dt; for (let i = 0; i < 30; i++) { if (typeof g.wait === 'number') { g.wait -= left; if (g.wait > 1e-6) return true; left = max(0, -g.wait); } else if (g.wait) { if (!g.wait(left)) return true; left = 0; } const n = g.it.next(); if (n.done) return false; g.wait = n.value === undefined ? 0 : n.value; } return true; };
 
+  const lethal = () => BS.level() === 2 && (!HY.might.on || HY.might.lethal()); // red zones that kill at once. In the levels of Hell they start later
   class Boss {
     constructor(f, kit) {
       Object.assign(this, { f, kit, t: 0, rest: 1, main: null, sides: [], things: [], shots: [], cds: {}, id: '', last: '', open: 0, pool: 1e9, focus: 0, focusMax: 0, uncapped: false, shield: false, hurtSum: 0, phase: 1, pose: null, pt: 0, pa: 14, turn: 0, vx: 0, vz: 0, acc: 60, air: 0, away: 0, milkT: 10, text: '', say2: '', gates: kit.gates ? kit.gates(BS.level()) : [], hell: BS.level() === 2, dying: false, over: false, told: {} });
@@ -24,9 +25,9 @@
     }
     // ---- numbers ----
     get L() { return BS.level(); }
-    get R() { return RULE[BS.level()]; }
+    get R() { return (HY.might.on && HY.might.rule) || RULE[BS.level()]; }
     v(a, b, c) { return [a, b, c][BS.level()]; }
-    T(s) { return s * RULE[BS.level()].warn; } // how long a warning lasts here
+    T(s) { return s * this.R.warn; } // how long a warning lasts here
     get hpk() { return this.f.hp / this.f.maxHp; }
 
     // ---- the body ----
@@ -50,12 +51,12 @@
 
     // ---- hurting the player ----
     strike(o) { // o: dmg dx dz knock kill (on Hell) raw (no blocking) parry (a perfect block turns it around)
-      const f = this.f, dead = !!o.kill && BS.level() === 2; if (P.car) { P.car.hurt(o.dmg * 2.2, f); P.car.vx += (o.dx || 0) * 8; P.car.vz += (o.dz || 0) * 8; return true; } if (!P.canBeHit()) return false; BS.killer = { boss: this.kit.id, move: o.id || this.id };
+      if (P.god && HY.sandbox.on) return false; const f = this.f, dead = !!o.kill && lethal(); if (P.car) { P.car.hurt(o.dmg * 2.2, f); P.car.vx += (o.dx || 0) * 8; P.car.vz += (o.dz || 0) * 8; return true; } if (!P.canBeHit()) return false; BS.killer = { boss: this.kit.id, move: o.id || this.id };
       P.hurt(dead ? 1e4 : o.dmg * this.R.hurt, { dx: o.dx || 0, dy: 0.5, dz: o.dz || 0, knock: o.knock || 0, src: o.src || f, B: this, type: o.type || 'boss', raw: !!o.raw || dead, parry: o.parry, dead }); if (!P.dead) { P.safe = max(P.safe, P.st === 'fling' ? this.R.mercy : o.gap === undefined ? 0.3 : o.gap); if (P.st === 'fling') this.floored = true; } return true;
     }
     // a warning on the floor that turns into a hit
     zone(kind, o) {
-      const id = this.id, dead = !!o.kill && BS.level() === 2, q = Z.add(kind, { y: this.f.y, dead, col: dead && !o.keepCol ? Z.COL.dead : o.raw ? Z.COL.grab : Z.COL.out, src: this, ...o, ...(dead && !o.keepCol ? { col: Z.COL.dead } : {}) });
+      const id = this.id, dead = !!o.kill && lethal(), q = Z.add(kind, { y: this.f.y, dead, col: dead && !o.keepCol ? Z.COL.dead : o.raw ? Z.COL.grab : Z.COL.out, src: this, ...o, ...(dead && !o.keepCol ? { col: Z.COL.dead } : {}) });
       if (o.dmg) q.hit = () => { let dx = P.x - q.x, dz = P.z - q.z; if (kind === 'rect') { dx = sin(q.yaw); dz = cos(q.yaw); } const l = hypot(dx, dz) || 1; if (this.strike({ id, ...o, dx: dx / l, dz: dz / l }) && o.got) o.got(); }; return q;
     }
     wave(x, y, z, o = {}) { const id = this.id; this.sound('thump', 0.8, 0.8); return Z.wave(x, y, z, { hit: (w, dx, dz) => this.strike({ id, dmg: 22, knock: 12, ...o, dx, dz }), ...o }); }
@@ -68,19 +69,19 @@
     // ---- being hurt ----
     // Emptying a magazine into him works for a moment, then his bones harden. When he is OPEN everything gets through, and then some.
     soften(dmg, h = {}) {
-      if (this.dying) return 0; return this.gate(this.soft(dmg, h)); }
+      if (this.dying) return 0; if (this.loyal || (HY.sandbox.on && !HY.sandbox.fair() && (h.src === P || (P.car && h.src === P.car)))) return dmg; return this.gate(this.soft(dmg, h)); }
     // some moments (the snap, a second phase) cannot be skipped with one lucky hit
     gate(d) { const g = this.gates[0]; if (!g) return d; const lim = this.f.hp - g[0] * this.f.maxHp; if (d < lim) return d; this.gates.shift(); const id = (this.must = g[1]); HY.later(0, () => { if (this.dying || this.over) return; this.cancel(); this.f.hp = max(this.f.hp, g[0] * this.f.maxHp); this.f.set('free'); this.begin(id, this.kit.moves[id].run(this, this.f), this.kit.moves[id].o); }); return max(0, lim); }
     soft(dmg, h) {
       if (this.shield && h.src === P) { this.clink(h); if (this.kit.onShield) this.kit.onShield(this, h); return 0; } if (h.src !== P || h.pass || h.type === 'poke' || h.type === 'snap') return dmg; this.fought = 1; const pw = max(0.01, P.power()), R = this.R; let raw = dmg / pw; if (h.type === 'blast' || h.type === 'shout') raw = min(raw, 110);
       if (this.kit.soften) raw = this.kit.soften(this, raw, h); if (this.focus > 0) { this.focus -= raw; HY.fx.sparks(h.x || this.f.x, h.y || this.f.y + 2, h.z || this.f.z, 4, HY.fx.COL.gold, 6); }
-      if (!this.uncapped) { const a = min(raw, this.pool); this.pool -= a; if (raw - a > 1) { this.hardT = 0.7; if (chance(0.5)) this.clink(h); } raw = a + (raw - a) * R.over; } if (this.open > 0) raw *= 1.5; this.hurtSum += raw; return raw * pw;
+      if (!this.uncapped) { const a = min(raw, this.pool); this.pool -= a; if (raw - a > 1) { this.hardT = 0.7; if (chance(0.5)) this.clink(h); } raw = a + (raw - a) * R.over; } if (this.open > 0) raw *= 1.5; if (HY.might.on) raw *= 1 + 0.3 * HY.might.has('slayer'); this.hurtSum += raw; return raw * pw;
     }
     clink(h) { HY.audio.play('clang', { x: this.f.x, y: this.f.y + 2, z: this.f.z, vol: 0.35, rate: rand(1.3, 1.6), gap: 0.09 }); HY.fx.sparks(h.x || this.f.x, h.y || this.f.y + 2, h.z || this.f.z, 5, [2, 2, 2.4], 6); }
     // a perfect block throws his own force back at him
     parried(h) { if (this.over || this.dying || !h.parry) return; HY.yeah('RIBOSTE', 26, { money: 60, sub: 'Now hit him!' }); this.cancel(); this.f.hurt(this.v(60, 80, 90) * max(1, P.power()), { src: P, pass: true, type: 'parry', dx: -h.dx, dz: -h.dz, knock: 0, x: this.f.x, y: this.f.y + 1.4 * this.f.s, z: this.f.z }); if (!this.dying) this.begin('open', this.opening(this.v(3, 2.2, 1.5))); }
     // FUS RO DAH staggers him, but he learns
-    shouted(dx, dz, q) { const t = this.t; this.f.vx += dx * (6 + 10 * q); this.f.vz += dz * (6 + 10 * q); if (this.shield || this.dying || t < (this.deaf || 0)) { if (!this.shield) { this.say(pick(this.kit.shrugs), 1.8); } return; } this.deaf = t + this.v(8, 16, 30); if (this.main && this.main.solid) return; this.cancel(); this.begin('open', this.opening(this.v(2.4, 1.8, 1.1))); }
+    shouted(dx, dz, q) { const t = this.t; this.f.vx += dx * (6 + 10 * q); this.f.vz += dz * (6 + 10 * q); if (HY.sandbox.on && !HY.sandbox.fair() && !this.dying && !this.loyal) { this.cancel(); this.begin('open', this.opening(2.5)); return; } if (this.shield || this.dying || t < (this.deaf || 0)) { if (!this.shield) { this.say(pick(this.kit.shrugs), 1.8); } return; } this.deaf = t + this.v(8, 16, 30); if (this.main && this.main.solid) return; this.cancel(); this.begin('open', this.opening(this.v(2.4, 1.8, 1.1))); }
     *opening(t, pose) {
       const f = this.f; this.open = t; this.pool = max(this.pool, this.R.pool); this.halt(30); this.turn = 0; this.say2 = 'OPEN! HIT HIM!'; this.act(pose || ((r, u) => { const k = min(1, u * 6), s = sin(u * 3.4), c = cos(u * 2.7); Po.idle(r, u, 0); r.hips(0.03 * s, -0.16 * k, 0, 0, 0.1 * s, 0.05 * s); r.torso(0.5 * k + 0.06 * c, 0.24 * s, 0.14 * s); r.head(0.42 * k, 0.4 * c, 0.3 * s); r.jaw(0.4); r.armL(0.3, 0.16, 0, 0.32); r.armR(0.36, 0.16, 0, 0.3); r.legL(0.42, 0.24, 0.2, 0.74, 0.2); r.legR(0.1, 0.26, 0.3, 0.6, 0.3); }), 9);
       let st = 0; yield (dt) => { st -= dt; if (st <= 0) { st = 0.12; const a = f.time * 5, h = f.y + 2.25 * f.s; for (const g of [a, a + 2.1, a + 4.2]) HY.fx.p(f.x + cos(g) * 0.45 * f.s, h, f.z + sin(g) * 0.45 * f.s, 0, 0.2, 0, { size: 0.26 * f.s * 0.6, life: 0.3, color: HY.fx.COL.gold, frame: HY.fx.F.star }); } return this.open <= 0 || pose === true; };
@@ -139,7 +140,7 @@
   // ---------------------------------------------------------------- small shared tools for the kits
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1), m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), el = new Float32Array(16);
   BS.part = (name, x, y, z, k, tint, o = {}) => { q1.setFromAxisAngle(AY, o.yaw || 0); if (o.rx) q1.multiply(q2.setFromAxisAngle(AX, o.rx)); if (o.rz) q1.multiply(q2.setFromAxisAngle(AZ, o.rz)); m4.compose(v3.set(x, y, z), q1, s3.set(k * (o.kx || 1), k * (o.ky || 1), k * (o.kz || 1))); m4.toArray(el); const c = HY.R.cam.position, d = (x - c.x) ** 2 + (y - c.y) ** 2 + (z - c.z) ** 2; HY.sk.part(name, el, tint, o.o || {}, d < 330 * max(1, k * k * 0.12) ? 0 : 1); return el; };
-  BS.beam = (ax, ay, az, bx, by, bz, w, col, life = 0.12, a = 1) => { const dx = bx - ax, dy = by - ay, dz = bz - az, F = HY.fx, o = { life, mode: 2, stretch: -1, axis: [dx, dy, dz], frame: F.F.glow, rot: 0, spin: 0 }; F.p(ax + dx / 2, ay + dy / 2, az + dz / 2, 0, 0, 0, { ...o, size: w * 2, size1: w, color: col, alpha: 0.24 * a }); F.p(ax + dx / 2, ay + dy / 2, az + dz / 2, 0, 0, 0, { ...o, size: w * 0.7, size1: w * 0.2, color: [1.2 + col[0] * 0.6, 1.2 + col[1] * 0.6, 1.2 + col[2] * 0.6], alpha: 0.8 * a }); };
+  BS.beam = (ax, ay, az, bx, by, bz, w, col, life = 0.12, a = 1) => { const dx = bx - ax, dy = by - ay, dz = bz - az, F = HY.fx, o = { life, mode: 2, stretch: -1, axis: [dx, dy, dz], frame: F.F.glow, rot: 0, spin: 0 }; F.p(bx, by, bz, 0, 0, 0, { ...o, size: w * 2, size1: w, color: col, alpha: 0.24 * a }); F.p(bx, by, bz, 0, 0, 0, { /* a stretched particle hangs behind its position, so it sits at the far end */ ...o, size: w * 0.7, size1: w * 0.2, color: [1.2 + col[0] * 0.6, 1.2 + col[1] * 0.6, 1.2 + col[2] * 0.6], alpha: 0.8 * a }); };
   // a part whose own -Y axis runs along (dx, dy, dz): limbs, hands, lances. kr: thickness, ky: length
   BS.limb = (name, x, y, z, dx, dy, dz, kr, ky, tint, o = {}, lod) => { const l = hypot(dx, dy, dz) || 1; dx /= -l; dy /= -l; dz /= -l; let ax = abs(dy) > 0.95 ? 1 : 0, ay = ax ? 0 : 1, az = 0; let xx = dy * az - dz * ay, xy = dz * ax - dx * az, xz = dx * ay - dy * ax; const m = hypot(xx, xy, xz) || 1; xx /= m; xy /= m; xz /= m; const zx = xy * dz - xz * dy, zy = xz * dx - xx * dz, zz = xx * dy - xy * dx; el[0] = xx * kr; el[1] = xy * kr; el[2] = xz * kr; el[3] = 0; el[4] = dx * ky; el[5] = dy * ky; el[6] = dz * ky; el[7] = 0; el[8] = zx * kr; el[9] = zy * kr; el[10] = zz * kr; el[11] = 0; el[12] = x; el[13] = y; el[14] = z; el[15] = 1; const c = HY.R.cam.position; HY.sk.part(name, el, tint, o, lod === undefined ? ((x - c.x) ** 2 + (z - c.z) ** 2 < 300 ? 0 : 1) : lod); };
   // is this point on the player's screen, with nothing in between?
@@ -147,7 +148,7 @@
   // a small helper with a life bar of its own (flying skulls, crawling hands): every weapon can hit it
   BS.minion = (o) => {
     const m = new HY.Foe('grunt', o.x, o.z, { aggro: true, hp: 1, s: o.s || 0.7, y: o.y }); m.maxHp = m.hp = o.hp || 1; m.keep = true; m.mini = o; m.st = 'mini'; m.t = 0; m.y = o.y; m.alert = () => {}; m.stagger = m.fear = m.slip = m.dust = m.fling = m.set = () => {}; m.r2 = o.r || 0.5;
-    m.hurt = (dmg, h = {}) => { if (m.dead) return; m.hp -= dmg; m.look.flash = 1; m.last = h; HY.emit('foehurt', m, dmg, h); if (m.hp <= 0) m.kill(h.type, h); }; m.kill = (type, h = {}) => { if (m.dead) return; m.dead = true; m.alive = false; if (o.pop) o.pop(m, h); };
+    m.hurt = (dmg, h = {}) => { if (m.dead) return; m.hp -= HY.sandbox.big(dmg, h && h.src, m); m.look.flash = 1; m.last = h; HY.emit('foehurt', m, dmg, h); if (m.hp <= 0) m.kill(h.type, h); }; m.kill = (type, h = {}) => { if (m.dead) return; m.dead = true; m.alive = false; if (o.pop) o.pop(m, h); };
     m.update = (dt) => { m.time += dt; m.t += dt; m.look.flash = max(0, m.look.flash - dt * 7); m.D = hypot(P.x - m.x, P.z - m.z); if (HY.truce) m.kill('time'); else o.tick(m, dt); }; m.render = () => o.draw(m); return m;
   };
 
@@ -161,7 +162,7 @@
   const enter = (B, quick) => {
     const f = B.f, k = B.kit, E = k.enter; HY.hud.boss(f); k.shout ? k.shout(B) : B.sound('roar', 1.2, 1, { pri: true, ref: 30 }); f.yaw = B.toP(); const br = f.brain, len = quick ? 0.9 : 2.5; let t = 0;
     f.brain = (dt, D, dx, dz) => { t += dt; if (t > len || P.dead) { f.brain = br; f.customPose = (r, q, d2) => B.posing(r, q, d2); B.pose = null; B.rest = B.v(1.4, 0.7, 0.15); return br(dt, D, dx, dz); } f.steer(dt, 0, 0, 40); f.yaw = atan2(dx, dz); return true; }; f.customPose = (r, q) => { E.pose(r, t, q); return true; };
-    if (quick) return 0.6; HY.hud.big(k.name, 'small top');
+    if (quick === 'free') { HY.hud.big(k.name, 'small top'); if (E.line) HY.hud.caption(E.line, 3, k.name); } if (quick) return 0.6; HY.hud.big(k.name, 'small top');
     HY.cam.play(2.6, (q, c) => { const u = sat(q / 2.1), e = 1 - (1 - u) * (1 - u), g = f.yaw + (E.side || 1) * (0.5 - q * 0.13), d = HY.lerp((E.near || 2.6) + 1.9, E.near || 2.6, e) * f.s; c.x = f.x + sin(g) * d; c.y = f.y + (E.up || 0) + HY.lerp(0.45, 1.1, e) * f.s; c.z = f.z + cos(g) * d; c.tx = f.x; c.ty = f.y + (E.up || 0) + HY.lerp(1.3, 1.52, e) * f.s; c.tz = f.z; c.fov = 44; }, { blend: 0.3, id: 'boss' }); HY.cam.shot.skip = true;
     if (E.line) HY.hud.caption(E.line, 3, k.name); P.safe = max(P.safe, 2.6); return 2.4;
   };
@@ -170,26 +171,32 @@
   const pack = () => ({ ammo: { ...HY.save.ammo }, shakes: HY.save.shakes.map((s) => ({ ...s })), armor: P.armor, meter: HY.style.meter, weapon: P.weapon });
   // used by the missions and by rematches: yields until he is dead
   BS.stage = function* (m, id, quick) {
-    const k = BS.KITS[id], s = book(id); HY.spawner.hold = true; HY.law.clear(); HY.law.off = true; if (k.place) k.place(m); const [x, z] = k.spot && !m.re ? k.spot() : k.at, b = m.foe('brute', x, z, { rise: !!k.rise, s: k.s, look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); b.look.weapon = k.look.weapon || null; b.look.off = k.look.off || null; b.hold = k.hold || 0; b.maxHp = b.hp = k.hp[BS.level()]; const B = (BS.cur = new Boss(b, k)); BS.lost = BS.killer = null; s.met = 1; s.tries++; HY.store(); if (!quick || !BS.gear) BS.gear = pack();
+    const k = BS.KITS[id], s = book(id); HY.spawner.hold = true; HY.law.clear(); HY.law.off = true; if (k.center) k.center(); if (k.place) k.place(m); const [x, z] = k.spot && !m.re ? k.spot() : k.at, b = m.foe('brute', x, z, { rise: !!k.rise, s: k.s, look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); b.look.weapon = k.look.weapon || null; b.look.off = k.look.off || null; b.hold = k.hold || 0; b.maxHp = b.hp = k.hp[BS.level()]; const B = (BS.cur = new Boss(b, k)); BS.lost = BS.killer = null; s.met = 1; s.tries++; HY.store(); if (!quick || !BS.gear) BS.gear = pack();
     if (BS.noRide()) { if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); else if (HY.dragon.st === 'wait') HY.dragon.dismiss(); } if (k.init) k.init(B); if (k.rise) yield 1.2; yield enter(B, quick);
     if (B.L === 2) HY.hud.hint('HELL RULES: no aura, no poke, no Snap, no hiding in an emote. Pure skill.', 6); else if (!quick && !HY.save.tips.guide) { HY.save.tips.guide = 1; HY.hud.hint('Read the floor: get out of orange, jump over blue. The BOSS GUIDE in the pause menu explains every move.', 9); }
     m.goal(k.goal); yield () => b.dead; const t = B.t, l = ['chill', 'normal', 'hell'][B.hell ? 2 : min(1, B.L)]; s.wins[l] = (s.wins[l] || 0) + 1; const rec = !s.best[l] || t < s.best[l]; if (rec) s.best[l] = Math.round(t * 10) / 10; B.end(); BS.cur = null; BS.gear = null; HY.hud.boss(null); HY.store(); m.time2 = t; m.rec = rec;
     if (l === 'hell') { const first = !HY.save.look.owned.includes(k.trophy.id); if (first) HY.save.look.owned.push(k.trophy.id); m.trophy = first ? k.trophy : null; BS.wear(k.trophy.id, true); HY.store(); }
   };
+  // a boss without a mission around him: the levels of Hell and the sandbox. o: hp, quick
+  BS.summon = (k, x, z, o = {}) => {
+    if (BS.cur) { if (o.more) BS.more.push(BS.cur); else BS.stop(); } const f = new HY.Foe('brute', x, z, { aggro: true, rise: !!k.rise, s: k.s, y: HY.world.ground(x, z, P.y + 3, 3), look: JSON.parse(JSON.stringify(k.look)), boss: { name: k.name, heavy: true } }); f.look.weapon = k.look.weapon || null; f.look.off = k.look.off || null; f.hold = k.hold || 0; f.keep = true; f.maxHp = f.hp = o.hp || k.hp[BS.level()]; const B = (BS.cur = new Boss(f, k)); B.loose = true; BS.lost = BS.killer = null; if (k.init) k.init(B); enter(B, o.quick); return B; };
+  BS.done = (B) => { B.end(); if (BS.cur === B) BS.cur = null; HY.hud.boss(null); };
   BS.time = (t) => `${floor(t / 60)}:${HY.pad2(floor(t % 60))}`;
   BS.wear = (id, on) => { const w = (HY.save.look.trophies = HY.save.look.trophies || {}); w[id] = on ? 1 : 0; P.dress(); HY.store(); };
   // stop the fight: he won, or you left
-  BS.stop = () => { const B = BS.cur; if (!B) return; B.end(); BS.cur = null; if (HY.frozen) HY.frozen = 0; B.f.keep = false; if (!P.dead) { HY.fx.ashes(B.f.rig, 0.6, 0.7); B.f.alive = false; B.f.dead = true; } for (const f of HY.foes) if (f.mini) f.alive = false; };
+  BS.stop = () => { for (const m of BS.more.splice(0)) { const c = BS.cur; BS.cur = m; BS.stop(); BS.cur = c; } const B = BS.cur; if (!B) return; B.end(); BS.cur = null; if (HY.frozen) HY.frozen = 0; B.f.keep = false; if (!P.dead) { HY.fx.ashes(B.f.rig, 0.6, 0.7); B.f.alive = false; B.f.dead = true; } for (const f of HY.foes) if (f.mini) f.alive = false; };
 
   // who hit you last? The defeat screen wants to know
   HY.on('hurt', (d, h) => { const B = BS.cur; if (!B || h.B) return; if (h.src && h.src.guard) BS.killer = { boss: 'king', move: 'guards' }; else if (h.type === 'toss') BS.killer = { boss: 'tibia', move: 'grab' }; });
 
   // ---- you lost ----
-  HY.on('boned', () => { const B = BS.cur; if (!B) return; const h = BS.killer || {}; BS.lost = { id: B.kit.id, move: h.boss === B.kit.id ? h.move : '', left: max(1, Math.round(B.hpk * 100)), phase: B.phase, t: B.t, wait: 2.5 }; });
-  BS.tick = (rdt) => { const l = BS.lost; if (!l || !P.dead) return; if ((l.wait -= rdt) > 0) return; if (!l.shown) { l.shown = true; HY.game.pause('bonedby'); } else HY.game.respawn(); }; // back in the game without a choice: that means giving up
+  HY.on('boned', () => { const B = BS.cur; if (!B || HY.might.on || B.loose) return; const h = BS.killer || {}; BS.lost = { id: B.kit.id, move: h.boss === B.kit.id ? h.move : '', left: max(1, Math.round(B.hpk * 100)), phase: B.phase, t: B.t, wait: 2.5 }; });
+  BS.tick = (rdt) => { const c = BS.cur; if (c && c.loose && !HY.might.on && (c.f.dead || !c.f.alive)) { BS.done(c); HY.hud.big('HELL YEAH!!!', '', `${c.kit.name} is history`); HY.audio.play('passed', { vol: 1.1, pri: true }); if (BS.more.length) { BS.cur = BS.more.pop(); HY.hud.boss(BS.cur.f); } }
+    for (let i = BS.more.length - 1; i >= 0; i--) { const m = BS.more[i]; if (m.f.dead || !m.f.alive) { BS.more.splice(i, 1); m.end(); HY.hud.big('HELL YEAH!!!', '', `${m.kit.name} is history`); } } // the sandbox can have several at once
+    const l = BS.lost; if (!l || !P.dead) return; if ((l.wait -= rdt) > 0) return; if (!l.shown) { l.shown = true; HY.game.pause('bonedby'); } else HY.game.respawn(); }; // back in the game without a choice: that means giving up
   // begin (or begin again) a fight from the guide or after a defeat
   BS.fight = (id, again) => {
-    const k = BS.KITS[id]; if (HY.missions.cur) HY.missions.abort(); if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); if (HY.game.fresh) HY.game.fresh(); BS.lost = null; const e = k.entry; P.spawn(e[0], e[1], e[2]); if (k.ready) k.ready();
+    const k = BS.KITS[id]; if (HY.sandbox.on) return HY.sandbox.boss(id); if (HY.missions.cur) HY.missions.abort(); if (HY.place.id !== 'city') HY.travel('city'); if (P.car) P.exitCar(); if (P.dragon) HY.dragon.dismiss(); if (HY.game.fresh) HY.game.fresh(); BS.lost = null; const e = k.entry; P.spawn(e[0], e[1], e[2]); if (k.ready) k.ready();
     if (again && BS.gear) { const g = BS.gear; Object.assign(HY.save.ammo, g.ammo); HY.save.shakes.splice(0, 99, ...g.shakes.map((s) => ({ ...s }))); P.armor = g.armor; HY.style.meter = g.meter; HY.shakes.sync(); P.equip(g.weapon); HY.shakes.leave(); } else BS.gear = null; HY.missions.begin(k.mission, { re: true, again: !!again });
   };
 })();

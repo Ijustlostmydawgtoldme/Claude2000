@@ -5,7 +5,7 @@
   const mk = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
   HY.mkCanvas = mk;
 
-  const NAMES = ['stone', 'brick', 'glass', 'deco', 'gothic', 'metal', 'shop', 'roof', 'plain', 'siding', 'shingle', 'asphalt', 'road', 'cross', 'walk', 'ash', 'plaza', 'plate', 'planks', 'rock', 'stain', 'crust'];
+  const NAMES = ['stone', 'brick', 'glass', 'deco', 'gothic', 'metal', 'shop', 'roof', 'plain', 'siding', 'shingle', 'asphalt', 'road', 'cross', 'walk', 'ash', 'plaza', 'plate', 'planks', 'rock', 'stain', 'crust', 'grid', 'hex'];
   HY.LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 
   // each painter fills colour (c) and light mask (m) canvases of size S
@@ -57,6 +57,12 @@
   P.stain = (c, m, S, r) => { // stained glass for the cathedral
     c.fillStyle = '#140c0c'; c.fillRect(0, 0, S, S); const cols = ['#ff3a10', '#ff8a10', '#ffd040', '#c0102a', '#ff5a20', '#802060']; const cx = S / 2, cy = S * 0.42; for (let ring = 0; ring < 4; ring++) { const n = 8 + ring * 6; for (let i = 0; i < n; i++) { const a0 = (i / n) * 6.283 + 0.06, a1 = ((i + 1) / n) * 6.283 - 0.03, r0 = S * (0.05 + ring * 0.095), r1 = r0 + S * 0.082, col = cols[(i + ring * 2) % 6]; for (const k of [c, m]) { k.beginPath(); k.arc(cx, cy, r0, a0, a1); k.arc(cx, cy, r1, a1, a0, true); k.closePath(); k.fillStyle = k === c ? col : '#fff'; k.fill(); } } } for (let i = 0; i < 10; i++) for (const k of [c, m]) { k.fillStyle = k === c ? cols[i % 6] : '#ddd'; k.fillRect((i * S) / 10 + 3, S * 0.86, S / 10 - 6, S * 0.12); } };
   P.crust = (c, m, S, r) => { c.fillStyle = '#120a08'; c.fillRect(0, 0, S, S); };
+  P.grid = (c, m, S, r) => { // the test island: a proper level designer's checkerboard, 4 m per field
+    const h = S / 2; for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { c.fillStyle = (x + y) % 2 ? '#4d5262' : '#282a35'; c.fillRect(x * h, y * h, h, h); c.fillStyle = (x + y) % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.035)'; c.fillRect((x + 0.06) * h, (y + 0.06) * h, h * 0.88, h * 0.88); }
+    speckle(c, S, r, 3500, 30, 90, [0.9, 0.95, 1.1]); for (const k of [c, m]) { k.strokeStyle = k === c ? 'rgba(80,190,210,.35)' : '#2a2a2a'; k.lineWidth = Math.max(1, S * 0.003); for (let i = 1; i < 8; i++) { if (i % 4 === 0) continue; k.beginPath(); k.moveTo((i * S) / 8, 0); k.lineTo((i * S) / 8, S); k.moveTo(0, (i * S) / 8); k.lineTo(S, (i * S) / 8); k.stroke(); } k.strokeStyle = k === c ? '#38e0f0' : '#fff'; k.lineWidth = S * 0.009; for (const i of [0, h, S]) { k.beginPath(); k.moveTo(i, 0); k.lineTo(i, S); k.moveTo(0, i); k.lineTo(S, i); k.stroke(); } } };
+  P.hex = (c, m, S, r) => { // Hell's arena: slabs of obsidian with fire between them (7 x 8 slabs so it tiles)
+    c.fillStyle = '#050303'; c.fillRect(0, 0, S, S); m.fillStyle = '#fff'; m.fillRect(0, 0, S, S); const w = S / 7, rh = S / 8; for (let y = -1; y < 9; y++) for (let x = -1; x < 8; x++) { const cx = (x + (((y % 2) + 2) % 2) * 0.5 + 0.5) * w, cy = (y + 0.5) * rh, k = 0.75 + HY.h2((x + 7) % 7, (y + 8) % 8) * 0.6; for (const q of [c, m]) { q.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + Math.PI / 6, e = q === c ? 0.545 : 0.535; q.lineTo(cx + Math.cos(a) * w * e, cy + Math.sin(a) * w * e * 0.985); } q.closePath(); if (q === c) { const g = q.createLinearGradient(cx - w * 0.5, cy - w * 0.5, cx + w * 0.5, cy + w * 0.5); g.addColorStop(0, `rgb(${70 * k},${52 * k},${54 * k})`); g.addColorStop(0.5, `rgb(${40 * k},${29 * k},${32 * k})`); g.addColorStop(1, `rgb(${24 * k},${16 * k},${18 * k})`); q.fillStyle = g; } else q.fillStyle = '#000'; q.fill(); } }
+    speckle(c, S, r, 4000, 14, 60, [1.1, 0.9, 0.9]); cracks(c, m, S, r, 7, 0.55); };
 
   HY.makeCityTex = (S, onLayer) => {
     const N = NAMES.length, data = new Uint8Array(S * S * 4 * N), [cc, c] = mk(S), [mc, m] = mk(S);
@@ -115,6 +121,11 @@
     ['chapel', 2, 1, (g, w, h) => { frame(g, w, h, '#120606', '#ff9040'); text(g, 'OUR LADY OF RAAAH', w / 2, h * 0.42, 62, F.goth, '#ffc080', 18, w - 60); text(g, 'SHOUTING SERVICE EVERY SUNDAY', w / 2, h * 0.77, 25, F.fat, '#ffe8d0', 0, w - 70); }],
     ['arena', 2, 1, (g, w, h) => { frame(g, w, h, '#160404', '#ff2020'); text(g, 'THE RIBCAGE', w / 2, h * 0.42, 86, F.metal, '#ff5030', 24, w - 60); text(g, 'TWO BONES ENTER. ONE BONE LEAVES.', w / 2, h * 0.77, 25, F.fat, '#ffd0b0', 0, w - 70); }],
     ['stunt', 2, 1, (g, w, h) => { frame(g, w, h, '#1a0a00', '#ffa020'); text(g, "HELL'S PLAYGROUND", w / 2, h * 0.42, 64, F.metal, '#ffb030', 20, w - 60); text(g, 'SEND IT. NO SEATBELTS. NO SKIN.', w / 2, h * 0.77, 25, F.fat, '#fff0d0', 0, w - 70); }],
+    ['island', 2, 2, (g, w, h) => { frame(g, w, h, '#041014', '#38e0f0'); text(g, 'TEST ISLAND', w / 2, h * 0.36, 84, F.metal, '#7ff4ff', 24, w - 60); text(g, 'BREAK ANYTHING. ESPECIALLY YOURSELF.', w / 2, h * 0.6, 27, F.fat, '#fff', 0, w - 70); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#ffb020' : '#101010'; g.fillRect(26 + (i * (w - 52)) / 16, h * 0.77, (w - 52) / 16, h * 0.12); } }],
+    ['boss', 2, 1, (g, w, h) => { frame(g, w, h, '#160404', '#ff2010'); text(g, 'BOSS ARENA', w / 2, h * 0.42, 84, F.metal, '#ff5030', 24, w - 60); text(g, 'ANY BOSS. ANY TIME. ANY SIZE.', w / 2, h * 0.77, 26, F.fat, '#ffd0b0', 0, w - 70); }],
+    ['range', 2, 1, (g, w, h) => { frame(g, w, h, '#041412', '#40ffd0'); text(g, 'SHOOTING RANGE', w / 2, h * 0.42, 70, F.metal, '#80ffe0', 20, w - 60); text(g, 'THEY HAVE NO HARD FEELINGS', w / 2, h * 0.77, 26, F.fat, '#e0fff6', 0, w - 70); }],
+    ['boom', 2, 1, (g, w, h) => { frame(g, w, h, '#1a0c00', '#ffb020'); text(g, 'BOOM CORNER', w / 2, h * 0.42, 80, F.metal, '#ffc040', 20, w - 60); text(g, 'NO SMOKING. SMOKING ALLOWED.', w / 2, h * 0.77, 26, F.fat, '#fff0d0', 0, w - 70); }],
+    ...[10, 20, 30, 40, 50, 60].map((n) => ['m' + n, 1, 1, (g, w, h) => { g.fillStyle = '#06100f'; g.fillRect(0, 0, w, h); text(g, `${n} M`, w / 2, h * 0.52, 84, F.fat, '#80ffe0', 10, w - 30); }]),
     ['oof', 1, 1, (g, w, h) => { frame(g, w, h, '#100', '#ff4020'); text(g, 'OOF', w / 2, h / 2, 90, F.fat, '#ff6040', 18, w - 50); }],
     ['pressf', 1, 1, (g, w, h) => { frame(g, w, h, '#0a0a0a', '#fff'); text(g, 'PRESS F', w / 2, h * 0.38, 54, F.fat, '#fff', 6, w - 50); text(g, 'TO PAY RESPECTS', w / 2, h * 0.7, 22, F.fat, '#bbb', 0, w - 50); }],
   ];

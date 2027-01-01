@@ -93,7 +93,7 @@
     float th = vFx.x * 1.25 - .12; if (n < th) discard; hyEdge = smoothstep(th + .16, th, n);
   }
   vec3 hyBase = mix(vMA.rgb, vMA.rgb * vTint.rgb, vMA.a);
-  float hyBone = step(.5, vMB.w), hyMetal = vMB.x, hyRough = vMB.y;
+  float hyBone = step(.75, vMB.w), hyFur = step(.3, vMB.w) - hyBone, hyMetal = vMB.x, hyRough = vMB.y;
   if (hyBone > .5) {
     hyTri(vOP * HY_DETAIL_SCALE, vON);
     vec3 dark = hyBase * vec3(.10, .065, .045), light = hyBase * vec3(1.75, 1.72, 1.6) + .03;
@@ -102,12 +102,15 @@
     c = mix(c, light, clamp(smoothstep(.0, .55, vSh.y) * .62 + smoothstep(.55, .95, hyDet.a) * .28, 0., 1.) * dirt);
     c = mix(c, dark * .5, clamp(smoothstep(-.12, -.7, vSh.y) * .8 + hyDet.b * .86, 0., 1.));
     hyBase = c; hyRough = clamp(hyRough + hyDet.b * .25 - smoothstep(.5, .9, hyDet.a) * .16, .2, 1.);
+  } else if (hyFur > .5) { // hair: thousands of thin strands running down the body, lighter where they catch the light
+    hyTri(vOP * vec3(7.4, 1.5, 7.4), vON); float strand = smoothstep(.18, .85, hyDet.a) * .55 + smoothstep(-.35, .35, hyGrad.x + hyGrad.z) * .45;
+    hyBase *= mix(.35, 1., vSh.x) * (.45 + 1.5 * strand * strand); hyBase += vec3(.012, .010, .013) * strand * vSh.x; hyRough = .82 - .22 * strand; hyDet.b = 0.;
   } else { hyBase *= mix(.42, 1., vSh.x); hyBase = mix(hyBase, hyBase * 1.35 + .012, smoothstep(.15, .8, vSh.y) * .5); }
   hyBase = mix(hyBase, vec3(.055, .045, .04), hyEdge * .92);
   diffuseColor.rgb = hyBase;
   `;
   const fragNormal = /* glsl */ `
-  if (hyBone > .5) { vec3 gv = vO2V * hyGrad; normal = normalize(normal - 2.1 * (gv - dot(gv, normal) * normal)); }
+  if (hyBone + hyFur > .5) { vec3 gv = vO2V * hyGrad; normal = normalize(normal - (2.1 + hyFur * .7) * (gv - dot(gv, normal) * normal)); }
   `;
   const fragEmis = /* glsl */ `
   totalEmissiveRadiance += vMA.rgb * vMB.z * (.85 + .15 * sin(uTime * 7. + vOP.x * 9.));
@@ -115,7 +118,7 @@
     { vec3 rv = reflect(-normalize(vViewPosition), normal); vec3 sk = mix(vec3(.10, .02, .03), vec3(1.25, .50, .20), smoothstep(-.25, .85, rv.y)) + vec3(1.6, 1.2, .9) * pow(max(rv.y * .8 + rv.z * .35, 0.), 14.); totalEmissiveRadiance += sk * (hyBone > .5 ? .03 : .05 + hyMetal * .5) * mix(vec3(1.), hyBase * 1.4, hyMetal) * (1. - hyRough * .7) * hyAO; }
   #endif
   { vec3 vv = normalize(vViewPosition); float fr = pow(1. - clamp(dot(vv, normal), 0., 1.), 3.2);
-    totalEmissiveRadiance += uRim * uRimPow * fr * hyAO * (.35 + .65 * clamp(normal.y * .5 + .6, 0., 1.)) * (hyBase * 1.6 + .05);
+    totalEmissiveRadiance += uRim * uRimPow * fr * hyAO * (.35 + .65 * clamp(normal.y * .5 + .6, 0., 1.)) * (hyBase * 1.6 + .05 + hyFur * .10);
     totalEmissiveRadiance += vTint.rgb * vTint.a * (.25 + 1.5 * fr);
     totalEmissiveRadiance += vec3(1., .72, .42) * vFx.y * (.22 + .9 * fr);
     float pulse = .72 + .28 * sin(uTime * 5. + vOP.y * 14. + vFx.z * 40.);
@@ -150,7 +153,7 @@
       const list = HY.models.materials, A = [], B = [], c = new THREE.Color();
       for (let i = 0; i < 32; i++) {
         const m = list[i] || list[0]; c.set(m.c);
-        A.push(new THREE.Vector4(c.r, c.g, c.b, m.p)); B.push(new THREE.Vector4(m.m, m.r, m.e, m.name === 'bone' || m.name === 'stone' ? 1 : 0));
+        A.push(new THREE.Vector4(c.r, c.g, c.b, m.p)); B.push(new THREE.Vector4(m.m, m.r, m.e, m.name === 'bone' || m.name === 'stone' ? 1 : m.name === 'fur' ? 0.5 : 0));
       }
       U.uMatA.value = A; U.uMatB.value = B;
       U.uDetail.value = HY.makeBoneDetail(q.detail || 512); U.uNoise.value = HY.makeNoise(256);
@@ -175,7 +178,7 @@
   // Immediate-mode instancing: clear every frame, add() what is visible, then flush().
   class Batch {
     constructor(scene, geo, mat, cap, { shadow = true, receive = true } = {}) {
-      this.cap = cap; this.n = 0;
+      this.cap = cap; this.n = 0; this.miss = 0; // more: where to put what does not fit (the simpler model), without it the batch grows
       const g = new THREE.BufferGeometry(); // own attributes, shared vertex data
       g.setIndex(geo.index); for (const k of ['position', 'normal', 'shade', 'uv']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -186,10 +189,14 @@
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = receive; m.count = 0; m.matrixAutoUpdate = false;
       this.mat = m.instanceMatrix.array; scene.add(m);
     }
-    begin() { this.n = 0; }
+    begin() { if (this.miss) { if (!this.more) this.grow(Math.min(6000, Math.ceil((this.cap + this.miss) * 1.4))); this.miss = 0; } this.n = 0; }
+    grow(cap) { // a hundred skeletons at once: more room than planned
+      const m = this.mesh, g = m.geometry, big = (s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage(THREE.DynamicDrawUsage); return a; };
+      m.dispose(); m.instanceMatrix = big(16); this.mat = m.instanceMatrix.array; g.setAttribute('iTint', (this.tint = big(4))); g.setAttribute('iFx', (this.fx = big(4))); this.cap = cap;
+    }
     // e: 16 matrix numbers; tint rgb + glow; dissolve, flash, seed, heat
     add(e, r = 1, g = 1, b = 1, glow = 0, dis = 0, flash = 0, seed = 0, heat = 0) {
-      const n = this.n; if (n >= this.cap) return -1;
+      const n = this.n; if (n >= this.cap) { this.miss++; return this.more ? this.more().add(e, r, g, b, glow, dis, flash, seed, heat) : -1; }
       this.mat.set(e, n * 16); const o = n * 4, t = this.tint.array, f = this.fx.array;
       t[o] = r; t[o + 1] = g; t[o + 2] = b; t[o + 3] = glow; f[o] = dis; f[o + 1] = flash; f[o + 2] = seed; f[o + 3] = heat;
       return this.n++;

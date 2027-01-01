@@ -18,10 +18,10 @@
   M.fail = (why) => { const r = M.cur; if (!r) return; M.cur = null; clean(r); M.lock = 4; if (!P.dead) { HY.hud.big('MISSION FAILED', 'small', why); HY.audio.play('denied', { vol: 1 }); } else HY.later(0.1, () => 0); HY.emit('missionfail', r.def.id); HY.game.music(); };
   M.abort = () => { if (M.cur) M.fail('You walked away.'); };
   M.avail = () => M.LIST.filter((m) => (m.side || !HY.save.done[m.id]) && (m.need || []).every((n) => HY.save.done[n])); M.refresh = () => { HY.hud.blips = HY.hud.blips.filter((b) => !b.mission); for (const m of M.avail()) HY.hud.blips.push({ x: m.x, z: m.z, c: m.side ? '#c8a0ff' : '#ffd24a', t: m.icon || 'M', edge: !m.side, mission: true, m }); }; M.next = () => M.avail().find((m) => !m.side);
-  M.init = () => { M.refresh(); HY.on('use', () => { if (M.nearStart) M.begin(M.nearStart.id); }); };
+  M.init = () => { M.refresh(); HY.on('use', () => { if (M.nearStart && !HY.cat.waiting) M.begin(M.nearStart.id); }); };
   M.update = (dt, rdt) => {
     M.nearStart = null; M.lock = (M.lock || 0) - dt; for (const b of HY.hud.blips) if (b.mission) b.hide = !!M.cur; const r = M.cur;
-    if (!r) { if (P.dead || M.lock > 0) return; for (const m of M.avail()) { if (hypot(P.x - m.x, P.z - m.z) < 3.2 && abs(P.y - HY.terrain(m.x, m.z)) < 4) { M.nearStart = m; if (P.car || P.dragon) HY.hud.hint('Get out to talk', 1); else HY.hud.prompt(`Press [E]: ${m.name}`); } } return; }
+    if (!r) { if (P.dead || M.lock > 0 || HY.place.id !== 'city') return; for (const m of M.avail()) { if (hypot(P.x - m.x, P.z - m.z) < 3.2 && abs(P.y - HY.terrain(m.x, m.z)) < 4) { M.nearStart = m; if (P.car || P.dragon) HY.hud.hint('Get out to talk', 1); else HY.hud.prompt(`Press [E]: ${m.name}`); } } return; }
     r.time += dt; if (r.timed) { r.left -= dt; HY.hud.objective(r.def.name, `${r.text}  \u00B7  *${floor(max(0, r.left) / 60)}:${HY.pad2(floor(max(0, r.left)) % 60)}*`.replace(/\*/g, '')); if (r.left <= 0) { M.fail('Too slow.'); return; } } if (r.every) { r.every(dt); if (M.cur !== r) return; }
     if (typeof r.wait === 'number') { r.wait -= dt; if (r.wait > 0) return; } else if (typeof r.wait === 'function' && !r.wait(dt)) return; if (P.dead) return; const n = r.gen.next(); if (M.cur !== r) return; if (n.done) M.pass(); else r.wait = n.value === undefined ? 0 : n.value;
   };

@@ -13,7 +13,7 @@
   // height of the bare ground (city slab, shore, volcano with its highway)
   const highway = (z) => { const t = clamp((-430 - z) / 270, 0, 1), a = 0.3; return (112 * (t < a ? (t * t) / (2 * a) : t - a / 2)) / (1 - a / 2); }; // eases out of the city, then climbs steadily
   M.highway = highway;
-  const terrain = (HY.terrain = (x, z) => {
+  const town = (x, z) => {
     const ax = abs(x), az = abs(z);
     if (ax <= 392 && az <= 392) { if (M.inCanal(x, z)) return -7; return M.onRoad(x, z) ? 0 : 0.14; }
     const dx = max(ax - 392, 0), dz = max(az - 392, 0), D = sqrt(dx * dx + dz * dz), vx = x - M.VX, vz = z - M.VZ, r = sqrt(vx * vx + vz * vz);
@@ -25,7 +25,10 @@
       const cx = -168 + smooth(-430, -640, z) * 70, cq = abs(x - cx); if (z > -640 && cq < 26) { const k = (1 - smooth(9, 24, cq)); h = min(h, h * (1 - k) - 7 * k); if (q < hw + 6) h = max(h, highway(z)); }
     }
     return h;
-  });
+  };
+  // Other places lie far out in the same lava sea, beyond z = 1500 (see places.js). Each brings its own ground: { x, z, r, ground(dx, dz) }
+  const LANDS = (HY.lands = []), far = (x, z) => { for (const l of LANDS) { const dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz < l.r * l.r) return l.ground(dx, dz); } return -14; };
+  const terrain = (HY.terrain = (x, z) => (z > 1500 ? far(x, z) : town(x, z)));
 
   const CELL = 24, OFFS = 48, W = 96; // grid covers +-1150 m
   const cells = new Map(), boxes = [];
@@ -41,6 +44,9 @@
   };
   World.remove = (b) => { b.on = false; for (const l of cells.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } const i = boxes.indexOf(b); if (i >= 0) boxes.splice(i, 1); World.version++; };
   const at = (x, z) => cells.get(key(floor(x / CELL), floor(z / CELL)));
+  // take many boxes out at once (a flattened house) and put them back later
+  World.drop = (l) => { const s = new Set(l); for (const b of s) b.on = false; for (const c of cells.values()) for (let i = c.length - 1; i >= 0; i--) if (s.has(c[i])) c.splice(i, 1); for (let i = boxes.length - 1; i >= 0; i--) if (s.has(boxes[i])) boxes.splice(i, 1); World.version++; };
+  World.back = (l) => { for (const b of l) { if (b.on) continue; b.on = true; const ex = abs(b.c) * b.hx + abs(b.s) * b.hz, ez = abs(b.s) * b.hx + abs(b.c) * b.hz; for (let i = floor((b.cx - ex) / CELL); i <= floor((b.cx + ex) / CELL); i++) for (let j = floor((b.cz - ez) / CELL); j <= floor((b.cz + ez) / CELL); j++) { const k = key(i, j); let q = cells.get(k); if (!q) cells.set(k, (q = [])); q.push(b); } boxes.push(b); } World.version++; };
   World.near = at; World.discs = []; // round platforms that come and go: {x, z, r, y}
   const topAt = (b, lz) => (b.slope ? b.slope[0] + (b.slope[1] - b.slope[0]) * clamp((lz + b.hz) / (2 * b.hz), 0, 1) : b.y1);
 
@@ -100,25 +106,25 @@
   World.clear = (ax, ay, az, bx, by, bz) => { const dx = bx - ax, dy = by - ay, dz = bz - az, l = sqrt(dx * dx + dy * dy + dz * dz) || 1; return World.ray(ax, ay, az, dx / l, dy / l, dz / l, l, true) >= l - 0.05; };
 
   // ---- navigation: flow field around the player so hundreds of enemies can path for free ----
-  const NC = 3.5, NW = 232, NO = -406; // cells over the city and its shoulders
-  const solid = new Uint8Array(NW * NW), flow = new Int16Array(NW * NW), queue = new Int32Array(NW * NW); let built = -1; const nav = (HY.nav = { solid, flow, NC, NW, NO, px: 1e9, pz: 1e9 });
+  const NC = 3.5, NW = 232; let NX = -406, NZ = -406; // cells over the place we are in and its shoulders
+  const solid = new Uint8Array(NW * NW), flow = new Int16Array(NW * NW), queue = new Int32Array(NW * NW); let built = -1; const nav = (HY.nav = { solid, flow, NC, NW, px: 1e9, pz: 1e9 }); nav.center = (x, z) => { NX = x - 406; NZ = z - 406; built = -1; flow.fill(0); };
   nav.build = () => {
     built = World.version; solid.fill(0);
-    for (const b of boxes) { if (b.tag === 'small' || b.y0 > 1.6 || b.slope) continue; const ex = abs(b.c) * b.hx + abs(b.s) * b.hz + 0.3, ez = abs(b.s) * b.hx + abs(b.c) * b.hz + 0.3; if (b.y1 - max(0, terrain(b.cx, b.cz)) < 0.9) continue;
-      for (let j = floor((b.cz - ez - NO) / NC); j <= floor((b.cz + ez - NO) / NC); j++) for (let i = floor((b.cx - ex - NO) / NC); i <= floor((b.cx + ex - NO) / NC); i++) { if (i < 0 || j < 0 || i >= NW || j >= NW) continue; const x = NO + (i + 0.5) * NC - b.cx, z = NO + (j + 0.5) * NC - b.cz, lx = x * b.c - z * b.s, lz = x * b.s + z * b.c; if (abs(lx) < b.hx + 0.9 && abs(lz) < b.hz + 0.9) solid[j * NW + i] = 1; } }
-    for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) if (terrain(NO + (i + 0.5) * NC, NO + (j + 0.5) * NC) < -1) solid[j * NW + i] = 2;
+    for (const b of boxes) { if (abs(b.cz - NZ - 406) > 440 || abs(b.cx - NX - 406) > 440) continue; if (b.tag === 'small' || b.y0 > 1.6 || b.slope) continue; const ex = abs(b.c) * b.hx + abs(b.s) * b.hz + 0.3, ez = abs(b.s) * b.hx + abs(b.c) * b.hz + 0.3; if (b.y1 - max(0, terrain(b.cx, b.cz)) < 0.9) continue;
+      for (let j = floor((b.cz - ez - NZ) / NC); j <= floor((b.cz + ez - NZ) / NC); j++) for (let i = floor((b.cx - ex - NX) / NC); i <= floor((b.cx + ex - NX) / NC); i++) { if (i < 0 || j < 0 || i >= NW || j >= NW) continue; const x = NX + (i + 0.5) * NC - b.cx, z = NZ + (j + 0.5) * NC - b.cz, lx = x * b.c - z * b.s, lz = x * b.s + z * b.c; if (abs(lx) < b.hx + 0.9 && abs(lz) < b.hz + 0.9) solid[j * NW + i] = 1; } }
+    for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) if (terrain(NX + (i + 0.5) * NC, NZ + (j + 0.5) * NC) < -1) solid[j * NW + i] = 2;
   };
   nav.update = (x, z, radius = 34) => {
     if (built !== World.version) nav.build(); nav.px = x; nav.pz = z; flow.fill(0);
-    let ci = clamp(floor((x - NO) / NC), 0, NW - 1), cj = clamp(floor((z - NO) / NC), 0, NW - 1); if (solid[cj * NW + ci]) { let bd = 1e9, bi = ci, bj = cj; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < NW && b < NW && !solid[b * NW + a] && i * i + j * j < bd) { bd = i * i + j * j; bi = a; bj = b; } } ci = bi; cj = bj; }
+    let ci = clamp(floor((x - NX) / NC), 0, NW - 1), cj = clamp(floor((z - NZ) / NC), 0, NW - 1); if (solid[cj * NW + ci]) { let bd = 1e9, bi = ci, bj = cj; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < NW && b < NW && !solid[b * NW + a] && i * i + j * j < bd) { bd = i * i + j * j; bi = a; bj = b; } } ci = bi; cj = bj; }
     let head = 0, tail = 0; queue[tail++] = cj * NW + ci; flow[cj * NW + ci] = 1; const lim = radius;
     while (head < tail) { const k = queue[head++], d = flow[k], i = k % NW, j = (k / NW) | 0; if (d > lim * 1.6) continue; if (i > 0 && !flow[k - 1] && !solid[k - 1]) { flow[k - 1] = d + 1; queue[tail++] = k - 1; } if (i < NW - 1 && !flow[k + 1] && !solid[k + 1]) { flow[k + 1] = d + 1; queue[tail++] = k + 1; } if (j > 0 && !flow[k - NW] && !solid[k - NW]) { flow[k - NW] = d + 1; queue[tail++] = k - NW; } if (j < NW - 1 && !flow[k + NW] && !solid[k + NW]) { flow[k + NW] = d + 1; queue[tail++] = k + NW; } }
   };
   // direction toward the player along the flow field; false when off the field
   nav.dir = (x, z, out) => {
-    const i = floor((x - NO) / NC), j = floor((z - NO) / NC); if (i < 1 || j < 1 || i >= NW - 1 || j >= NW - 1) return false; const k = j * NW + i; let here = flow[k]; let bx = 0, bz = 0, best = here || 32000;
+    const i = floor((x - NX) / NC), j = floor((z - NZ) / NC); if (i < 1 || j < 1 || i >= NW - 1 || j >= NW - 1) return false; const k = j * NW + i; let here = flow[k]; let bx = 0, bz = 0, best = here || 32000;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const q = k + b * NW + a, f = flow[q]; if (!f) continue; if (a && b && (solid[k + a] || solid[k + b * NW])) continue; const c = f + (a && b ? 0.4 : 0); if (c < best) { best = c; bx = a; bz = b; } }
-    if (!bx && !bz) return false; const tx = NO + (i + 0.5 + bx) * NC - x, tz = NO + (j + 0.5 + bz) * NC - z, l = hypot(tx, tz) || 1; out.x = tx / l; out.z = tz / l; out.d = here; return true;
+    if (!bx && !bz) return false; const tx = NX + (i + 0.5 + bx) * NC - x, tz = NZ + (j + 0.5 + bz) * NC - z, l = hypot(tx, tz) || 1; out.x = tx / l; out.z = tz / l; out.d = here; return true;
   };
-  nav.open = (x, z) => { const i = floor((x - NO) / NC), j = floor((z - NO) / NC); return i >= 0 && j >= 0 && i < NW && j < NW && !solid[j * NW + i]; };
+  nav.open = (x, z) => { const i = floor((x - NX) / NC), j = floor((z - NZ) / NC); return i >= 0 && j >= 0 && i < NW && j < NW && !solid[j * NW + i]; };
 })();

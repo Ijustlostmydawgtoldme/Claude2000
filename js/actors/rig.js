@@ -47,7 +47,7 @@
       this.h = { on: false, w: 0, frame: 0, blade: false, fore: null, t: new Float32Array(9), c: new Float32Array(9) };
       this.sh = { on: false, w: 0, t: new Float32Array(6), c: new Float32Array(6) }; this.shM = new Float32Array(16); // shield held out in front
     }
-    reset() { for (let i = 0; i < NJ; i++) qset(this.t, i * 4, 0, 0, 0, 1); this.hipT[0] = this.hipT[1] = this.hipT[2] = 0; this.ik[0] = this.ik[1] = null; this.handL = this.handR = 0; this.h.on = this.sh.on = false; this.h.fore = null; }
+    reset() { for (let i = 0; i < NJ; i++) qset(this.t, i * 4, 0, 0, 0, 1); this.hipT[0] = this.hipT[1] = this.hipT[2] = 0; this.ik[0] = this.ik[1] = null; this.handL = this.handR = 0; this.h.on = this.sh.on = false; this.h.fore = null; this.palm = null; }
     set(j, x, y = 0, z = 0) { qEuler(this.t, j * 4, x, y, z); }
     keepLegs() { (this.lg = this.lg || new Float32Array(27)).set(this.t.subarray(40, 64)); this.lg[24] = this.hipT[0]; this.lg[25] = this.hipT[1]; this.lg[26] = this.hipT[2]; }
     backLegs() { this.t.set(this.lg.subarray(0, 24), 40); this.hipT[0] = this.lg[24]; this.hipT[1] = this.lg[25]; this.hipT[2] = this.lg[26]; }
@@ -92,6 +92,7 @@
       if (this.h.fore && this.h.on) { const f = this.h.fore; foreG[0] = f[0] + 0.028 + 0.05; foreG[1] = -(f[2] - 0.05) - 0.072; foreG[2] = f[1] - 0.075; foreG[3] = 9; this.ik[0] = foreG; }
       this.shieldGoal(alpha);
       fk(4); fk(5); this.arm(0, alpha, null); fk(6);
+      this.palmW = (this.palmW || 0) + ((this.palm ? 1 : 0) - (this.palmW || 0)) * min(1, alpha * 1.2); if (this.palm) this.palmL = this.palm; if (this.palmW > 0.02) { this.turnHand(6, 1); this.turnHand(9, -1); }
       for (let j = 10; j < NJ; j++) fk(j);
     }
     // blend the held item's placement and return the wrist target in world space
@@ -119,6 +120,12 @@
       const m = this.m, w = this.h.w, o = 144, s = sqrt(this.root[4] ** 2 + this.root[5] ** 2 + this.root[6] ** 2); let [dx, dy, dz] = gripD, [ux, uy, uz] = gripU;
       let l = 1 / (sqrt(dx * dx + dy * dy + dz * dz) || 1); dx *= l; dy *= l; dz *= l; l = ux * dx + uy * dy + uz * dz; ux -= dx * l; uy -= dy * l; uz -= dz * l; l = 1 / (sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= l; uy *= l; uz *= l;
       const b = this.h.blade, yx = b ? -ux : -dx, yy = b ? -uy : -dy, yz = b ? -uz : -dz, zx = b ? dx : ux, zy = b ? dy : uy, zz = b ? dz : uz, xx = yy * zz - yz * zy, xy = yz * zx - yx * zz, xz = yx * zy - yy * zx, B = [xx, xy, xz, 0, yx, yy, yz, 0, zx, zy, zz];
+      for (let i = 0; i < 11; i++) if (i % 4 !== 3) m[o + i] = m[o + i] * (1 - w) + B[i] * s * w;
+    }
+    // both hands held flat on purpose. palm = [fingers x y z, palm normal x y z] for the left hand in torso space, the right one mirrors it
+    turnHand(j, sd) {
+      const m = this.m, p = this.palmL, w = this.palmW, o = j * 16, s = sqrt(this.root[4] ** 2 + this.root[5] ** 2 + this.root[6] ** 2), v = (x, y, z, k) => (m[16 + k] * x * sd + m[20 + k] * y + m[24 + k] * z) / s; let yx = -v(p[0], p[1], p[2], 0), yy = -v(p[0], p[1], p[2], 1), yz = -v(p[0], p[1], p[2], 2), l = 1 / (sqrt(yx * yx + yy * yy + yz * yz) || 1); yx *= l; yy *= l; yz *= l;
+      let xx = -sd * v(p[3], p[4], p[5], 0), xy = -sd * v(p[3], p[4], p[5], 1), xz = -sd * v(p[3], p[4], p[5], 2); l = xx * yx + xy * yy + xz * yz; xx -= yx * l; xy -= yy * l; xz -= yz * l; l = 1 / (sqrt(xx * xx + xy * xy + xz * xz) || 1); xx *= l; xy *= l; xz *= l; const B = [xx, xy, xz, 0, yx, yy, yz, 0, xy * yz - xz * yy, xz * yx - xx * yz, xx * yy - xy * yx];
       for (let i = 0; i < 11; i++) if (i % 4 !== 3) m[o + i] = m[o + i] * (1 - w) + B[i] * s * w;
     }
     shieldGoal(alpha) {
@@ -227,6 +234,7 @@
   // melee swings: u in 0..1. kinds: 0-2 punches, 3-4 sword slashes, 6 overhead slam, 7 shield bash
   Po.swing = (r, u, kind) => {
     r.jaw(kf(u, 0, 0.05, 0.3, 0.45, 0.7, 0.4, 1, 0.05)); r.legL(0.3, 0.16, 0.15, 0.4, 0.1); r.legR(-0.22, 0.18, 0.25, 0.3, 0.3); r.hips(0, -0.07, 0);
+    if (kind >= 8) { const k = kf(u, 0, 0, 0.16, 0, 0.42, 1, 0.6, 1, 1, 0), hi = kind === 9 ? kf(u, 0, 0.3, 0.2, 1, 0.34, 1, 0.44, 0.15, 1, 0) : 0; r.torso(kf(u, 0, 0, 0.22, kind === 9 ? -0.45 : -0.22, 0.44, kind === 9 ? 0.5 : 0.25, 1, 0), 0, 0); r.head(-0.05, 0, 0); r.hips(0, kf(u, 0, -0.03, 0.25, 0.02, 0.45, kind === 9 ? -0.2 : -0.09, 1, -0.03), 0); Po.clapAt(r, 0, k, hi, 1.15); return; }
     if (kind === 0 || kind === 1) {
       const S = kind ? -1 : 1; r.torso(0.14, S * kf(u, 0, 0, 0.25, -0.5, 0.45, 0.65, 0.7, 0.5, 1, 0), 0); r.head(-0.05, -S * kf(u, 0, 0, 0.25, -0.3, 0.45, 0.5, 1, 0), 0);
       const f = kf(u, 0, 0.5, 0.25, 0.1, 0.45, 1.55, 0.7, 1.3, 1, 0.3), o = kf(u, 0, 0.2, 0.25, 0.3, 0.45, 0.5, 1, 0.25), e = kf(u, 0, 1.6, 0.25, 2.15, 0.45, 0.04, 0.7, 0.7, 1, 1.1);
@@ -303,6 +311,7 @@
   const DOOT_L = [0.075, -0.2, 0.27, 2], DOOT_R = [-0.075, -0.12, 0.34, 2];
   // dance moves used for the party truce and the dance emote
   Po.dance = (r, t, style = 0) => {
+    if (style === 4) return Po.clap(r, t); // somebody started a slow clap
     const b = t * 2.1 * PI, s = sin(b), c = cos(b), h = abs(sin(b)); r.jaw(0.15 + 0.2 * h);
     if (style === 0) { r.hips(0.09 * s, -0.09 + 0.06 * h, 0, 0, 0.3 * s, 0.1 * s); r.torso(0.05, -0.35 * s, -0.12 * s); r.head(0.2 * h, 0.25 * s, 0.12 * s); r.armL(1.7 + 0.5 * s, 0.5, 0.2, 1.4 + 0.4 * c); r.armR(1.7 - 0.5 * s, 0.5, 0.2, 1.4 - 0.4 * c); r.legL(0.15 + 0.2 * s, 0.22, 0.3, 0.35 + 0.25 * s, 0.1); r.legR(0.15 - 0.2 * s, 0.22, 0.3, 0.35 - 0.25 * s, 0.1); r.handL = r.handR = 2; }
     else if (style === 1) { r.hips(0, -0.18 + 0.1 * h, 0, 0, 0, 0); r.torso(0.25, 0, 0.16 * s); r.head(-0.1 + 0.45 * h, 0, 0); r.armL(0.55, 0.9 + 0.4 * s, 0, 1.7); r.armR(0.55, 0.9 - 0.4 * s, 0, 1.7); r.legL(0.5 + 0.35 * s, 0.35, 0.3, 0.9, 0.2); r.legR(0.5 - 0.35 * s, 0.35, 0.3, 0.9, 0.2); }
@@ -321,6 +330,16 @@
   };
   Po.toast = (r, t) => { const s = sin(t * 2.5) * 0.06; r.hips(0, -0.03, 0, 0, 0.15, 0); r.torso(-0.08, 0.1, 0.05 + s * 0.5); r.head(-0.25, 0.1, s); r.jaw(0.35 + 0.15 * sin(t * 6)); r.legL(0.1, 0.15, 0.3, 0.15); r.legR(-0.05, 0.16, 0.3, 0.12, 0.15); r.armR(2.45 + s, 0.25, 0, 0.35); r.armL(0.1, 0.35, 0.5, 1.2); r.handL = 2; };
   Po.hellyeah = (r, t) => { const b = t * 2.4, h = abs(sin(b * PI)); r.hips(0, -0.16 + 0.05 * h, 0, 0, 0, 0); r.torso(-0.25 + 0.2 * h, 0, 0); r.head(-0.35 + 0.5 * h, 0, 0); r.jaw(0.55); r.legL(0.25, 0.4, 0.3, 0.5, 0.1); r.legR(0.05, 0.42, 0.4, 0.45, 0.25); r.armL(2.3 - 0.4 * h, 0.75, 0, 0.55); r.armR(2.3 - 0.4 * h, 0.75, 0, 0.55); r.handL = r.handR = 2; };
+
+  // the clapping cat. k: 0 = arms wide open, 1 = palms together. high: 0 at the belly, 1 over the head
+  const CL = [0, 0, 0, 1], CR = [0, 0, 0, 1], PALM = [0, 0, 0, 0, 0, 0];
+  Po.clapAt = (r, t, k, high = 0, wide = 1) => {
+    const e = k * k * (3 - 2 * k), o = 1 - e, x = 0.03 + 0.36 * wide * o, y = lerp(lerp(0.2, 0.27, o), lerp(0.66, 0.6, o), high), z = lerp(0.36, 0.26 - 0.04 * wide, o) - 0.08 * high; CL[0] = x; CR[0] = -x; CL[1] = CR[1] = y; CL[2] = CR[2] = z; r.ik[0] = CL; r.ik[1] = CR;
+    r.armL(1 + high, 0.4 + 0.5 * o, 0.2, 1); r.armR(1 + high, 0.4 + 0.5 * o, 0.2, 1); PALM[0] = 0.55 * o; PALM[1] = lerp(0.62, 1, high) + 0.25 * o; PALM[2] = lerp(0.8, 0.25, high) * (1 - 0.35 * o); PALM[3] = -1; PALM[4] = 0.25 * o; PALM[5] = 0.55 * o; r.palm = PALM; r.handL = r.handR = 1;
+  };
+  Po.clap = (r, t, bps = 1.9, high = 0) => { // clapping along, leaning into every single one
+    const u = (t * bps) % 1, k = u < 0.24 ? smooth(0, 0.22, u) : 1 - smooth(0.3, 0.72, u), b = sin(t * bps * PI); r.hips(0.02 * b, -0.05 - 0.02 * k, 0, 0.05, 0.05 * b, 0.03 * b); r.legL(0.12, 0.16, 0.25, 0.2, 0.05); r.legR(-0.06, 0.18, 0.35, 0.18, 0.18); r.torso(-0.1 + 0.16 * k, 0.05 * b, 0.05 * b); r.head(-0.08 + 0.14 * k, 0.06 * sin(t * 0.9), 0.09 * b); r.jaw(0.1 * (1 - k)); Po.clapAt(r, t, k, high); return k;
+  };
 
   HY.J = J; HY.NJ = NJ; HY.Rig = Rig; HY.poses = Po; HY.kf = kf;
 })();

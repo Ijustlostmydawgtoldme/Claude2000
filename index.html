@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>HELL YEAH!!!</title>
-<meta name="claude:search" content="HELL YEAH!!! is a 3D free-roam action game in the browser. You play a badass evil skeleton in Los Huesos, a burning city full of evil skeletons: steal cars, jump off a volcano, ride a bone dragon, dodge wanted skulls, run missions and use meme powers such as FUS RO DAH, a snap that dusts half the city, the shield-banging RAAAH emote and a Yummers poke that turns enemies into throwable milkshakes. Chill, Normal and Hell difficulty. It has a New Year's Eve countdown event and works with keyboard and mouse or touch. Similar to an open-world crime sandbox like GTA.">
+<meta name="claude:search" content="HELL YEAH!!! is a 3D free-roam action game in the browser. You play a badass evil skeleton in Los Huesos, a burning city full of evil skeletons: steal cars, jump off a volcano, ride a bone dragon, dodge wanted skulls, run missions and use meme powers such as FUS RO DAH, a snap that dusts half the city, the shield-banging RAAAH emote and a Yummers poke that turns enemies into throwable milkshakes. Chill, Normal and Hell difficulty. A clapping black cat with sunglasses can take you down to Hell for 100 levels, and a sandbox mode makes you omnipotent with hellfire powers on a test island. It has a New Year's Eve countdown event and works with keyboard and mouse or touch. Similar to an open-world crime sandbox like GTA.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#140403">
 <link rel="stylesheet" href="css/fonts.css">
@@ -30,6 +30,7 @@
   <div id="bc">
     <div id="speed" hidden><b>0</b><small>MPH</small><div class="bar ni"><i></i></div></div>
     <div id="hell"><div id="hellbar"><i></i><span>HELL YEAH</span></div><small id="hellkey"></small></div>
+    <div id="powers" hidden></div>
     <div id="cools"></div>
   </div>
   <div id="area"></div>
@@ -51,6 +52,9 @@
   <div id="stick" hidden><i></i></div>
   <button data-act="pause" class="tb sm" id="tpause" aria-label="Pause">II</button>
   <button data-act="map" class="tb sm" id="tmap">MAP</button>
+  <button data-act="omni" class="tb sm god" id="tomni" hidden>GOD</button>
+  <button data-act="grip" class="tb sm god" id="tgrip" hidden>GRAB</button>
+  <button data-act="again" class="tb sm god" id="tagain" hidden>AGAIN</button>
   <div id="tfoot">
     <button data-act="fire" class="tb xl" id="tfire">HIT</button><button data-act="jump" class="tb lg" id="tjump">JUMP</button><button data-act="enter" class="tb md" id="tenter">ENTER</button><button data-act="shout" class="tb md hot" id="tshout">FUS</button><button data-act="snap" class="tb md" id="tsnap">SNAP</button><button data-act="weapon" class="tb md" id="tweapon">WEAPON</button><button data-act="aim" class="tb md" id="taim">BLOCK</button><button data-act="grenade" class="tb md" id="tgren">BOMB</button><button data-act="emote" class="tb md" id="temote">EMOTE</button><button data-act="dragon" class="tb md" id="tdragon">DRAGON</button><button data-act="yum" class="tb md yum" id="tyum">YUM</button><button data-act="use" class="tb md go" id="tuse" hidden>USE</button><button data-act="hell" class="tb lg fire" id="thell" hidden>HELL YEAH</button>
   </div>
@@ -87,6 +91,7 @@
 <script src="js/world/textures.js"></script>
 <script src="js/world/collide.js"></script>
 <script src="js/world/city.js"></script>
+<script src="js/world/places.js"></script>
 <script src="js/world/sky.js"></script>
 <script src="js/world/props.js"></script>
 <script src="js/game/fx.js"></script>
@@ -101,12 +106,18 @@
 <script src="js/game/boss-tibia.js"></script>
 <script src="js/game/boss-skin.js"></script>
 <script src="js/game/boss-king.js"></script>
+<script src="js/game/mutants.js"></script>
 <script src="js/game/vehicles.js"></script>
 <script src="js/game/police.js"></script>
 <script src="js/game/dragon.js"></script>
 <script src="js/game/emotes.js"></script>
 <script src="js/game/yummers.js"></script>
 <script src="js/game/aura.js"></script>
+<script src="js/game/hellfire.js"></script>
+<script src="js/game/cat.js"></script>
+<script src="js/game/might.js"></script>
+<script src="js/game/sandbox.js"></script>
+<script src="js/game/omni.js"></script>
 <script src="js/game/faces.js"></script>
 <script src="js/game/hud.js"></script>
 <script src="js/game/shops.js"></script>

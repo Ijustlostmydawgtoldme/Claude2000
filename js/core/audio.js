@@ -30,6 +30,7 @@
   // distance and pan for a point in the world
   const place = (x, y, z, ref) => { const c = HY.R.cam, m = c.matrixWorld.elements, dx = x - c.position.x, dy = y - c.position.y, dz = z - c.position.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); return { d, g: ref / (ref + Math.max(0, d - ref * 0.5) * 1.15), p: clamp(((dx * m[0] + dy * m[1] + dz * m[2]) / (d + 1.2)) * 0.8, -0.9, 0.9) }; };
   A.play = (name, o = {}) => {
+    if (A.hush && !o.pri) return null; // hundreds of things break at once: only the big bang counts
     if (!A.ready || ctx.state !== 'running') return null; const now = ctx.currentTime; if (now - (last[name] || -1) < (o.gap === undefined ? 0.028 : o.gap)) return null; if (voices > 34 && !o.pri) return null;
     let g = o.vol === undefined ? 1 : o.vol, pan = 0, d = 0; if (o.x !== undefined) { const q = place(o.x, o.y || 0, o.z, o.ref || 11); g *= q.g; pan = q.p; d = q.d; } if (g < 0.012) return null; const b = typeof name === 'string' ? get(name) : name; if (!b) return null; last[name] = now;
     const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.slow === false ? 1 : 0.55 + 0.45 * A.slow); v.gain.value = g; let node = s; if (d > 34) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = clamp(15000 - d * 78, 700, 15000); node.connect(f); node = f; } node.connect(v);

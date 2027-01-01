@@ -13,7 +13,7 @@
     for (const p of HY.city.props) Props.add(p.type, p.x, p.y, p.z, p.yaw, p.s, p.tint);
     for (const l of HY.city.lamps) Props.add('lamp', l[0], l[1], l[2], l[3]);
     const count = {}; for (const p of Props.list) count[p.type] = (count[p.type] || 0) + 1; const far = Q.name === 'low' ? 0.5 : Q.name === 'medium' ? 0.7 : 1;
-    for (const t in count) { INFO[t].R = INFO[t].range * far; Props.batches[t] = [0, 1].map((l) => new HY.Batch(scene, HY.models.geo(t, l + Q.lodBias), HY.mats.sculpt, Math.min(count[t], l ? 260 : 40), { shadow: Q.shadows })); }
+    for (const t in count) { INFO[t].R = INFO[t].range * far; Props.batches[t] = [0, 1].map((l) => new HY.Batch(scene, HY.models.geo(t, l + Q.lodBias), HY.mats.sculpt, l ? Math.min(count[t], 260) + 120 : 40, { shadow: Q.shadows })); const [a, b] = Props.batches[t]; a.more = () => b; }
     // pools of light under the lamps, painted as additive discs
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = (Props.poolMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uTime: HY.uniforms.uTime }, vertexShader: 'varying vec2 v; varying float d; void main(){ v = uv - .5; vec4 p = viewMatrix * instanceMatrix * vec4(position, 1.); d = -p.z; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec2 v; varying float d; uniform float uTime; void main(){ float r = length(v) * 2.; float a = pow(max(1. - r, 0.), 2.) * smoothstep(210., 60., d); gl_FragColor = vec4(vec3(1.25, .36, .05) * a * .5 * (.93 + .07 * sin(uTime * 9.)), 1.); }' }));
     Props.pools = new THREE.InstancedMesh(g, m, 420); Props.pools.frustumCulled = false; Props.pools.count = 0; Props.pools.renderOrder = 1; scene.add(Props.pools);
@@ -24,12 +24,12 @@
   Props.dead = [];
   Props.refresh = (cx, cz) => {
     Props.dirty = false; const B = Props.batches; for (const t in B) { B[t][0].begin(); B[t][1].begin(); } const pl = Props.pools; let n = 0;
-    for (const p of Props.list) { if (!p.on) continue; const d = HY.dist2(p.x, p.z, cx, cz), i = p.info; if (d > i.R * i.R) continue; const l = d < i.lod * i.lod ? 0 : 1; if (B[p.type][l].add(p.m, p.tint[0], p.tint[1], p.tint[2], 0, 0, 0, p.x) < 0 && !l) B[p.type][1].add(p.m, p.tint[0], p.tint[1], p.tint[2]);
+    for (const p of Props.list) { if (!p.on) continue; const d = HY.dist2(p.x, p.z, cx, cz), i = p.info; if (d > i.R * i.R) continue; const l = d < i.lod * i.lod ? 0 : 1; B[p.type][l].add(p.m, p.tint[0], p.tint[1], p.tint[2], 0, 0, 0, p.x);
       if (p.type === 'lamp' && n < 420) { const a = pl.instanceMatrix.array, o = n++ * 16, s = 11, wx = p.x + Math.sin(p.yaw) * 1.15, wz = p.z + Math.cos(p.yaw) * 1.15; a.fill(0, o, o + 16); a[o] = s; a[o + 5] = 1; a[o + 10] = s; a[o + 12] = wx; a[o + 13] = 0.17; a[o + 14] = wz; a[o + 15] = 1; } }
-    pl.count = n; pl.instanceMatrix.needsUpdate = true; for (const t in B) { B[t][0].end(); B[t][1].end(); }
+    pl.count = n; pl.instanceMatrix.needsUpdate = true; for (const t in B) { B[t][0].end(); B[t][1].end(); if (B[t][1].miss) Props.dirty = true; }
   };
   // visit standing props near a point
   Props.each = (x, z, r, fn) => { for (let i = Math.floor((x - r) / CS); i <= Math.floor((x + r) / CS); i++) for (let j = Math.floor((z - r) / CS); j <= Math.floor((z + r) / CS); j++) { const l = Props.grid.get(i * 4096 + j); if (l) for (const p of l) if (p.on && HY.dist2(p.x, p.z, x, z) < (r + p.info.r) ** 2) fn(p); } };
   Props.smash = (p, vx, vy, vz, by) => { if (!p.on) return; p.on = false; p.respawn = 45; Props.dead.push(p); Props.dirty = true; HY.emit('smash', p, vx, vy, vz, by); };
-  Props.hurt = (p, dmg, vx, vy, vz, by) => { p.hp -= dmg; if (p.hp <= 0) Props.smash(p, vx, vy, vz, by); };
+  Props.hurt = (p, dmg, vx, vy, vz, by) => { p.hp -= HY.sandbox.big(dmg, by, p); if (p.hp <= 0) Props.smash(p, vx, vy, vz, by); };
 })();

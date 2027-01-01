@@ -32,4 +32,5 @@ export const MATERIALS = [
   { name: 'denim', c: '#22304d', m: 0, r: 0.78, e: 0, p: 0 },
   { name: 'hair', c: '#120c0b', m: 0.1, r: 0.42, e: 0, p: 0 },
   { name: 'print', c: '#17100e', m: 0, r: 0.6, e: 0, p: 0 },
+  { name: 'fur', c: '#0f0c0e', m: 0, r: 0.6, e: 0, p: 1 },
 ];

@@ -2,22 +2,24 @@
 'use strict';
 (() => {
   const HY = window.HY, S = HY.sunDir;
-  const Sky = (HY.sky = { night: 0, lightning: 0, wind: 1 });
+  const Sky = (HY.sky = { night: 0, hell: 0, lightning: 0, wind: 1 }); // night: party night in the city, hell: 1 while we are down there
   Sky.init = (scene, q) => {
-    const U = HY.uniforms, u = { uTime: U.uTime, uNoise: U.uNoise, uNight: (U.uNight = U.uNight || { value: 0 }), uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(1, 0.3, 0) }, sun: { value: S } };
+    const U = HY.uniforms, u = { uTime: U.uTime, uNoise: U.uNoise, uNight: (U.uNight = U.uNight || { value: 0 }), uHell: (U.uHell = { value: 0 }), uFlash: { value: 0 }, uMoon: { value: 1 }, uFlashDir: { value: new THREE.Vector3(1, 0.3, 0) }, sun: { value: S } };
     Sky.u = u;
     const dome = (Sky.dome = new THREE.Mesh(new THREE.SphereGeometry(q.far * 0.9, 40, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: u, defines: q.skyHQ ? { HQ: 1 } : {},
       vertexShader: 'varying vec3 p; void main(){ p = position; vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; }',
-      fragmentShader: `varying vec3 p; uniform sampler2D uNoise; uniform float uTime, uNight, uFlash; uniform vec3 sun, uFlashDir;
+      fragmentShader: `varying vec3 p; uniform sampler2D uNoise; uniform float uTime, uNight, uHell, uFlash; uniform vec3 sun, uFlashDir; uniform float uMoon;
         float n(vec2 u){ return texture2D(uNoise, u).b; }
         void main(){ vec3 d = normalize(p); float y = max(d.y, 0.); float sd = max(dot(d, sun), 0.);
           vec3 hor = mix(vec3(1.15, .30, .045), vec3(.36, .055, .07), uNight), mid = mix(vec3(.42, .045, .010), vec3(.085, .012, .07), uNight), zen = mix(vec3(.07, .006, .006), vec3(.008, .004, .018), uNight);
+          hor = mix(hor, vec3(.62, .055, .010), uHell); mid = mix(mid, vec3(.15, .010, .006), uHell); zen = mix(zen, vec3(.022, .002, .004), uHell);
           vec3 c = mix(hor, mid, smoothstep(0., .22, y)); c = mix(c, zen, smoothstep(.16, .8, y));
-          float vg = max(dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(-.06, 0., -1.))), 0.); c += vec3(1.3, .34, .05) * pow(vg, 16.) * exp(-y * 7.) * .7;
+          float vg = max(dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(-.06, 0., -1.))), 0.); c += vec3(1.3, .34, .05) * pow(vg, 16.) * exp(-y * 7.) * .7 * (1. - uHell);
           // stars peek out on party night
           if (uNight > .05) { vec2 sv = d.xz / (d.y + .35) * 46.; vec2 id = floor(sv); float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5); float st = smoothstep(.12, .0, length(fract(sv) - .5 + (h - .5) * .5)) * step(.965, h); c += st * vec3(1., .86, .7) * uNight * smoothstep(.1, .4, y) * (1. + sin(uTime * 3. + h * 90.)); }
           vec2 uv = d.xz / (y + .16); float t = uTime * .0032;
+          if (uHell > .01) { float r0 = length(uv), a0 = uHell * (3.4 / (r0 * .55 + .5) + uTime * .055); uv = mat2(cos(a0), -sin(a0), sin(a0), cos(a0)) * uv; } // down there the clouds circle a drain
           float w = n(uv * .021 + t); float a = n(uv * .055 + vec2(t * 1.6, -t) + w * .22);
           #ifdef HQ
             a = a * .72 + texture2D(uNoise, uv * .17 + vec2(-t * 2.4, t * 3.) + w * .4).r * .28; float b = n(uv * .055 + vec2(t * 1.6, -t) + w * .22 + sun.xz * .018) * .72 + texture2D(uNoise, uv * .17 + vec2(-t * 2.4, t * 3.) + w * .4 + sun.xz * .03).r * .28;
@@ -25,13 +27,13 @@
             float b = n(uv * .055 + vec2(t * 1.6, -t) + w * .22 + sun.xz * .018);
           #endif
           float cl = smoothstep(.42 + uNight * .10, .72 + uNight * .08, a), edge = clamp((a - b) * 5. + .42, 0., 1.2);
-          vec3 lit = mix(vec3(1.35, .30, .03), vec3(2.6, .95, .16), pow(sd, 3.)), dk = vec3(.055, .010, .008); lit = mix(lit, lit * vec3(.32, .2, .42), uNight);
+          vec3 lit = mix(vec3(1.35, .30, .03), vec3(2.6, .95, .16), pow(sd, 3.)), dk = vec3(.055, .010, .008); lit = mix(lit, lit * vec3(.32, .2, .42), uNight); lit = mix(lit, lit * vec3(.8, .34, .3) + vec3(1.3, .16, .0) * exp(-length(uv) * .7), uHell);
           vec3 cc = mix(dk, lit, edge * edge * (.25 + .75 * exp(-y * 1.8))); cc += lit * exp(-y * 10.) * .3; float hz = smoothstep(0., .10, y); c = mix(c, cc, cl * hz * .94);
           // eclipse
           float ang = acos(clamp(dot(d, sun), -1., 1.)); vec3 sx = normalize(cross(vec3(0., 1., 0.), sun)), sy = cross(sun, sx); float aa = atan(dot(d, sy), dot(d, sx));
-          float ray = .55 + .45 * texture2D(uNoise, vec2(aa * .3183 * 1.5, uTime * .006)).r * 2.; float cor = exp(-max(ang - .066, 0.) * 15.) * ray; float disc = smoothstep(.069, .066, ang);
-          c += vec3(3.6, 1.35, .28) * cor * (1. - disc) * (1. - uNight * .55); c += vec3(1.1, .34, .05) * exp(-ang * 3.4) * .55 * (1. - uNight * .7); c = mix(c, vec3(.012, .002, .002), disc);
-          c += vec3(6., 3., 1.) * smoothstep(.0035, .0, abs(ang - .067)) * (.6 + .4 * ray);
+          float ray = .55 + .45 * texture2D(uNoise, vec2(aa * .3183 * 1.5, uTime * .006)).r * 2.; float cor = exp(-max(ang - .066, 0.) * 15.) * ray; float disc = smoothstep(.069, .066, ang) * uMoon;
+          c += vec3(3.6, 1.35, .28) * mix(vec3(1.), vec3(.8, .5, .4), uHell) * cor * (1. - disc) * (1. - uNight * .55); c += vec3(1.1, .34, .05) * exp(-ang * 3.4) * .55 * (1. - uNight * .7) * (1. - uHell * .6); c = mix(c, vec3(.012, .002, .002), disc);
+          c += vec3(6., 3., 1.) * smoothstep(.0035, .0, abs(ang - .067)) * (.6 + .4 * ray) * uMoon; c += vec3(9., 5.4, 2.1) * (1. - uMoon) * smoothstep(.074, .05, ang); // somebody took the moon: there is the sun
           // far mountains
           float az = atan(d.x, d.z); float m = n(vec2(az * .35, .31)) * .10 + n(vec2(az * 1.7, .77)) * .035 - .045; float mt = smoothstep(m + .004, m - .004, d.y); c = mix(c, mix(vec3(.16, .026, .012), vec3(.9, .24, .04), smoothstep(m, -.02, d.y) * .75), mt);
           c += vec3(1.5, .7, .5) * uFlash * (.12 + cl * pow(max(dot(d, uFlashDir), 0.), 7.) * 2.2);
@@ -80,17 +82,17 @@
 
   const v = new THREE.Vector3(); let nextBolt = 6;
   Sky.update = (dt, focus, cam) => {
-    const U = HY.uniforms, u = Sky.u; U.uNight.value = HY.damp(U.uNight.value, Sky.night, 0.7, dt); const N = U.uNight.value;
+    const U = HY.uniforms, u = Sky.u; U.uNight.value = HY.damp(U.uNight.value, Sky.hell ? 0 : Sky.night, 0.7, dt); U.uHell.value = HY.damp(U.uHell.value, Sky.hell, 1.5, dt); const N = U.uNight.value, H = U.uHell.value;
     // keep shadows on the action and snapped to texels so they do not shimmer
     const s = Sky.sun, r = Sky.range, tex = (2 * r) / (s.shadow.mapSize.x || 1024); v.copy(focus); v.x = Math.round(v.x / tex) * tex; v.z = Math.round(v.z / tex) * tex; v.y = Math.round(v.y / tex) * tex; s.target.position.copy(v); s.position.copy(v).addScaledVector(S, 190); s.target.updateMatrixWorld();
-    const M = HY.R.cam.matrixWorld.elements; Sky.lamp.target.position.set(0, 0, 0); Sky.lamp.position.set(M[8] - M[0] * 0.5, M[9] + 0.75, M[10] - M[2] * 0.5); s.intensity = (R0 = R0 || s.intensity) * (1 - N * 0.62); Sky.hemi.intensity = (H0 = H0 || Sky.hemi.intensity) * (1 - N * 0.3);
-    s.color.setRGB(1, 0.48 - N * 0.08, 0.2 + N * 0.12); HY.R.scene.fog.color.setRGB(0.225 - N * 0.15, 0.05 - N * 0.032, 0.03 + N * 0.03);
+    const M = HY.R.cam.matrixWorld.elements; Sky.lamp.target.position.set(0, 0, 0); Sky.lamp.position.set(M[8] - M[0] * 0.5, M[9] + 0.75, M[10] - M[2] * 0.5); s.intensity = (R0 = R0 || s.intensity) * (1 - N * 0.62 - H * 0.35); Sky.hemi.intensity = (H0 = H0 || Sky.hemi.intensity) * (1 - N * 0.3 - H * 0.3);
+    s.color.setRGB(1, 0.48 - N * 0.08 - H * 0.12, 0.2 + N * 0.12 - H * 0.06); HY.R.scene.fog.color.setRGB(0.225 - N * 0.15 + H * 0.05, 0.05 - N * 0.032 - H * 0.022, 0.03 + N * 0.03 - H * 0.016);
     Sky.lava.position.x = Math.round(cam.x / 100) * 100; Sky.lava.position.z = Math.round(cam.z / 100) * 100; Sky.embers.material.uniforms.px.value = HY.R.pr * HY.R.h / 720;
     nextBolt -= dt; if (nextBolt < 0) { nextBolt = HY.rand(9, 26); Sky.lightning = 1; u.uFlashDir.value.set(HY.rand(-1, 1), 0.32, HY.rand(-1, 1)).normalize(); HY.emit('thunder'); }
     Sky.lightning = Math.max(0, Sky.lightning - dt * 1.7); const L = Sky.lightning; u.uFlash.value = L * (0.55 + 0.45 * Math.sin(L * 43)) * (HY.save.opt.flash ? 1 : 0.25);
     for (const l of Sky.pts) if (l.life > 0) { l.life -= Math.max(dt, 0.004); const k = Math.max(0, l.life / l.max); l.intensity = l.peak * k * k; }
   };
-  let R0 = 0, H0 = 0;
+  let R0 = 0, H0 = 0; Sky.jump = () => { HY.uniforms.uHell.value = Sky.hell; HY.uniforms.uNight.value = Sky.hell ? 0 : Sky.night; }; // no slow fade when we arrive somewhere else
   // borrow a real light for an explosion or muzzle flash
   Sky.light = (x, y, z, color, power, life, dist = 34) => { const P = Sky.pts; if (!P.length) return; let b = P[0]; for (const l of P) if (l.life < b.life) b = l; b.position.set(x, y, z); b.color.set(color); b.peak = b.intensity = power; b.life = b.max = life; b.distance = dist; };
 })();
