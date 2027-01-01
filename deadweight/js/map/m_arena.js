@@ -7,7 +7,7 @@
   const SUN = [112, 34], fallen = (t) => smooth(0.62, 0.3, abs(DW.wrap(t - 3.95))) * (0.55 + 0.45 * noise2(t * 9, 3)); // where part of the seats has come down
   DW.addMap('arena', {
     name: 'The Silent Arena', text: 'Sand, broken columns, and seats that have been empty for a thousand years.', seed: 31, half: [A, B], grid: [70, 70], zone: [12, 7, 24], cam: 48, top: 30, border: false, sunR: 62, wind: [-1, 0.25, 0.4, 1], floor: 'sand', music: 'arena',
-    sound: { room: { t: 1.9, wet: 0.2, hi: 0.45, slap: [[0.13, 0.7], [0.2, 0.5]] }, air: { wind: [360, 0.04, 0.07] } }, view: [[-17.5, 2.9, -19], [3.5, 3.4, 4]], dust: [0.62, 0.48, 0.31], rock: [0.55, 0.45, 0.32],
+    sound: { room: { t: 1.9, wet: 0.2, hi: 0.45, slap: [[0.13, 0.7], [0.2, 0.5]] }, air: { wind: [360, 0.04, 0.07] } }, view: [[13, 3.6, -21], [-3, 2.9, 2]], dust: [0.62, 0.48, 0.31], rock: [0.55, 0.45, 0.32],
     sky: { sun: SUN, sunCol: 0xffdca6, sunK: 5.6, top: 0x1f5596, hor: 0xd9c5a2, low: 0xa98a5e, ground: 0xa8855a, groundK: 0.75, envK: 0.72, hemi: 0.35, hemiTop: 0x86a8d8, fog: [0.0036, 0.05, 0, 0.5], fogCol: 0xc9ab80, exposure: 0.98, glow: 0.7, disc: 24, cloud: 0xfff4e2, cloudS: 0xa9a5ac, cover: 0.3, puff: 1.1, soft: 0.4, curve: 0.42, sat: 1.05, grade: { lift: [0.004, 0.002, 0.006], gamma: [1, 0.995, 0.97], gain: [1.03, 1, 0.96] } },
     weather: [{ kind: 'dust', n: 1.1 }],
     build(k) {

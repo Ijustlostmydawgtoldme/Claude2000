@@ -1,7 +1,7 @@
 // What a fighter wants: whom to attack, how to get there, when to strike, shoot, use a power, step back.
 'use strict';
 (() => {
-  const DW = globalThis.DW, { V, phys: P, moves: A, world: W, shots: S, combat: C, body, clamp, rand, chance, wrap } = DW, { CHE, HEA } = body, { sin, cos, hypot, atan2, sqrt, max, min, abs, PI } = Math;
+  const DW = globalThis.DW, { V, phys: P, moves: A, world: W, shots: S, combat: C, reach: T, ragdoll: R, motor: M, body, clamp, rand, chance, wrap } = DW, { PEL, BEL, CHE, HEA, THL, THR } = body, { sin, cos, hypot, atan2, sqrt, max, min, abs, PI } = Math;
   const I = (DW.ai = {}), p0 = [0, 0, 0], ray = [0, 0, 0], eye = [0, 0, 0], te = [0, 0, 0];
   const SOLID = P.cat.WORLD | P.cat.PROP;
 
@@ -35,26 +35,53 @@
     u.think = (u.think || 0) - dt; if (u.think <= 0 || !u.target || u.target.dead || u.target.gone) { u.think = rand(0.25, 0.55); choose(u); } const t = u.target, D = u.def; if (!t) return atPeace(u, dt);
     const dx = t.p[0] - u.p[0], dz = t.p[2] - u.p[2], far = hypot(dx, dz), gap = (u.near = far - 0.2 * (u.size + t.size)), to = atan2(dx, dz); W.headAt(t, te); u.look = te.slice(); const sy = u.p[CHE * 3 + 1] + 0.19 * u.size, ty = t.mode === 'down' || t.mode === 'fall' ? t.p[1] : t.p[CHE * 3 + 1] + 0.05 * t.size; u.aimP = clamp(atan2(ty - sy, max(0.4, far)), -1.1, 1.1); u.alert = gap < 7 + u.size || D.shoot || u.act ? 1 : 0; u.dash = false;
     if (u.brain && u.brain(u, t, gap, dt)) return;
+    if (u.vault && flight(u)) { u.want[0] = u.want[1] = 0; return; }
     // a strike that is under way: step into it
-    const a = u.act; if (a) { const m = a.m; if (!m.whirl && !a.lock) u.face = to; let v = 0; if (m.live) { const k = a.k; if (k > m.live[0] - 0.22 && k < m.live[1] && gap > 0.35 * u.size) v = m.drive * sqrt(u.size) * a.speed * (gap > reach(u) * 0.7 ? 1.15 : 0.5); if (m.fast && v) u.dash = true; } else if (m.drive && a.k < (m.at || 1)) v = gap > 0.4 ? m.drive : 0; if (D.fly && v) v *= 1.3; u.want[0] = sin(u.h) * v; u.want[1] = cos(u.h) * v; return; }
+    const a = u.act; if (a) { const m = a.m; let v = 0, way = u.h; if (m.live) { const o = a.target && a.target !== t && !a.target.gone && !a.target.dead && a.target.bodies ? a.target : t; v = T.track(u, o, a); way = a.to; if (!m.whirl && !a.lock) u.face = a.to; if (m.fast) { if (a.k > m.live[0] - 0.22 && a.k < m.live[1] && gap > 0.35 * u.size) { v = m.drive * sqrt(u.size) * a.speed; u.dash = true; } } } else { if (!m.whirl && !a.lock) u.face = to; if (m.drive && a.k < (m.at || 1)) v = gap > 0.4 ? m.drive : 0; if (D.fly && v) v *= 1.3; } u.want[0] = sin(way) * v; u.want[1] = cos(way) * v; return; }
     if (power(u, t, gap, dt)) return;
     if (D.shoot && shooter(u, t, gap, to, far, dt)) return;
     fighter(u, t, gap, to, dt);
   };
   const reach = (u) => u.reach || (u.reach = (() => { const g = u.armed[0] && !(u.away && u.away[0]) ? u.weapon[0] : null; return (0.66 + (g && g.to > 0.2 ? g.to * 0.82 : 0)) * u.size + (u.def.reach || 0); })()); I.reach = reach; I.forget = (u) => { u.reach = 0; };
 
-  const fighter = (u, t, gap, to, dt) => {
-    const D = u.def, r = reach(u), down = t.mode === 'down' || t.mode === 'fall' || t.size < u.size * 0.6; u.face = to; const off = abs(wrap(to - u.h)), vel = (t.vx - u.vx) * sin(to) + (t.vz - u.vz) * cos(to), lead = gap + vel * 0.16; if (D.fly) u.fly = gap < 4 + r ? max(0.05, min(D.fly, t.p[1] - u.gy - 0.8 * t.size - 0.25 * u.size)) : D.fly;
-    // raise the guard when a blow is coming
-    if (D.block && !u.act && u.cdB !== W.tick && t.act && t.act.m.live && t.target === u && t.act.k < t.act.m.live[0] && gap < reach(t) + 0.6 && t.size < u.size * 1.8) { if (!t.act.seen) { t.act.seen = true; if (chance(D.block)) { A.start(u, 'guard', { speed: 1.1 }); u.cd = max(u.cd, 0.25); return; } } }
-    if (lead < r && off < 0.7 && u.cd <= 0) { strike(u, t, down); return; }
-    // spacing: close in, circle a little while waiting for the next blow
-    const best = r * (u.cd > 0.3 ? 0.95 : 0.72), v = u.speed * u.haste; if (gap > best + 0.25 * u.size) { const run = gap > r + 2.2 ? 1 : 0.62; go(u, to, v * run, dt); } else if (gap < best * 0.45 && u.cd > 0.2) go(u, to + PI, v * 0.35, dt); else { u.orb = (u.orb || 0) - dt; if (u.orb <= 0) { u.orb = rand(0.7, 1.8); u.orbD = chance(0.35) ? 0 : chance(0.5) ? 1 : -1; } go(u, to + (PI / 2) * u.orbD, u.orbD ? v * 0.25 : 0, dt); }
+  // ---- the next blow: which one, and on which spot ----
+  const LOW = ['stomp', 'kick', 'swat', 'pound', 'hammerfist'], able = (u, name) => { // what is left when the weapon is gone or something is broken
+    const D = u.def; if (u.armed[0] === false && u.weapon[0] && A.list[name] && A.list[name].w === 'r') name = DW.pick(['cross', 'hookL', 'kick', 'jab']); if (u.freeL && /L$|jab/.test(name)) name = u.armed[0] && D.weapon ? 'slash' : 'cross'; if ((u.broken[11] || u.broken[12]) && /kick|round|knee|stomp/.test(name)) name = 'cross'; if (u.broken[6] || u.broken[7]) name = u.freeL ? 'headbutt' : 'hookL'; return A.list[name] ? name : 'cross';
   };
-  const strike = (u, t, down) => {
-    const D = u.def, l = D.moves || ['slash', 'back']; let pool = l; if (down && !u.armed[0] && t.size < u.size * 2) pool = ['stomp']; else if (D.small && t.size < u.size * 0.55) pool = D.small; let name = DW.pick(pool); if (u.armed[0] === false && u.weapon[0] && A.list[name].w === 'r') name = DW.pick(['cross', 'hookL', 'kick', 'jab']); if (u.freeL && /L$|jab/.test(name)) name = u.armed[0] && D.weapon ? 'slash' : 'cross'; if (u.broken[11] || u.broken[12]) { if (/kick|round|knee|stomp/.test(name)) name = 'cross'; }
-    const g = u.guard; if (u.broken[6] || u.broken[7]) name = u.freeL ? 'headbutt' : 'hookL'; if (!A.list[name]) name = 'cross'; const sp = (D.swing || 1) * u.haste * rand(0.93, 1.08) / u.size ** 0.42; A.start(u, name, { speed: sp, target: t }); u.cd = A.list[name].t / sp + rand(0.15, 0.5) / (u.rate * u.haste); if (D.combo && chance(D.combo)) u.cd = A.list[name].t / sp;
-  }; I.strike = strike;
+  const plan = (u, t, now) => { // now: it has to be a strike that arrives from where he stands
+    const D = u.def, low = t.mode === 'down' || t.mode === 'fall', tiny = t.size < u.size * 0.55; let pool = D.moves || ['slash', 'back']; if (low && !u.armed[0] && t.size < u.size * 2) pool = ['stomp']; else if (D.small && tiny) pool = D.small; let best = null; const seen = {};
+    const look = (l, more) => { for (const n0 of l) { const n = able(u, n0), sp = n in seen ? seen[n] : (seen[n] = T.spot(u, t, n)); if (!sp) continue; const w = now ? T.when(u, t, n, sp, speedOf(u, D)) : 0, c = sp.cost + more + rand(0, 1.3) + (w < 0 ? 2.5 : w > 0 ? 1.5 : 0); if (!best || c < best.c) best = { ...sp, c, name: n }; } };
+    look(pool, 0); if (!best || best.off > 0.05) look(u.size > 1.9 && !u.armed[0] ? LOW : LOW.slice(0, 2), 0.6); if (!best) return (u.next = null); best.t = t; best.low = low; best.until = W.time + rand(0.7, 1.2); return (u.next = best);
+  }; I.plan = plan;
+  const speedOf = (u, D) => ((D.swing || 1) * u.haste) / u.size ** 0.42;
+  const blow = (u, t, n) => { // strikes now
+    const D = u.def, m = A.list[n.name], sp = speedOf(u, D) * rand(0.93, 1.08), a = A.start(u, n.name, { speed: sp, target: t }); T.mean(u, a, t, n); u.cd = m.t / sp + rand(0.15, 0.5) / (u.rate * u.haste); if (D.combo && chance(D.combo)) u.cd = m.t / sp; u.next = null; return a;
+  };
+  // ---- somebody nimble does not stay at a giant's shins: he jumps, and strikes where it hurts ----
+  const WORTH = { [HEA]: 1.5, [CHE]: 1.3, [BEL]: 0.9, [PEL]: 0.7, [THL]: 0.35, [THR]: 0.35 }, q0 = {};
+  const vault = (u, t) => {
+    const D = u.def, s = u.size, top = min(4.6, 1.25 * u.agile * sqrt(s)), pool = (D.moves || []).map((n) => able(u, n)).filter((n) => !/kick|knee|stomp|headbutt/.test(n) && T.row(u, n, 1.3, q0).can); if (!pool.length) return false; let b = null;
+    for (const c of C.caps(t)) { const w = WORTH[c.i]; if (!w || !R.attached(t, c.i)) continue; const need = (c.a[1] + c.b[1]) / 2 - u.gy - 1.32 * s; if (need < 0.5 || need > top) continue; const v = w + rand(0, 0.8); if (!b || v > b.v) b = { i: c.i, l: V.lerp([], c.c.a, c.c.b, 0.5), r: c.r, need, v }; } if (!b) return false;
+    const name = DW.pick(pool), m = A.list[name], q = T.row(u, name, 1.3, q0), sp = speedOf(u, D), up = sqrt((2 * (b.need + 0.12)) / 9.81), tc = (q.k * m.t) / sp, wait = max(0, tc - up * 0.94); T.at(u, t, b, te); const dx = te[0] + (t.vx || 0) * (up + wait) * 0.8 - u.p[0], dz = te[2] + (t.vz || 0) * (up + wait) * 0.8 - u.p[2], l = hypot(dx, dz) || 1, v = (l - q.best * s) / up; if (v < 0.4 || v > max(6.5, u.speed * u.haste * 1.3)) return false;
+    u.vault = { t, spot: b, name, speed: sp, up, best: q.best * s, jump: W.time + wait, strike: W.time + max(0, up * 0.94 - tc), end: W.time + up + wait + 0.2 }; u.vaultAt = W.time + rand(2.2, 4.5) / u.rate; u.next = null; return true;
+  };
+  const flight = (u) => { // the jump and the blow are timed so that the blow lands at the highest point
+    const f = u.vault, t = f.t; if (t.dead || t.gone || W.time > f.end || !R.attached(t, f.spot.i)) { u.vault = null; return false; } T.at(u, t, f.spot, te); const dx = te[0] + (t.vx || 0) * f.up * 0.8 - u.p[0], dz = te[2] + (t.vz || 0) * f.up * 0.8 - u.p[2], l = hypot(dx, dz) || 1; u.face = atan2(dx, dz); u.look = te.slice();
+    if (!f.up2 && W.time >= f.jump) { f.up2 = true; const v = clamp((l - f.best) / f.up, 0, 11); if (!M.leap(u, (dx / l) * v, 9.81 * f.up, (dz / l) * v)) { u.vault = null; return false; } W.fx('leap', { u, p: [u.p[0], u.gy, u.p[2]] }); }
+    if (!f.hit && W.time >= f.strike) { f.hit = true; const a = A.start(u, f.name, { speed: f.speed, target: t }); T.mean(u, a, t, f.spot); u.cd = a.m.t / f.speed + rand(0.2, 0.6) / u.rate; } if (f.up2 && f.hit) u.vault = null; return !u.act;
+  };
+  const fighter = (u, t, gap, to, dt) => {
+    const D = u.def, low = t.mode === 'down' || t.mode === 'fall', s = u.size, big = t.size > s * 1.6; let n = u.next; if (!n || n.t !== t || n.low !== low || W.time > n.until || !R.attached(t, n.i)) n = plan(u, t); if (!n) return; const sp = speedOf(u, D), w = T.when(u, t, n.name, n, sp), q = T.last, dir = (u.face = q.to), off = abs(wrap(dir - u.h)), l = q.l;
+    if (D.fly) { const r = reach(u); u.fly = gap < 4 + r ? max(0.05, big ? t.p[CHE * 3 + 1] - u.gy - 1.3 * s : min(D.fly, t.p[1] - u.gy - 0.8 * t.size - 0.25 * s)) : D.fly; } // who flies meets a giant at the height of his chest
+    // raise the guard when a blow is coming
+    if (D.block && !u.act && u.cdB !== W.tick && t.act && t.act.m.live && t.target === u && t.act.k < t.act.m.live[0] && gap < reach(t) + 0.6 && t.size < s * 1.8) { if (!t.act.seen) { t.act.seen = true; if (chance(D.block)) { A.start(u, 'guard', { speed: 1.1 }); u.cd = max(u.cd, 0.25); return; } } }
+    if (big && t.size > s * 1.9 && u.agile >= 1.5 && !D.fly && !low && u.cd <= 0.15 && off < 0.6 && !(u.leap > 0) && (u.vaultAt || 0) < W.time && vault(u, t)) return;
+    if (w === 0 && off < 0.7 && u.cd <= 0) { blow(u, t, n); return; }
+    // spacing: close in, circle a little while waiting for the next blow, step back when too close for it
+    const hold = (q.long ? q.best + 0.6 * q.long : q.best) + (u.cd > 0.3 ? 0.45 : 0), v = u.speed * u.haste, near = q.near + 0.12 * (q.far - q.near); if (l > hold + 0.12) { const run = gap > reach(u) + 2.2 ? 1 : 0.62; go(u, dir, v * run, dt); } else if (l < near && (u.cd > 0.15 || w === 1)) go(u, dir + PI, v * 0.5, dt); else { u.orb = (u.orb || 0) - dt; if (u.orb <= 0) { u.orb = rand(0.7, 1.8); u.orbD = chance(0.35) ? 0 : chance(0.5) ? 1 : -1; } go(u, dir + (PI / 2) * u.orbD, u.orbD ? v * 0.25 : 0, dt); }
+  };
+  // strikes at somebody at once (the fighter the player leads). With `step` it returns false when no strike would get there yet: step closer first
+  const strike = (u, t, step) => { if (t.dummy) { const D = u.def, n = able(u, DW.pick(D.moves || ['slash', 'back'])), sp = speedOf(u, D); u.cd = A.list[n].t / sp + 0.2; return A.start(u, n, { speed: sp, target: t }); } const n = plan(u, t, true); if (!n) return null; if (step && T.when(u, t, n.name, n, speedOf(u, u.def)) < 0) return false; return blow(u, t, n); }; I.strike = strike;
 
   // ---- shooters ----
   const shooter = (u, t, gap, to, far, dt) => {

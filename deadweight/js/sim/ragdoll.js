@@ -39,8 +39,13 @@
   };
   // strength of a muscle (hertz: how fast it pulls, drag: how much it resists when limp). Only talks to the engine when something changed.
   R.muscle = (u, i, hertz, drag) => { const j = u.joints[i]; if (!j) return; const K = B[i].joint.hinge ? P.hinge : P.ball; if (Math.abs(u.hzNow[i] - hertz) > 0.05) { K.hertz(j, hertz); u.hzNow[i] = hertz; } if (Math.abs(u.dragNow[i] - drag) > 0.05) { K.drag(j, drag); u.dragNow[i] = drag; } };
-  const t = [0, 0, 0, 1];
-  R.aimBall = (u, i, q) => { const j = u.joints[i]; if (!j) return; const J = B[i].joint; Q.mul(t, Q.mul(t, J.fac, q), J.fb); P.ball.target(j, t[0], t[1], t[2], t[3]); }; // q: this part seen from its parent
+  const t = [0, 0, 0, 1], now = [0, 0, 0, 1], qa = [0, 0, 0, 1], qb = [0, 0, 0, 1], roll = (q) => { const a = 2 * Math.atan2(q[2], q[3]); return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
+  // an upper arm never aims beyond the twist its shoulder allows, and never takes the short way through the forbidden side: it would push against the joint and hang there
+  const unwind = (u, i, J) => {
+    const o = u.q, a = B[i].up * 4, b = i * 4, L = J.twist - 0.12, want = roll(t); for (let n = 0; n < 4; n++) { qa[n] = o[a + n]; qb[n] = o[b + n]; } Q.mul(now, Q.mul(now, Q.conj(now, qa), qb), J.fb); Q.mul(now, J.fac, now); const is = roll(now); let to = want > L ? L : want < -L ? -L : want; if (Math.abs(to - is) > 2.5) to = is + Math.sign(to - is) * 1.6; if (Math.abs(to - want) < 0.01) return;
+    const h = (to - want) / 2; qa[0] = qa[1] = 0; qa[2] = Math.sin(h); qa[3] = Math.cos(h); Q.mul(t, t, qa);
+  };
+  R.aimBall = (u, i, q) => { const j = u.joints[i]; if (!j) return; const J = B[i].joint; Q.mul(t, Q.mul(t, J.fac, q), J.fb); if (i === UAL || i === UAR) unwind(u, i, J); P.ball.target(j, t[0], t[1], t[2], t[3]); }; // q: this part seen from its parent
   R.aimHinge = (u, i, a) => { const j = u.joints[i]; if (j) { const h = B[i].joint.hinge; P.hinge.target(j, a < h[0] ? h[0] : a > h[1] ? h[1] : a); } };
   // a joint gives way: the limb stays on but hangs loose
   R.snap = (u, i) => { const j = u.joints[i]; if (!j) return; (B[i].joint.hinge ? P.hinge : P.ball).loose(j); u.hzNow[i] = -1; };

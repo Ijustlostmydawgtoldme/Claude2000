@@ -27,13 +27,13 @@
 (function () {
   'use strict';
   var parts = [
-    ['vendor/three.bundle', 689, 'The eye'], ['vendor/box3d.bundle', 1480, 'The weight of things'], ['core/util', 10], ['body/skeleton', 9], ['body/rig', 3], ['data/model', 1104, 'The body'], ['data/fit', 29], ['data/balance', 3], ['view/model', 7],
-    ['sim/physics', 10, 'Muscles and bones'], ['sim/ragdoll', 7], ['sim/motor', 32], ['sim/moves', 31], ['sim/world', 11], ['sim/combat', 19], ['sim/shots', 12], ['sim/ai', 13], ['sim/powers', 23], ['sim/record', 11],
-    ['view/shape', 19, 'Cloth and steel'], ['view/dress', 36], ['view/gfx', 21], ['view/sky', 7], ['view/army', 23], ['view/cape', 12], ['view/stage', 5], ['view/paint', 19], ['view/fx', 42], ['view/magic', 94], ['view/camera', 19], ['view/cinema', 12],
-    ['map/surface', 14, 'Stone and earth'], ['map/kit', 26], ['map/break', 31], ['map/props', 21], ['map/nature', 22], ['map/map', 10], ['map/m_field', 12], ['map/m_city', 14], ['map/m_arena', 17], ['map/m_bridge', 16],
-    ['units/kit', 44, 'The fighters'], ['units/a_stock', 26], ['units/b_arch', 17], ['units/c_anime', 53], ['units/d_heroes', 70], ['units/e_action', 54], ['units/f_monsters', 58], ['data/words', 4], ['data/battles', 4],
-    ['data/sounds', 5, 'Drums and steel'], ['data/score', 20], ['sound/play', 13], ['sound/hear', 19], ['sound/music', 13],
-    ['game/store', 2], ['game/tailor', 4], ['game/place', 11], ['game/hero', 9], ['game/input', 11], ['game/ui', 30], ['game/main', 14]
+    ['vendor/three.bundle', 673, 'The eye'], ['vendor/box3d.bundle', 1445, 'The weight of things'], ['core/util', 10], ['body/skeleton', 8], ['body/rig', 3], ['data/model', 1078, 'The body'], ['data/fit', 28], ['data/balance', 2], ['data/aim', 57], ['view/model', 7],
+    ['sim/physics', 10, 'Muscles and bones'], ['sim/ragdoll', 7], ['sim/motor', 31], ['sim/moves', 31], ['sim/world', 11], ['sim/combat', 19], ['sim/reach', 8], ['sim/shots', 12], ['sim/ai', 18], ['sim/powers', 22], ['sim/record', 11],
+    ['view/shape', 18, 'Cloth and steel'], ['view/dress', 35], ['view/gfx', 20], ['view/sky', 7], ['view/army', 23], ['view/cape', 12], ['view/stage', 5], ['view/paint', 19], ['view/fx', 41], ['view/magic', 93], ['view/camera', 19], ['view/cinema', 11],
+    ['map/surface', 13, 'Stone and earth'], ['map/kit', 25], ['map/break', 30], ['map/props', 20], ['map/nature', 21], ['map/map', 11], ['map/m_field', 12], ['map/m_city', 13], ['map/m_arena', 16], ['map/m_bridge', 15], ['map/m_court', 38],
+    ['units/kit', 43, 'The fighters'], ['units/a_stock', 25], ['units/b_arch', 16], ['units/c_anime', 52], ['units/d_heroes', 68], ['units/e_action', 52], ['units/f_monsters', 56], ['data/words', 4], ['data/battles', 4],
+    ['data/sounds', 5, 'Drums and steel'], ['data/score', 16], ['sound/play', 12], ['sound/hear', 19], ['sound/music', 11],
+    ['game/store', 2], ['game/tailor', 3], ['game/place', 10], ['game/hero', 9], ['game/input', 10], ['game/ui', 30], ['game/main', 17]
   ], all = 0, got = 0, i, bar = document.getElementById('loadbar'), line = document.getElementById('loadline');
   for (i = 0; i < parts.length; i++) all += parts[i][1];
   window.loading = function (k, text) { bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, k)) + ')'; if (text) line.textContent = text; };

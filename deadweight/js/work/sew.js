@@ -1,7 +1,7 @@
 // Runs on its own thread: builds costumes, so that the picture never stops while a new fighter is prepared.
 'use strict';
 (() => {
-  const at = '../', files = ['core/util.js', 'body/skeleton.js', 'body/rig.js', 'data/model.js', 'data/fit.js', 'data/balance.js', 'view/model.js', 'sim/physics.js', 'sim/ragdoll.js', 'sim/motor.js', 'sim/moves.js', 'sim/world.js', 'sim/combat.js', 'sim/shots.js', 'sim/ai.js', 'sim/powers.js', 'view/shape.js', 'view/dress.js', 'units/kit.js', 'units/a_stock.js', 'units/b_arch.js', 'units/c_anime.js', 'units/d_heroes.js', 'units/e_action.js', 'units/f_monsters.js'];
+  const at = '../', files = ['core/util.js', 'body/skeleton.js', 'body/rig.js', 'data/model.js', 'data/fit.js', 'data/balance.js', 'view/model.js', 'sim/physics.js', 'sim/ragdoll.js', 'sim/motor.js', 'sim/moves.js', 'sim/world.js', 'sim/combat.js', 'sim/reach.js', 'sim/shots.js', 'sim/ai.js', 'sim/powers.js', 'view/shape.js', 'view/dress.js', 'units/kit.js', 'units/a_stock.js', 'units/b_arch.js', 'units/c_anime.js', 'units/d_heroes.js', 'units/e_action.js', 'units/f_monsters.js'];
   const list = []; let up = false, busy = false; const say = (m, t) => globalThis.postMessage(m, t || []);
   // pictures on the clothes, four in one
   const paint = (c) => { if (!c.decals.length) return null; const S = 256, cv = new OffscreenCanvas(S * 2, S * 2), g = cv.getContext('2d'), glow = [0, 0, 0, 0]; c.decals.forEach((d, i) => { if (i > 3) return; g.save(); g.beginPath(); g.rect((i & 1) * S, (i >> 1) * S, S, S); g.clip(); g.translate((i & 1) * S, (i >> 1) * S); d.draw(g, S); g.restore(); glow[i] = d.glow || 0; }); return { pic: cv.transferToImageBitmap(), glow }; };

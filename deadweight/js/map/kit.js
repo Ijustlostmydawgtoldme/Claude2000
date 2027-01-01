@@ -27,7 +27,7 @@
   const COLOR = `vec3 wn = normalize(vWN), wp = vFogW; float ma = kn(wp * .19 + 3.), mb = kn(wp * 1.07 + 7.), mc = kn(wp * vec3(5.3, 4.1, 5.3)); vec3 base; kUV = vUV; float hgt;
     #ifdef DW_GROUND
       kUV = wp.xz; vec2 av = (wp.xz - uArea.xy) * uArea.zw; vec3 w3 = texture2D(uMix, av).rgb; vec4 w = vec4(max(0., 1. - w3.r - w3.g - w3.b), w3); w += (vec4(ma, mb, 1. - ma, 1. - mb) - .5) * .5 * smoothstep(.0, .2, w) * smoothstep(1., .8, w); vec2 dx = dFdx(kUV), dy = dFdy(kUV); vec4 tx[4]; vec4 hw = vec4(0.);
-      for (int i = 0; i < 4; i++) { if (w[i] > .02) { int L = int(uGL[i] + .5); tx[i] = textureGrad(uSurf, vec3(kUV * uSize[L], float(L)), dx * uSize[L], dy * uSize[L]); hw[i] = w[i] * (.35 + tx[i].a); } else tx[i] = vec4(.5, .5, .5, .5); }
+      for (int i = 0; i < 4; i++) { if (w[i] > .02) { int L = int(uGL[i] + .5); float z = uSize[L] * uGW[i]; tx[i] = textureGrad(uSurf, vec3(kUV * z, float(L)), dx * z, dy * z); hw[i] = w[i] * (.35 + tx[i].a); } else tx[i] = vec4(.5, .5, .5, .5); }
       float mw = max(max(hw.x, hw.y), max(hw.z, hw.w)); hw = max(hw - mw + .22, vec4(0.)); hw /= dot(hw, vec4(1.)); base = vec3(0.); kR = 0.; kM = 0.; hgt = 0.; vec2 sl = vec2(0.);
       for (int i = 0; i < 4; i++) { float h = tx[i].a; base += hw[i] * mix(uGB[i].rgb, uGA[i].rgb, smoothstep(.12, .55, h)) * tx[i].b * 2.; kR += hw[i] * clamp(uGA[i].a + (.5 - h) * .2, .04, 1.); hgt += hw[i] * h; sl += hw[i] * (tx[i].xy * 2. - 1.); } kNm = vec3(sl, 1.); base *= .74 + .5 * mix(ma, mb, .35);
       vec4 pl = texture2D(uPlan, av); float pk = pl.a * smoothstep(.1, .45, hgt + (mc - .3) * .8 + pl.a * .4); base = mix(base, pl.rgb * (.8 + .4 * mb), pk); kR = mix(kR, .62, pk * .6);
@@ -47,7 +47,7 @@
     #ifndef DW_GROUND
       cv = uCover.a * (vT.w / 255.) * smoothstep(uCovR.x, uCovR.y, wn.y + (mb - .5) * .55 + (hgt - .5) * .25); base = mix(base, uCover.rgb * (.82 + .3 * mb), cv); kR = mix(kR, uCovR.z, cv); kM *= 1. - cv; kFlat = 1. - cv * .75; kE *= 1. - cv;
     #endif
-    if (uWet.x > 0.) { float up = smoothstep(.55, .95, wn.y); base *= 1. - uWet.x * (.28 + .2 * up); kR = mix(kR, .24, uWet.x * (.4 + .45 * up)); kPud = up * uWet.y * smoothstep(.5, .6, kn(wp * vec3(.31, 0., .31) + 5.) * .62 + kn(wp * vec3(1.3, 0., 1.3)) * .24 + (1. - hgt) * .2); base *= 1. - kPud * .55; kR = mix(kR, .035, kPud); kFlat *= 1. - kPud * .96; }
+    if (uWet.x > 0. && abs(vT.w - 1.) > .5) { float up = smoothstep(.55, .95, wn.y); base *= 1. - uWet.x * (.28 + .2 * up); kR = mix(kR, .24, uWet.x * (.4 + .45 * up)); kPud = up * uWet.y * smoothstep(.5, .6, kn(wp * vec3(.31, 0., .31) + 5.) * .62 + kn(wp * vec3(1.3, 0., 1.3)) * .24 + (1. - hgt) * .2); kPud *= smoothstep(95., 50., length(wp.xz)); base *= 1. - kPud * .55; kR = mix(kR, .035, kPud); kFlat *= 1. - kPud * .96; }
     diffuseColor.rgb = base;`;
   const NORMAL = `#ifdef DW_DETAIL
       { vec3 mn = vec3(kNm.xy * kFlat, 1.); if (kPud > .01 && uWet.z > 0.) mn.xy += rings(wp.xz, gT.x) * kPud * uWet.z * .5; vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition); vec2 s0 = dFdx(kUV), s1 = dFdy(kUV); vec3 p1 = cross(e1, normal), p0 = cross(normal, e0), tt = p1 * s0.x + p0 * s1.x, bb = p1 * s0.y + p0 * s1.y; float iv = max(dot(tt, tt), dot(bb, bb)); if (iv > 0.) { float k = inversesqrt(iv); normal = normalize(tt * (mn.x * k) + bb * (mn.y * k) + normal * max(mn.z, .25)); } }
@@ -72,9 +72,9 @@
   const col = (c) => (Array.isArray(c) ? c.map((x) => clamp(Math.round(x * 255), 0, 255)) : [(c >> 16) & 255, (c >> 8) & 255, c & 255]);
   class Batch {
     constructor(pieces) { this.n = 0; this.P = []; this.N = []; this.U = []; this.A = []; this.B = []; this.T = []; this.K = pieces ? [] : null; this.I = []; }
-    // o: { tex, a, b, r rough, m metal, e glow, cover 0..1, grime: [height where it is clean, strength] or number, uv(p, n) -> [u, v], turn, crease, size (bigger = larger pattern) }; at: { p, q, s }
+    // o: { tex, a, b, r rough, m metal, e glow, cover 0..1, dry: under a roof, rain and puddles leave it alone, grime: [height where it is clean, strength] or number, uv(p, n) -> [u, v], turn, crease, size (bigger = larger pattern) }; at: { p, q, s }
     add(g, o = {}, at, piece = 0) {
-      if (!g.n) g.finish(o.crease || 35); const { p, n, i } = g, L = o.layer !== undefined ? o.layer : SF.id[o.tex || 'plain'], a = col(o.a === undefined ? 0x888888 : o.a), b = col(o.b === undefined ? a.map((x) => (x / 255) * 0.5) : o.b), ro = Math.round((o.r === undefined ? 0.85 : o.r) * 255), me = Math.round((o.m || 0) * 255), e = Math.round(clamp((o.e || 0) / 24, 0, 1) * 255), co = Math.round((o.cover === undefined ? 1 : o.cover) * 255), zoom = 1 / (o.size || 1), ox = o.shift === undefined ? 0 : o.shift, seen = new Map(), gr = o.grime, P0 = at && at.p, q = at && at.q, s = (at && at.s) || 1, w = [0, 0, 0], m = [0, 0, 0];
+      if (!g.n) g.finish(o.crease || 35); const { p, n, i } = g, L = o.layer !== undefined ? o.layer : SF.id[o.tex || 'plain'], a = col(o.a === undefined ? 0x888888 : o.a), b = col(o.b === undefined ? a.map((x) => (x / 255) * 0.5) : o.b), ro = Math.round((o.r === undefined ? 0.85 : o.r) * 255), me = Math.round((o.m || 0) * 255), e = Math.round(clamp((o.e || 0) / 24, 0, 1) * 255), co = o.dry ? 1 : Math.round((o.cover === undefined ? 1 : o.cover) * 255), zoom = 1 / (o.size || 1), ox = o.shift === undefined ? 0 : o.shift, seen = new Map(), gr = o.grime, P0 = at && at.p, q = at && at.q, s = (at && at.s) || 1, w = [0, 0, 0], m = [0, 0, 0];
       for (let f = 0; f < i.length; f += 3) {
         const A = i[f] * 3, B = i[f + 1] * 3, C = i[f + 2] * 3; let ax = 1; if (!o.uv) { const ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2], X = abs(uy * vz - uz * vy), Y = abs(uz * vx - ux * vz), Z = abs(ux * vy - uy * vx); ax = Y >= X && Y >= Z ? 1 : X >= Z ? 0 : 2; }
         for (let c = 0; c < 3; c++) {
@@ -90,7 +90,7 @@
   }
   K.Batch = Batch;
 
-  // ---- ground ---- o: { h(x, z), half: [x, z], cell, layers: [{ tex, a, b, r }], mix(g), plan(g), area: metres covered by the painted pictures, px }
+  // ---- ground ---- o: { h(x, z), half: [x, z], cell, layers: [{ tex, a, b, r, size }], mix(g), plan(g), area: metres covered by the painted pictures, px }
   const sheet = (px, area, bg, draw) => { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, px, px); } const k = px / area; g.setTransform(k, 0, 0, k, px / 2, px / 2); if (draw) draw(g); return c; };
   const canvasTex = (c, srgb) => { const t = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.anisotropy = G.q.detail ? 8 : 2; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; return t; };
   K.canvasTex = canvasTex; K.sheet = sheet;
@@ -101,7 +101,7 @@
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { if (o.hole && o.hole((X[i] + X[i + 1]) / 2, (Z[j] + Z[j + 1]) / 2)) continue; const a = j * nx + i; I.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); const n = nx * nz; g.setAttribute('aUV', new T.BufferAttribute(new Float32Array(n * 2), 2)); for (const k of ['aA', 'aB', 'aT']) g.setAttribute(k, new T.BufferAttribute(new Uint8Array(n * 4), 4, k !== 'aT')); g.setIndex(new T.BufferAttribute(n < 65536 ? Uint16Array.from(I) : Uint32Array.from(I), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e5);
     const area = o.area || 2 * max(o.half[0], o.half[1]), px = o.px || (G.q.detail ? 2048 : 1024), u = { uMix: { value: canvasTex(sheet(o.mixPx || 1024, area, '#000', o.mix)) }, uPlan: { value: canvasTex(sheet(px, area, null, o.plan), true) }, uArea: { value: new Float32Array([-area / 2, -area / 2, 1 / area, 1 / area]) }, uGA: { value: new Float32Array(16) }, uGB: { value: new Float32Array(16) }, uGL: { value: new Float32Array(4) }, uGW: { value: new Float32Array(4) } };
-    for (let i = 0; i < 4; i++) { const l = o.layers[min(i, o.layers.length - 1)], A = col(l.a), B = col(l.b === undefined ? A.map((x) => (x / 255) * 0.55) : l.b), lin = (x) => Math.pow(x / 255, 2.2); u.uGA.value.set([lin(A[0]), lin(A[1]), lin(A[2]), l.r === undefined ? 0.92 : l.r], i * 4); u.uGB.value.set([lin(B[0]), lin(B[1]), lin(B[2]), 1], i * 4); u.uGL.value[i] = SF.id[l.tex]; }
+    for (let i = 0; i < 4; i++) { const l = o.layers[min(i, o.layers.length - 1)], A = col(l.a), B = col(l.b === undefined ? A.map((x) => (x / 255) * 0.55) : l.b), lin = (x) => Math.pow(x / 255, 2.2); u.uGA.value.set([lin(A[0]), lin(A[1]), lin(A[2]), l.r === undefined ? 0.92 : l.r], i * 4); u.uGB.value.set([lin(B[0]), lin(B[1]), lin(B[2]), 1], i * 4); u.uGL.value[i] = SF.id[l.tex]; u.uGW.value[i] = 1 / (l.size || 1); }
     const m = new T.Mesh(g, K.mat({ ground: true, mirror: !!o.mirror && G.q.mirror > 0, u })); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.tex = [u.uMix.value, u.uPlan.value]; m.userData.noMirror = !!o.mirror; K.put(m, { ground: true }); return m;
   };
   // the same hills for feet: only where fighters can get to

@@ -15,10 +15,10 @@ Open `index.html` through any web server (for example `npx serve`). There is no 
 | `js/units` | The fighters: costumes, weapons, powers |
 | `js/game` | Title, placing armies, controlling a fighter, settings, start-up |
 | `js/work` | Builds costumes on a second thread |
-| `js/data` | The body model, measurements, balance, names, ready battles |
+| `js/data` | The body model, measurements, balance, names, ready battles, and `aim.js`: where every strike of every fighter lands at five heights |
 | `js/sound` | The sound player, which event makes which sound, and the music player (notes in `js/data/score.js`) |
 | `assets/sound` | All sounds and instruments, made by `tools/make-sounds.py` from five short MP3 files and calculated sounds |
-| `tools` | Scripts that made `js/vendor`, `js/data/model.js` and the sounds |
+| `tools` | Scripts that made `js/vendor`, `js/data/model.js`, `js/data/aim.js` and the sounds. Run `node tools/aim.cjs` again after changing a strike, a weapon or a body size |
 
 ## Credits
 

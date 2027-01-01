@@ -30,7 +30,7 @@
   C.sweep = (dt) => {
     for (let n = 0; n < W.units.length; n++) {
       const u = W.units[n], act = u.act; if (!act || u.dead || u.held) { if (u.sw) u.sw[0].live = u.sw[1].live = false; continue; } const m = act.m; if (!m.live) continue;
-      const on = act.k >= m.live[0] && act.k <= m.live[1], sw = u.sw || (u.sw = [seg(), seg()]), which = m.w === 'both' ? (u.armed[0] && u.armed[1] ? ['r', 'l'] : ['fr', 'fl']) : m.whirl && u.armed[1] ? ['r', 'l'] : [m.left && m.w === 'kr' ? 'kl' : m.w];
+      const on = act.k >= m.live[0] && act.k <= (act.k1 || m.live[1]), sw = u.sw || (u.sw = [seg(), seg()]), which = m.w === 'both' ? (u.armed[0] && u.armed[1] ? ['r', 'l'] : ['fr', 'fl']) : m.whirl && u.armed[1] ? ['r', 'l'] : [m.left && m.w === 'kr' ? 'kl' : m.w];
       for (let k = 0; k < which.length; k++) { const s = sw[k]; V.copy(s.a0, s.a); V.copy(s.b0, s.b); const g = place(u, s, which[k]); if (on && s.live) strike(u, act, s, g, dt); else if (on) { if (!act.swung) { act.swung = true; W.fx('swing', { u, p: s.b.slice(), m, g }); } } s.live = on; }
       if (m.multi && on && act.done && W.time - act.lastHit > m.multi / act.speed) act.done.clear();
     }

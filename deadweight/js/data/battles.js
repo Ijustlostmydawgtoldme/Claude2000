@@ -14,6 +14,15 @@
     { name: 'The gate is open', text: 'Hell sends its best. He is already inside.', map: 'city', a: 'hellwalker, ghostofwar', b: 'pitlord, hellspear, werewolf:2, risen:12' },
     { name: 'Nine seconds', text: 'Two men who can stop the world, and one who always sees it coming.', map: 'city', a: 'standstill, looper', b: 'infinite, notary' },
     { name: 'Late in the forest', text: 'It is better not to look at any of them.', map: 'field', a: 'widower, contract, trophyhunter, thehood', b: 'tallman, lakeslasher, drowned, voidborn:2, host' },
+    { name: 'The games go on', text: 'Nobody is left in the seats. They fight anyway.', map: 'arena', a: 'gladiator:6, hoplite:4, archer:3', b: 'stoneguardian, werewolf' },
+    { name: 'No belts, no bells', text: 'Every school sent its best. Only the sand keeps score.', map: 'arena', a: 'wanderer, boxer:2, nakmuay, fencer', b: 'hellspear, grappler, bruiser:3, shinobi' },
+    { name: 'Ten thousand spears', text: 'A god stepped into the arena. Someone said yes.', map: 'arena', a: 'branded, themis', b: 'stormking' },
+    { name: 'The narrow place', text: 'If it crosses here, there is nothing behind them to stop it.', map: 'bridge', a: 'mage:4, knight:8, cleric:2, archer:4', b: 'pitlord' },
+    { name: 'The teacher and the mistake', text: 'Two of the old order against the one who hunted the rest.', map: 'bridge', a: 'plasmaknight:2', b: 'blackhelm' },
+    { name: 'One man, one bridge', text: 'The dead want to cross. He has not moved since morning.', map: 'bridge', a: 'branded', b: 'boneguard:12, risen:12, werewolf' },
+    { name: 'Seven shadows too many', text: 'The guards heard nothing. The gravel did.', map: 'court', a: 'samurai:6', b: 'shinobi:7' },
+    { name: 'They grew up together', text: 'Two friends who ran out of words.', map: 'court', a: 'foxvessel', b: 'stormheir' },
+    { name: 'Uninvited', text: 'Three strangers walked through the outer gate. The house is awake.', map: 'court', a: 'wanderer, yellowdragon, fencer', b: 'samurai:3, shinobi:2, yokozuna' },
     { name: 'Last one standing', text: 'Eight masters, no rules, rain.', map: 'city', a: 'hellspear, wanderer, yellowdragon, gargoyle', b: 'coldfront, stormheir, blackhelm, feral' },
   ];
   // 'id:n, id:n' -> [id, id, ...]
