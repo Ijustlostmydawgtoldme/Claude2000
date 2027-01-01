@@ -36,7 +36,7 @@
     const hf = b.b3CreateHeightField({ heights: hp, materialIndices: mp, scale: { x: c, y: 1, z: c }, countX: nx, countZ: nz, globalMinimumHeight: lo - 0.01, globalMaximumHeight: hi + 0.01, clockwiseWinding: false }); M._free(hp); M._free(mp);
     const body = P.body({ type: 0, p: [x0, 0, z0] }); tag(b.b3CreateHeightFieldShape(body, def(o), hf), o.tag); if (P.hf) b.b3DestroyHeightField(P.hf); P.hf = 0; P.hfNext = hf; return body;
   };
-  P.kill = (b) => B3().b3DestroyBody(b); P.killJoint = (j) => B3().b3DestroyJoint(j, true); P.untag = (id) => P.tags.delete(id);
+  P.kill = (b) => { const l = B3(); if (l.b3Body_IsValid(b)) l.b3DestroyBody(b); }; P.killJoint = (j) => { const l = B3(); if (l.b3Joint_IsValid(j)) l.b3DestroyJoint(j, true); }; P.untag = (id) => P.tags.delete(id);
   P.mass = (b) => B3().b3Body_GetMass(b);
 
   // ---- hot calls ----
@@ -55,7 +55,7 @@
   P.setType = (b, t) => M._w_b3Body_SetType(b, t); // 0 fixed, 1 moved by hand, 2 free
   P.wake = (b) => M._w_b3Body_SetAwake(b, 1);
   // muscles
-  P.ball = { target: (j, x, y, z, w) => { F[f] = x; F[f + 1] = y; F[f + 2] = z; F[f + 3] = w; M._w_b3SphericalJoint_SetTargetRotation(j, s); }, hertz: (j, h) => M._w_b3SphericalJoint_SetSpringHertz(j, h), damp: (j, d) => M._w_b3SphericalJoint_SetSpringDampingRatio(j, d), drag: (j, t) => M._w_b3SphericalJoint_SetMaxMotorTorque(j, t), loose: (j) => { M._w_b3SphericalJoint_EnableConeLimit(j, 0); M._w_b3SphericalJoint_EnableTwistLimit(j, 0); } };
+  P.ball = { target: (j, x, y, z, w) => { const l = Math.sqrt(x * x + y * y + z * z + w * w); if (!(l > 1e-6)) return; F[f] = x / l; F[f + 1] = y / l; F[f + 2] = z / l; F[f + 3] = w / l; M._w_b3SphericalJoint_SetTargetRotation(j, s); }, hertz: (j, h) => M._w_b3SphericalJoint_SetSpringHertz(j, h), damp: (j, d) => M._w_b3SphericalJoint_SetSpringDampingRatio(j, d), drag: (j, t) => M._w_b3SphericalJoint_SetMaxMotorTorque(j, t), loose: (j) => { M._w_b3SphericalJoint_EnableConeLimit(j, 0); M._w_b3SphericalJoint_EnableTwistLimit(j, 0); } };
   P.hinge = { target: (j, a) => M._w_b3RevoluteJoint_SetTargetAngle(j, a), hertz: (j, h) => M._w_b3RevoluteJoint_SetSpringHertz(j, h), damp: (j, d) => M._w_b3RevoluteJoint_SetSpringDampingRatio(j, d), drag: (j, t) => M._w_b3RevoluteJoint_SetMaxMotorTorque(j, t), loose: (j) => M._w_b3RevoluteJoint_EnableLimit(j, 0) };
   // a spring to the world: holds a body at an orientation with limited strength
   P.hold = (b, at) => B3().b3CreateMotorJoint(P.world, { base: { bodyIdA: P.ground, bodyIdB: b, localFrameB: { p: v3(at || [0, 0, 0]), q: q4([0, 0, 0, 1]) }, collideConnected: true }, linearHertz: 0, maxSpringForce: 0, maxVelocityForce: 0, maxVelocityTorque: 0, angularHertz: 8, angularDampingRatio: 4, maxSpringTorque: 0 });

@@ -21,7 +21,7 @@
   const seg = () => ({ a: [0, 0, 0], b: [0, 0, 0], a0: [0, 0, 0], b0: [0, 0, 0], r: 0.05, live: false });
   const LIMBS = { fr: [LAR, [0, -0.2, 0], [0, -0.38, 0], 0.075], fl: [LAL, [0, -0.2, 0], [0, -0.38, 0], 0.075], kr: [CAR, [0, -0.25, 0], [0, -0.47, 0.06], 0.1], kl: [CAL, [0, -0.25, 0], [0, -0.47, 0.06], 0.1], nr: [THR, [0, -0.3, 0], [0, -0.45, 0], 0.12], head: [HEA, [0, 0.1, 0.02], [0, 0.2, 0.06], 0.12] };
   const place = (u, s, w) => { // where the striking thing is right now
-    if (w === 'r' || w === 'l') { const k = w === 'l' ? 1 : 0, g = u.weapon[k]; if (!g || !u.armed[k] || (u.away && u.away[k])) return place(u, s, k ? 'fl' : 'fr'); W.hand(u, k, ho); const z = u.size; Q.rot(t3, ho.q, [0, g.from === undefined ? 0.1 : g.from, 0]); V.adds(s.a, ho.p, t3, z); Q.rot(t3, ho.q, [0, g.to, g.ez || 0]); V.adds(s.b, ho.p, t3, z); s.r = (g.r || 0.03) * z + 0.02; return g; }
+    if (w === 'r' || w === 'l') { const k = w === 'l' ? 1 : 0, g = u.weapon[k]; if (!g || !u.armed[k] || (u.away && u.away[k])) return place(u, s, k ? 'fl' : 'fr'); W.hand(u, k, ho); const z = u.size, f = g.from === undefined ? 0.1 : g.from, B2 = g.axis === 2; Q.rot(t3, ho.q, B2 ? [0, 0, f] : [0, f, 0]); V.adds(s.a, ho.p, t3, z); Q.rot(t3, ho.q, B2 ? [0, 0, g.to] : [0, g.to, g.ez || 0]); V.adds(s.b, ho.p, t3, z); s.r = (g.r || 0.03) * z + 0.02; return g; }
     if (w === 'shield') { W.hand(u, 1, ho); const g = u.shield || { rad: 0.3 }; Q.rot(t3, ho.q, [0.1, -g.rad * 0.7, -0.1]); V.adds(s.a, ho.p, t3, u.size); Q.rot(t3, ho.q, [0.1, g.rad * 0.7, -0.1]); V.adds(s.b, ho.p, t3, u.size); s.r = 0.16 * u.size; return g; }
     const l = LIMBS[w]; if (w[0] === 'f' && u.long) { const k = u.long[w === 'fl' ? 1 : 0]; M.at(u, l[0], [0, l[1][1] * k, 0], s.a); M.at(u, l[0], [0, l[2][1] - (k - 1) * body.armF, 0], s.b); } else { M.at(u, l[0], l[1], s.a); M.at(u, l[0], l[2], s.b); } s.r = l[3] * u.size * (u.fistK || 1); return u.def.fist || null;
   };
@@ -63,7 +63,7 @@
   // o: { by, b: body part, p: where, d: direction, dmg, imp: push in N s, kind, lift }
   C.hurt = (t, o) => {
     if (t.gone) return 0; if (t.held && !o.now) { (t.owed = t.owed || []).push(o); return 0; } if (o.b === undefined) o.b = o.p ? C.partAt(t, o.p) : CHE; if (!o.p) o.p = W.chest(t); if (!o.d) o.d = [0, 0, 0]; if (!t.dead) for (const w of t.wards) if (w(t, o) === false) return 0;
-    const part = o.b, kind = o.kind || 'blunt', dv = (o.imp || 0) / t.mass, arm = clamp(t.armor * (PROTECT[kind] === undefined ? 1 : PROTECT[kind]), 0, 0.95); let dmg = (o.dmg || 0) * (1 - arm) * (o.flat ? 1 : WORTH[part]) * (o.by && o.by.st.weak ? 0.6 : 1);
+    if (o.imp > 40 * t.mass) o.imp = 40 * t.mass; const part = o.b, kind = o.kind || 'blunt', dv = (o.imp || 0) / t.mass, arm = clamp(t.armor * (PROTECT[kind] === undefined ? 1 : PROTECT[kind]), 0, 0.95); let dmg = (o.dmg || 0) * (1 - arm) * (o.flat ? 1 : WORTH[part]) * (o.by && o.by.st.weak ? 0.6 : 1) * (t.mode === 'stand' || o.flat ? 1 : 2 / (1 + (t.firm || 1)));
     if (t.st.ice > 0 && dmg > 0) dmg *= 1.5;
     // the push: part of it where it landed (that turns the body), the rest on the whole body
     if (o.imp) { const k = o.imp * (t.mode === 'stand' ? 0.3 : 0.45), d = o.d, lim = t.kg[part] * 26, kk = min(k, lim); P.pushAt(t.bodies[part], d[0] * kk, d[1] * kk, d[2] * kk, o.p[0], o.p[1], o.p[2]); const r = (o.imp - kk) / t.mass; if (r > 0.05) W.push(t, d[0] * r, d[1] * r + (o.lift || 0) * dv * 0.45, d[2] * r); t.weak[part] = max(t.weak[part], sat(dv * 0.45)); const up = B[part].up; if (up > 0) t.weak[up] = max(t.weak[up], sat(dv * 0.25)); }
@@ -71,7 +71,7 @@
 
     t.hp -= dmg; t.lastBy = o.by || t.lastBy; t.hurtAt = W.time; if (o.by && dmg > 0) o.by.dealt += min(dmg, t.hp + dmg); const share = dmg / t.maxHp, rx = t.rx;
     // sense of balance
-    const shock = (dv * 0.34 + (o.stagger || 0)) / t.poise; t.bal -= shock; if (shock > 0.06 || share > 0.1) { rx.flinch = clamp(rx.flinch + shock * 1.4 + share, 0, 1); rx.fx = o.d[0]; rx.fz = o.d[2]; }
+    const shock = ((dv * 0.34 + (o.stagger || 0)) / t.poise) * (t.fresh > 0 ? 0.3 : 1); t.bal -= shock; if (shock > 0.06 || share > 0.1) { rx.flinch = clamp(rx.flinch + shock * 1.4 + share, 0, 1); rx.fx = o.d[0]; rx.fz = o.d[2]; }
     if (shock > 0.3 && t.mode === 'stand') { t.stag = max(t.stag, 0.25 + min(0.6, shock * 0.5)); if (t.act && !t.act.m.fast && !t.act.sure && shock * 1.3 > rand(0.2, 0.7) * t.poise) { A.stop(t); t.cd = max(t.cd, 0.25); } }
     if (t.bal <= 0 && t.mode === 'stand' && !t.noFall) { M.go(t, 'fall'); A.stop(t); t.down = clamp(0.3 + shock * 0.35 + share, 0.35, 1.9) / (t.agile || 1); }
     // a hand goes to the wound
@@ -111,7 +111,7 @@
   // ---- burning, freezing, bleeding: things that go on for a while ----
   C.status = (u, dt) => {
     const s = u.st; if (u.bleed) for (let i = u.bleed.length - 1; i >= 0; i--) { const l = u.bleed[i]; l.t -= dt; if ((W.tick + i) % 3 === 0) { M.at(u, l.b, l.p, a); Q.rot(b, M.quat(u, l.b, ho.q), l.d); W.fx('spurt', { t: u, p: a.slice(), d: b.slice(), k: min(1, l.t) * (0.6 + 0.4 * Math.sin(W.time * 11)) }); } if (l.t <= 0) u.bleed.splice(i, 1); }
-    if (s.burn > 0) { s.burn -= dt; u.rx.burn = u.dead ? 0 : u.def.stoic ? 0 : s.burn; if (W.tick % 12 === u.id % 12) { if (!u.dead) C.hurt(u, { dmg: (u.maxHp * 0.006 + 2.2) * (s.burnK || 1), kind: 'burn', b: CHE, by: s.burnBy, flat: true, dry: true, quiet: true }); } } else if (u.rx.burn) u.rx.burn = 0;
+    if (s.burn > 0) { s.burn -= dt; u.rx.burn = u.dead ? 0 : u.def.stoic ? 0 : s.burn; if (W.tick % 12 === u.id % 12) { if (!u.dead) C.hurt(u, { dmg: (min(u.maxHp * 0.006, 5) + 2.2) * (s.burnK || 1), kind: 'burn', b: CHE, by: s.burnBy, flat: true, dry: true, quiet: true }); } } else if (u.rx.burn) u.rx.burn = 0;
     if (u.dead) return; if (s.bleed > 0) { s.bleed -= dt; if (W.tick % 30 === u.id % 30) C.hurt(u, { dmg: u.maxHp * 0.012, kind: 'soul', flat: true, dry: true, quiet: true }); }
     if (s.ice > 0) { s.ice -= dt; if (s.ice <= 0 && u.mode === 'frozen') { M.go(u, 'fall'); u.down = 0.5; W.fx('thaw', { t: u }); } } if (s.slow > 0) s.slow -= dt; if (s.web > 0) { s.web -= dt; } if (s.weak > 0) s.weak -= dt; if (s.regen) C.heal(u, s.regen * dt); if (u.def.regen) C.heal(u, u.def.regen * dt);
   };

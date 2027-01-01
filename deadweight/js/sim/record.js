@@ -37,7 +37,7 @@
   const STEP = 60, KEEP = 5;
   const wanted = () => W.alive[0].some((u) => u.def.rewinds) || W.alive[1].some((u) => u.def.rewinds);
   on('tick', () => { if (R.playing) return; if (R.on) film(); if (W.mode !== 'fight' || W.over || W.tick % STEP || !wanted()) return; points.push(R.save()); while (points.length > KEEP) points.shift(); });
-  on('clear', () => { points.length = 0; film.n = 0; for (const f of R.film) f.t = -1; if (!R.playing) pending = []; }); on('fight', () => { points.length = 0; if (wanted()) points.push(R.save()); });
+  on('clear', () => { points.length = 0; film.n = 0; for (const f of R.film) if (f) f.t = -1; if (!R.playing) pending = []; }); on('fight', () => { points.length = 0; if (wanted()) points.push(R.save()); });
   R.can = (u) => (u.loops || 0) < (u.def.rewinds || 0) && points.length > 0 && W.time - points[0].t > 1.5;
   // everyone goes back, only he remembers
   R.rewind = (u) => {

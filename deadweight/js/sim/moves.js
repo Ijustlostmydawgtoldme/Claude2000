@@ -140,7 +140,7 @@
     if (c.kick) { // kicks: the foot is led by hand, seen from the hips
       sample(c.kick, k, kf); const s = u.size, h = u.h + p.hip * 0.3, sh = sin(h), ch = cos(h), K = u._kick || (u._kick = { leg: 0, to: [0, 0, 0], pole: [0, 0, 0], pitch: 0, w: 0 }), x = kf[0] * (m.left ? -1 : 1), y = kf[1] + 0.9 * sin(p.aim) * max(0, kf[2]) * 0.8; K.leg = m.left ? 1 : 0; K.to[0] = u.p[0] + (x * ch + kf[2] * sh) * s; K.to[1] = u.p[1] + (y - 0.015) * s; K.to[2] = u.p[2] + (-x * sh + kf[2] * ch) * s; const side = x < 0 ? -0.5 : 0.3; V.set(K.pole, sh + ch * side, 0.45, ch - sh * side); K.pitch = m.name === 'stomp' ? 0.1 : -0.9 * smooth(0.5, 0.85, kf[2]); K.w = smooth(0, 0.16, k) * (1 - smooth(0.84, 1, k)); u.kick = K;
     }
-    if (m.at && k >= m.at) { if (!a.fired) { a.fired = true; if (a.go) a.go(u, a); } else if (a.during && (!m.hold || k < 0.9)) a.during(u, a, dt); }
+    const fire = m.at || (a.go && m.live ? m.live[0] : 0); if (fire && k >= fire) { if (!a.fired) { a.fired = true; if (a.go) a.go(u, a); } else if (a.during && (!m.hold || k < 0.9)) a.during(u, a, dt); }
     if (u.recoil > 0) recoil(u, p, dt); u.pose = p; if (k >= 1) { u.act = null; u.kick = null; if (a.end) a.end(u); }
   };
   // guns kick back into the hands

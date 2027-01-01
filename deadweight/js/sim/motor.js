@@ -64,21 +64,21 @@
 
     // what is under the fighter
     const legs = legPower(u), g = floorAt(u, p[px], p[px + 2], p[px + 1] + 0.25 * s, pelH * s * (u.fly ? 30 : 1.75) + 0.25 * s); u.under = g ? g.p[1] : -1e9; if (g) { u.gy = lerp(u.gy, g.p[1], abs(u.gy - g.p[1]) > 1.2 * s ? 1 : 0.35); V.copy(u.gn, g.n); u.onto = g.tag; u.high = p[px + 1] - g.p[1]; } else u.high = 1e9;
-    const near = u.high < pelH * s * 1.3;
+    const near = u.high < pelH * s * 1.3, firm = (u.firm = clamp(1 + 0.16 * (u.poise - 1), 1, 3)); if (u.fresh > 0) u.fresh -= dt; // firm: how hard it is to keep this one on the floor
     if (m === 'stand') {
       if (u.leap > 0) { u.leap -= dt; u.leapT += dt; u.air = 0; if (u.leapT > 0.12 && u.vy < 0.6 && u.high < pelH * s * 1.02 - u.vy * dt * 1.5) { u.leap = 0; u.crouchNow = 0.34; u.bal = max(u.bal, 0.7); const f = u.onLand; u.onLand = null; DW.world.stopAll(u, 0.3); DW.world.fx('land', { u, p: [p[px], u.gy, p[px + 2]], v: -u.vy }); if (f) f(u); } }
-      else if (!u.fly) { if (near) u.air = 0; else if ((u.air += dt) > 0.14) M.go(u, 'fall'); }
+      else if (!u.fly) { if (near) u.air = 0; else if ((u.air += dt) > 0.14 + 0.16 * (firm - 1) + 0.16 * max(0, u.agile - 1)) M.go(u, 'fall'); }
       u.bal = min(1, u.bal + dt * (u.stag > 0 ? 0.25 : 0.55) * u.poise); const off = hypot(u.vx - u.want[0], u.vz - u.want[1]);
-      if (u.bal <= 0 || u.tilt > 62 * DEG || (off > (5.2 + 2 * u.bal) * rt && !u.fly && !u.dash && !(u.leap > 0)) || legs < 0.35) { M.go(u, 'fall'); u.down = max(u.down, 0.35 + Math.random() * 0.5); }
-    } else if (m === 'fall') { u.air = near ? 0 : u.air + dt; const slow = hypot(u.vx, u.vy, u.vz) < 1.1 * rt, low = u.high < 0.55 * s; u.calm = slow && low ? u.calm + dt : max(0, u.calm - dt); if (u.calm > 0.16) { u.calm = 0; M.go(u, 'down'); } else if (u.fly && u.modeT > 1.1 && u.hp > 0) M.go(u, 'stand'); }
-    else if (m === 'down') { if (!near && u.vy < -2) M.go(u, 'fall'); else if (u.modeT > u.down && legs > 0.35) { u.down = 0; M.go(u, 'rise'); riseFeet(u); } }
-    else if (m === 'rise') { if (!near) M.go(u, 'fall'); else if (u.modeT > u.riseT) { u.bal = max(u.bal, 0.7); M.go(u, 'stand'); } }
+      if (u.bal <= 0 || u.tilt > (58 + 4 * firm) * DEG || (off > (5.2 + 2 * u.bal) * rt * firm * max(1, u.speed / 5) && !u.fly && !u.dash && !(u.leap > 0)) || legs < 0.35) { M.go(u, 'fall'); u.down = max(u.down, 0.35 + Math.random() * 0.5); }
+    } else if (m === 'fall') { u.air = near ? 0 : u.air + dt; const slow = hypot(u.vx, u.vy, u.vz) < 1.1 * rt * firm, low = u.high < 0.55 * s; u.calm = slow && low ? u.calm + dt : max(0, u.calm - dt); if (u.calm > 0.16 / firm) { u.calm = 0; M.go(u, 'down'); } else if (u.fly && u.modeT > 1.1 && u.hp > 0) M.go(u, 'stand'); }
+    else if (m === 'down') { if (!near && u.vy < -2) M.go(u, 'fall'); else if (u.modeT > u.down / firm && legs > 0.35) { u.down = 0; M.go(u, 'rise'); riseFeet(u); } }
+    else if (m === 'rise') { if (!near) M.go(u, 'fall'); else if (u.modeT > u.riseT) { u.bal = max(u.bal, 0.7); u.fresh = 0.5 + 0.6 * firm; M.go(u, 'stand'); } }
 
     if (u.mode === 'stand' || u.mode === 'rise') upright(u, dt, legs); else tumble(u, dt);
     apply(u);
   };
   const legPower = (u) => { const one = (a, c) => (R.attached(u, c) ? (u.broken[a] || u.broken[c] ? 0.4 : 1) : 0); return min(one(THL, CAL), one(THR, CAR)) * 0.5 + max(one(THL, CAL), one(THR, CAR)) * 0.5; };
-  const riseFeet = (u) => { u.riseT = (1.05 + Math.random() * 0.25) * sqrt(u.size) / sqrt(u.agile || 1); u.riseLeg = Math.random() < 0.5 ? 0 : 1; quat(u, PEL, bq); Q.rot(t3, bq, [0, 0, 1]); if (hypot(t3[0], t3[2]) > 0.35) u.h = atan2(t3[0], t3[2]); for (const f of [0, 1]) { const F = u.feet[f], i = f ? FOR : FOL; F.on = true; F.t = 1; F.p[0] = u.p[i * 3]; F.p[2] = u.p[i * 3 + 2]; F.p[1] = u.gy; F.yaw = u.h; V.copy(F.from, F.p); } };
+  const riseFeet = (u) => { u.riseT = (1.05 + Math.random() * 0.25) * sqrt(u.size) / sqrt((u.agile || 1) * (u.firm || 1)); u.riseLeg = Math.random() < 0.5 ? 0 : 1; quat(u, PEL, bq); Q.rot(t3, bq, [0, 0, 1]); if (hypot(t3[0], t3[2]) > 0.35) u.h = atan2(t3[0], t3[2]); for (const f of [0, 1]) { const F = u.feet[f], i = f ? FOR : FOL; F.on = true; F.t = 1; F.p[0] = u.p[i * 3]; F.p[2] = u.p[i * 3 + 2]; F.p[1] = u.gy; F.yaw = u.h; V.copy(F.from, F.p); } };
 
   // ---- on his feet (or getting there) ----
   const handR = [0, 0, 0], handL = [0, 0, 0], pole = [0, 0, 0], eu = [0, 0, 0, 1], yw = [0, 0, 0, 1], frame = [0, 0, 0], foot = [0, 0, 0], rest = [0, 0, 0];
