@@ -23,7 +23,7 @@
     G.sun.color.copy(sc); G.sun.intensity = o.sunK === undefined ? 3.2 : o.sunK; K.hemi.color.copy(col(o.hemiTop || o.top)); K.hemi.groundColor.copy(col(o.ground || 0x6a6258)); K.hemi.intensity = o.hemi || 0;
     // what shiny and shaded things see around them
     if (K.pm) K.pm.dispose(); const pg = new T.PMREMGenerator(G.r), es = new T.Scene(), sm = new T.Mesh(K.mesh.geometry, K.mat); sm.frustumCulled = false; es.add(sm); const gm = new T.Mesh(new T.CircleGeometry(60, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col(o.ground || 0x6a6258).multiplyScalar(o.groundK || 0.5), fog: false })); gm.position.y = -6; es.add(gm); u.env.value = 1; K.pm = pg.fromScene(es, 0.02, 0.1, 200); u.env.value = 0; pg.dispose(); gm.geometry.dispose(); gm.material.dispose(); scene.environment = K.pm.texture; scene.environmentIntensity = o.envK === undefined ? 1 : o.envK;
-    G.fx.exposure = G.exposure0 = o.exposure || 1; G.fx.sat = o.sat || 1; const g = o.grade || {}; G.lift.set(g.lift || [0, 0, 0]); G.gamma.set(g.gamma || [1, 1, 1]); G.gain.set(g.gain || [1, 1, 1]); G.fx.rays = o.rays === undefined ? 1 : o.rays; K.now = o;
+    G.fx.exposure = G.exposure0 = o.exposure || 1; G.fx.sat = o.sat || 1; const g = o.grade || {}; G.lift.set(g.lift || [0, 0, 0]); G.gamma.set(g.gamma || [1, 1, 1]); G.gain.set(g.gain || [1, 1, 1]); G.fx.rays = o.rays === undefined ? 1 : o.rays; G.vol.set(o.vol || [0, 50, 0.5]); K.now = o;
   };
   // the sun's shadow covers only what the camera looks at, so it stays sharp. focus: middle, r: half width
   const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), P = new T.Vector3();

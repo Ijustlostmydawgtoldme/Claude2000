@@ -12,6 +12,7 @@
     const st = new K.Batch(), leaves = N.leafBatch(), list = M.solid, k = { K, B, N, S, L: PR.look, P: PR, st, leaves, def };
     k.solid = (f) => list.push(f);
     k.add = (g, look, at) => st.add(g, look, at); // only to look at
+    const sh = (k.shades = new S.Geo()); k.shade = (g) => sh.add(g); // never seen, but the sun does not get through
     const corners = (g) => { const s = new Map(); for (let i = 0; i < g.p.length; i += 3) s.set([0, 1, 2].map((c) => Math.round(g.p[i + c] * 200)).join(), [g.p[i], g.p[i + 1], g.p[i + 2]]); let l = [...s.values()]; if (l.length > 30) { const o = new Set(); for (let i = 0; i < 30; i++) { const y = 1 - (2 * (i + 0.5)) / 30, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = [cos(a) * r, y, sin(a) * r]; let b = -1e9, q = null; for (const p of l) { const v = V.dot(p, d); if (v > b) { b = v; q = p; } } o.add(q); } l = [...o]; } return l; };
     k.corners = corners;
     // a block: [width, height, depth], standing on `at`. o: { ry, q, b: bevel, phys: false }
@@ -46,11 +47,11 @@
   // ---- loading ----
   const later = []; let real = null;
   M.load = (id) => {
-    const def = DW.MAPS[id]; if (!def) throw new Error('no map ' + id); if (M.id === id) { W.clear(); return; } K.u.uSurf.value = DW.surface.make(); M.id = null; B.props.length = B.pieces.length = B.groups.length = 0; W.clear(); K.clear(); M.solid = []; M.half = def.half; M.zone = def.zone || [14, 7, 24]; M.cam = def.cam || 60; M.top = def.top || 45; M.view = def.view; M.lands = null; M.rim = def.rim || null; W.abyss = def.abyss; M.def = def;
+    const def = DW.MAPS[id]; if (!def) throw new Error('no map ' + id); if (M.id === id) { W.clear(); return; } K.u.uSurf.value = DW.surface.make(); M.id = null; B.props.length = B.pieces.length = B.groups.length = 0; W.clear(); K.clear(); M.solid = []; M.half = def.half; M.zone = def.zone || [14, 7, 24]; M.cam = def.cam || 60; M.room = def.room || null; M.top = def.top || 45; M.view = def.view; M.lands = null; M.rim = def.rim || null; W.abyss = def.abyss; M.def = def;
     if (def.dust) DW.magic.dust = def.dust; if (def.rock) DW.magic.rock = def.rock; real = Math.random; Math.random = rng ? rng(def.seed || 77) : real;
     try {
-      N.wind.value.set(def.wind || [1, 0.3, 0.35, 1]); const l = hypot(N.wind.value[0], N.wind.value[1]) || 1; N.wind.value[0] /= l; N.wind.value[1] /= l; DW.sky.set(def.sky); DW.fx.relight(); B.open(); K.sunR = def.sunR || 52; K.sunAt = def.sunAt || [0, 0, 0]; K.tick.push((t) => N.tick(t)); const k = tools(def); def.build(k);
-      if (k.st.n) { const m = new T.Mesh(k.st.geo(), K.mat()); m.receiveShadow = true; m.matrixAutoUpdate = false; K.put(m, { sun: true }); M.stone = m; } N.leaves(k.leaves, def.leaves || {}); N.cloths(); B.close();
+      N.wind.value.set(def.wind || [1, 0.3, 0.35, 1]); const l = hypot(N.wind.value[0], N.wind.value[1]) || 1; N.wind.value[0] /= l; N.wind.value[1] /= l; DW.sky.set(def.sky); DW.fx.relight(); B.open(); K.sunR = def.sunR || 52; K.sunAt = def.sunAt || [0, 0, 0]; K.sunBias = def.sunBias || 0.24; K.tick.push((t) => N.tick(t)); const k = tools(def); def.build(k);
+      if (k.st.n) { const m = new T.Mesh(k.st.geo(), K.mat()); m.receiveShadow = true; m.matrixAutoUpdate = false; K.put(m, { sun: true }); M.stone = m; } if (k.shades.p.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(k.shades.p), 3)); g.setIndex(k.shades.i); const m = new T.Mesh(g, new T.MeshBasicMaterial()); m.visible = false; K.put(m, { sun: true }); } N.leaves(k.leaves, def.leaves || {}); N.cloths(); B.close();
       if (def.border !== false) { const [x, z] = def.half, t = 3, H = 40; M.solid.push(() => { for (const [c, h] of [[[x + t, H, 0], [t, H + 20, z + 9]], [[-x - t, H, 0], [t, H + 20, z + 9]], [[0, H, z + t], [x + 9, H + 20, t]], [[0, H, -z - t], [x + 9, H + 20, t]]]) P.box(P.ground, h, { p: c, fric: 0.1, cat: WALL, mask: P.cat.UNIT | P.cat.PROP | P.cat.DEBRIS }); }); }
     } finally { Math.random = real; } M.id = id; DW.fx.weather(def.weather || null, def.low === undefined ? 0 : def.low); W.clear(); K.sunDirty = true; DW.emit('map', id); void later;
   };

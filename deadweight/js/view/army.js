@@ -70,7 +70,7 @@
   const uOrg = { value: ORG.map((o) => new T.Vector3(...o)) }, uTex = { value: null };
   const patch = (m, dec) => {
     m.defines = { ...(m.defines || {}), DW_FAR: 1 }; if (A.detail) m.defines.DW_DETAIL = 1; if (dec) m.defines.DW_DECAL = 1;
-    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { gFarT: G.farT, uArmy: uTex, uOrg, uPat: { value: A.pat }, uPatS: { value: SCALE }, uDecT: { value: dec ? dec.tex : null }, uDecG: { value: dec ? dec.glow : new T.Vector4() } });
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { ...G.far, uArmy: uTex, uOrg, uPat: { value: A.pat }, uPatS: { value: SCALE }, uDecT: { value: dec ? dec.tex : null }, uDecG: { value: dec ? dec.glow : new T.Vector4() } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_HEAD + VERT_VARY).replace('#include <beginnormal_vertex>', VERT_BODY).replace('#include <begin_vertex>', 'vec3 transformed = dwP;').replace('#include <fog_vertex>', '#ifdef USE_FOG\n vFogW = dwP;\n#endif');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_HEAD).replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dwR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = dwM;').replace('#include <normal_fragment_maps>', FRAG_NORMAL).replace('#include <opaque_fragment>', FRAG_OUT + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'army' + (A.detail ? 1 : 0) + (dec ? 1 : 0); return m;
