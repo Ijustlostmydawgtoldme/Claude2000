@@ -62,7 +62,7 @@
   const PROTECT = { cut: 1, blunt: 0.6, pierce: 0.6, burn: 0.5, shock: 0.25, blast: 0.7, force: 0, ice: 0.3, soul: 0 };
   // o: { by, b: body part, p: where, d: direction, dmg, imp: push in N s, kind, lift }
   C.hurt = (t, o) => {
-    if (t.gone) return 0; if (t.held && !o.now) { (t.owed = t.owed || []).push(o); return 0; } if (o.b === undefined) o.b = o.p ? C.partAt(t, o.p) : CHE; if (!o.p) o.p = W.chest(t); if (!o.d) o.d = [0, 0, 0]; if (!t.dead) for (const w of t.wards) if (w(t, o) === false) return 0;
+    if (t.gone || t.dummy) return 0; if (t.held && !o.now) { (t.owed = t.owed || []).push(o); return 0; } if (o.b === undefined) o.b = o.p ? C.partAt(t, o.p) : CHE; if (!o.p) o.p = W.chest(t); if (!o.d) o.d = [0, 0, 0]; if (!t.dead) for (const w of t.wards) if (w(t, o) === false) return 0;
     if (o.imp > 40 * t.mass) o.imp = 40 * t.mass; const part = o.b, kind = o.kind || 'blunt', dv = (o.imp || 0) / t.mass, arm = clamp(t.armor * (PROTECT[kind] === undefined ? 1 : PROTECT[kind]), 0, 0.95); let dmg = (o.dmg || 0) * (1 - arm) * (o.flat ? 1 : WORTH[part]) * (o.by && o.by.st.weak ? 0.6 : 1) * (t.mode === 'stand' || o.flat ? 1 : 2 / (1 + (t.firm || 1)));
     if (t.st.ice > 0 && dmg > 0) dmg *= 1.5;
     // the push: part of it where it landed (that turns the body), the rest on the whole body
@@ -106,7 +106,7 @@
   C.heal = (t, n) => { if (!t.dead) t.hp = min(t.maxHp, t.hp + n); };
   C.letGo = (t) => { if (!t.pin) return; for (const j of t.pin.j) P.killJoint(j); const v = t.pin.t; if (v) v.grabbed = null; t.pin = null; };
   // takes hold of someone with a joint between two parts
-  C.grab = (u, t, k = LAR, tp = CHE, at = [0, -0.36, 0], to = [0, 0.1, 0]) => { if (u.pin) C.letGo(u); if (t.grabbed) return false; M.at(u, k, at, a); M.quat(t, tp, ho.q); const j = P.pin(u.bodies[k], t.bodies[tp], V.mul([], at, u.size), V.mul([], to, t.size), { hertz: 12, drag: 20 * t.heavy }); u.pin = { j: [j], t }; t.grabbed = u; A.stop(t); return true; };
+  C.grab = (u, t, k = LAR, tp = CHE, at = [0, -0.36, 0], to = [0, 0.1, 0]) => { if (t.dummy) return false; if (u.pin) C.letGo(u); if (t.grabbed) return false; M.at(u, k, at, a); M.quat(t, tp, ho.q); const j = P.pin(u.bodies[k], t.bodies[tp], V.mul([], at, u.size), V.mul([], to, t.size), { hertz: 12, drag: 20 * t.heavy }); u.pin = { j: [j], t }; t.grabbed = u; A.stop(t); return true; };
 
   // ---- burning, freezing, bleeding: things that go on for a while ----
   C.status = (u, dt) => {
@@ -115,5 +115,5 @@
     if (u.dead) return; if (s.bleed > 0) { s.bleed -= dt; if (W.tick % 30 === u.id % 30) C.hurt(u, { dmg: u.maxHp * 0.012, kind: 'soul', flat: true, dry: true, quiet: true }); }
     if (s.ice > 0) { s.ice -= dt; if (s.ice <= 0 && u.mode === 'frozen') { M.go(u, 'fall'); u.down = 0.5; W.fx('thaw', { t: u }); } } if (s.slow > 0) s.slow -= dt; if (s.web > 0) { s.web -= dt; } if (s.weak > 0) s.weak -= dt; if (s.regen) C.heal(u, s.regen * dt); if (u.def.regen) C.heal(u, u.def.regen * dt);
   };
-  C.freeze = (t, time, by) => { if (t.dead || t.def.iceproof) return; t.st.ice = max(t.st.ice || 0, time / sqrt(t.poise)); if (t.mode !== 'frozen') { M.go(t, 'frozen'); A.stop(t); for (let i = 1; i < NB; i++) { R.muscle(t, i, 22, 60 * t.heavy); } W.fx('freeze', { t }); } };
+  C.freeze = (t, time, by) => { if (t.dead || t.dummy || t.def.iceproof) return; t.st.ice = max(t.st.ice || 0, time / sqrt(t.poise)); if (t.mode !== 'frozen') { M.go(t, 'frozen'); A.stop(t); for (let i = 1; i < NB; i++) { R.muscle(t, i, 22, 60 * t.heavy); } W.fx('freeze', { t }); } };
 })();

@@ -41,7 +41,7 @@
         float gr = vT.z / 255.; if (gr > 0.) { float g = gr * (.45 + .75 * kn(vec3(wp.x * 2.1, wp.y * .5, wp.z * 2.1))); base *= 1. - min(.85, g); kR = mix(kR, .95, g); } kE = vA.rgb * vT.y / 255. * 24.; }
     #endif
     #ifdef DW_PIECES
-      if (vPx.x > 0.) { float c = smoothstep(.0, .5, vPx.x - mc * .5); base = mix(base, vec3(.012, .011, .01), c * .94); kR = mix(kR, .95, c); kM *= 1. - c; } kE *= 1. - vPx.w; kE += vec3(1., .22, .03) * vPx.z * smoothstep(.55, .8, mc * .6 + mb * .55) * 5.;
+      if (vPx.x > 0.) { float c = smoothstep(.0, .5, vPx.x - mc * .5); base = mix(base, vec3(.012, .011, .01), c * .94); kR = mix(kR, .95, c); kM *= 1. - c; } kE *= 1. - vPx.w; kE += vec3(1., .22, .03) * vPx.z * smoothstep(.66, .9, mc * .6 + mb * .55) * 2.2;
     #endif
     float cv = 0.;
     #ifndef DW_GROUND
