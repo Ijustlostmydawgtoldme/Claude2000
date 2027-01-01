@@ -8,7 +8,7 @@
     let y = a * flat * (0.55 + 0.45 * smooth(6, 30, r)) - 0.16 * smooth(1.9, 0.9, abs(x - road(z))) * (1 - far); y += far * (fbm2(x * 0.012 + 20, z * 0.012, 4) - 0.28) * 30 + smooth(100, 420, r) * 16; const sun = smooth(0.9, 0.99, x / (r + 1)); return y - sun * far * 9; // the land is low where the sun goes down
   };
   DW.addMap('field', {
-    name: 'The Last Field', text: 'A ruined abbey in high grass. The sun is almost gone.', seed: 4711, half: [36, 30], grid: [46, 40], zone: [13, 8, 25], cam: 62, top: 40, h, sunR: 50, wind: [-1, 0.35, 0.5, 1], view: [[-21, 5.2, -13], [3, 1.4, 1]], dust: [0.5, 0.4, 0.27], rock: [0.42, 0.38, 0.3],
+    name: 'The Last Field', text: 'A ruined abbey in high grass. The sun is almost gone.', seed: 4711, half: [36, 30], grid: [46, 40], zone: [13, 8, 25], cam: 62, top: 40, h, sunR: 50, wind: [-1, 0.35, 0.5, 1], floor: 'grass', music: 'field', sound: { room: { t: 1.3, wet: 0.13, hi: 0.3, slap: [[0.16, 0.5]] }, air: { wind: [420, 0.05, 0.09], night: 0.03 } }, view: [[-21, 5.2, -13], [3, 1.4, 1]], dust: [0.5, 0.4, 0.27], rock: [0.42, 0.38, 0.3],
     sky: { sun: [84, 10.5], sunCol: 0xffa050, sunK: 5.2, top: 0x2b4f8a, hor: 0xe0a878, low: 0x6b4a35, ground: 0x6e6238, groundK: 0.7, envK: 0.78, hemi: 0.4, hemiTop: 0x7f93c0, fog: [0.0052, 0.07, 0, 0.8], fogCol: 0xb59a86, exposure: 1.1, glow: 1, disc: 9, cloud: 0xffc992, cloudS: 0x6d6280, cover: 0.52, puff: 0.9, soft: 0.34, curve: 0.5, sat: 1.06, grade: { lift: [0.004, 0.002, 0.01], gamma: [1, 1, 0.98], gain: [1.02, 1, 0.98] } },
     weather: [{ kind: 'dust', n: 0.8 }], leaves: { through: 1.25 },
     build(k) {

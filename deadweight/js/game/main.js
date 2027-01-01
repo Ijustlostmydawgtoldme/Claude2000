@@ -1,13 +1,13 @@
 // Ties everything together: starting up, the clock, and the way from the title to a battle and back.
 'use strict';
 (() => {
-  const DW = globalThis.DW, { V, on, emit, clamp, damp, gfx: G, world: W, cam: C, cine: N, place: P, hero: H, input: X, ui: U, store: S, tailor: T, map: M } = DW, { min, max, abs, floor } = Math, $ = (id) => document.getElementById(id);
+  const DW = globalThis.DW, { V, on, emit, clamp, damp, gfx: G, world: W, cam: C, cine: N, place: P, hero: H, input: X, ui: U, store: S, tailor: T, map: M, sound: Z } = DW, { min, max, abs, floor } = Math, $ = (id) => document.getElementById(id);
   const A = (DW.game = { up: false, state: 'load', mode: 'sandbox', paused: false, speed: 1, busy: false, layout: [], words: {} }), curtain = $('curtain'), cardT = document.createElement('h2'), cardP = document.createElement('p'), card = document.createElement('div'); card.className = 'card'; card.append(cardT, cardP); curtain.append(card);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), frame = () => new Promise((r) => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 120); });
   const WORDS = { sandbox: { again: 'Restart the battle', edit: 'Change armies' } };
 
   // ---- behind the curtain ---- the picture goes black, something heavy happens, the picture comes back
-  A.veil = async (job, name, text) => { if (A.busy) return false; A.busy = true; curtain.classList.toggle('named', !!name); cardT.textContent = name || ''; cardP.textContent = text || ''; curtain.classList.add('on'); await sleep(A.up ? 320 : 0); await frame(); const t = performance.now(); try { await job(); } catch (e) { console.error(e); } if (name) await sleep(max(0, 900 - (performance.now() - t))); await frame(); await frame(); last = performance.now(); curtain.classList.remove('on'); A.busy = false; return true; };
+  A.veil = async (job, name, text) => { if (A.busy) return false; A.busy = true; if (Z && Z.score && Z.score.on) Z.score.on(3.2); curtain.classList.toggle('named', !!name); cardT.textContent = name || ''; cardP.textContent = text || ''; curtain.classList.add('on'); await sleep(A.up ? 320 : 0); await frame(); const t = performance.now(); try { await job(); } catch (e) { console.error(e); } if (name) await sleep(max(0, 900 - (performance.now() - t))); await frame(); await frame(); last = performance.now(); curtain.classList.remove('on'); A.busy = false; return true; };
   const loadMap = (id) => { if (M.id !== id) M.load(DW.MAPS[id] ? id : DW.MAPORDER[0]); }, looks = (l) => [...new Set(l.map((e) => T.look(typeof e === 'string' ? e : e.id)))];
   // only the costumes that may be needed stay on the graphics card
   const tidy = () => { if (DW.army.types.size > 40) DW.army.forget(new Set(W.units.map((u) => (u.e ? u.e.id : '')))); };
@@ -45,7 +45,7 @@
   A.back = () => A.veil(() => { editNow(A.layout); });
   on('finished', (r) => { if (A.state !== 'fight' || A.mode === 'title') return; if (A.ended && A.ended(r, cast) === false) return; A.end(r); });
   A.best = () => cast.concat(W.units.filter((u) => !u.master && !cast.includes(u))).map((u) => ({ id: u.def.id, team: u.team, kills: u.kills, dealt: u.dealt, stands: !u.dead })).sort((a, b) => b.dealt + b.kills * 150 - a.dealt - a.kills * 150);
-  A.end = (r, o = {}) => { A.state = 'over'; const was = H.u; H.off(true); X.unlock(); A.speed = 1; if (C.mode !== 'free' || was) C.director(); U.over(r, { top: A.best(), ...o }); emit('ended', r); };
+  A.end = (r, o = {}) => { A.state = 'over'; const was = H.u; A.was = !!was; A.side = was ? was.team : 0; H.off(true); X.unlock(); A.speed = 1; if (C.mode !== 'free' || was) C.director(); U.over(r, { top: A.best(), ...o }); emit('ended', r); };
   A.quality = () => { const t = S.tier(); if (t === G.tier) return; const redo = () => { const id = M.id, st = A.state, l = st === 'edit' ? P.layout() : A.layout; G.setTier(t); G.scale = 1; M.load(M.retier || id); if (st === 'title') titleNow(); else editNow(l); }; if (A.state === 'fight') U.say('The new quality begins after this battle'); A.veil(redo); };
 
   // ---- the clock ----
@@ -55,9 +55,9 @@
   const draw = (rdt) => {
     X.poll(rdt); const run = A.paused ? 0 : 1, k = C.time(rdt * run) * (C.scene ? 1 : A.speed) * run; N.tick(rdt * run); let dt = rdt * k, a;
     if (N.film) { dt = N.step(rdt * run); a = N.alpha; } else { acc += dt; const lim = clamp(floor(24 / cost), 1, 5); let n = 0; while (acc >= W.DT && n < lim) { DW.stage.remember(); const t = performance.now(); W.step(W.DT); DW.cape.step(W.DT); cost += (min(40, performance.now() - t) - cost) * 0.05; acc -= W.DT; n++; if (N.film) break; } if (acc > W.DT) acc = min(acc, W.DT * 0.99); a = acc / W.DT; }
-    if (A.state === 'title') show(rdt); DW.stage.update(a, dt, rdt); DW.breaks.draw(a); C.update(rdt, dt); lens(); DW.cape.write(a); DW.magic.draw(dt, rdt, a); P.draw(rdt); light(); DW.army.flush(); G.render(W.time, dt); U.tick(rdt);
+    if (A.state === 'title') show(rdt); DW.stage.update(a, dt, rdt); DW.breaks.draw(a); C.update(rdt, dt); lens(); DW.cape.write(a); DW.magic.draw(dt, rdt, a); P.draw(rdt); light(); DW.army.flush(); G.render(W.time, dt); U.tick(rdt); if (Z && Z.frame) Z.frame(rdt, N.film ? C.k : k, C.k);
   }; A.draw = draw;
-  const loop = (t) => { requestAnimationFrame(loop); if (A.stop) return; const ms = t - last; if (ms < 4) return; last = t; if (A.busy) return; try { draw(clamp(ms / 1000, 0.001, 0.1)); } catch (e) { if (!A.broke) console.error(e); A.broke = (A.broke || 0) + 1; if (A.broke > 20) { A.stop = true; console.error('stopped after too many errors'); } } G.watch(ms, !document.hidden && !A.busy); if (A.up && S.set.quality === 'auto') slowly(); };
+  const loop = (t) => { requestAnimationFrame(loop); if (A.stop) return; const ms = t - last; if (ms < 4) return; last = t; if (A.busy) { if (Z && Z.score) Z.score.tick(ms / 1000); return; } try { draw(clamp(ms / 1000, 0.001, 0.1)); } catch (e) { if (!A.broke) console.error(e); A.broke = (A.broke || 0) + 1; if (A.broke > 20) { A.stop = true; console.error('stopped after too many errors'); } } G.watch(ms, !document.hidden && !A.busy); if (A.up && S.set.quality === 'auto') slowly(); };
   // still too slow with a small picture: one step down next time, and after this battle
   let poor = 0; const slowly = () => { if (G.avg > 27 && G.scale <= 0.56) poor++; else poor = max(0, poor - 2); if (poor > 240 && G.tier !== 'low') { poor = 0; S.seen.tier = G.tier === 'high' ? 'mid' : 'low'; S.keep(); A.slower = true; } if (A.slower && (A.state === 'edit' || A.state === 'title') && !A.busy && !document.querySelector('dialog[open]')) { A.slower = false; A.quality(); } };
 
@@ -68,7 +68,7 @@
   const boot = async () => {
     const load = window.loading; try {
       load(0.62, 'Lighting the sky'); await frame(); G.init($('view'), S.tier()); await DW.phys.init(); DW.army.init(); DW.fx.init(); S.apply(); X.init($('view')); const first = looks(PAIRS[0]); T.want(first, true); load(0.68, DW.MAPS.field.name); await frame(); M.load('field'); load(0.84, 'Dressing the fighters'); await T.need(first, (k, n) => load(0.84 + (0.1 * k) / n)); load(0.95, 'Measuring this device'); await frame(); G.resize(); for (const id of first) T.hang(id); C.put([6, 1.2, -2], [0, 1.1, 0]); C.update(0.016, 0.016); light(); DW.army.flush(); await measure(); load(1, 'Ready');
-      A.busy = false; titleNow(); A.up = true; last = performance.now(); requestAnimationFrame(loop); await frame(); await frame(); curtain.classList.remove('on'); setTimeout(() => $('opening').remove(), 900); T.want(looks(army(S.last.l && S.last.l.length ? S.last : DW.BATTLES[0]))); emit('ready');
+      A.busy = false; titleNow(); A.up = true; last = performance.now(); requestAnimationFrame(loop); await frame(); await frame(); curtain.classList.remove('on'); setTimeout(() => $('opening').remove(), 900); T.want(looks(army(S.last.l && S.last.l.length ? S.last : DW.BATTLES[0]))); if (Z) Z.load(); emit('ready');
     } catch (e) { console.error(e); window.failed(window.WebGL2RenderingContext ? 'The game could not start: ' + String((e && e.message) || e).slice(0, 140) : 'The game needs a browser with WebGL 2. Please try another browser.'); }
   };
   $('view').addEventListener('webglcontextlost', (e) => { e.preventDefault(); A.stop = true; U.dialog('The picture was lost', U.h('div', {}, U.h('p', { text: 'The graphics card stopped drawing. Your armies are saved.' }), U.btn('Start again', 'again', () => location.reload())), { fixed: true }); });

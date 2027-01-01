@@ -16,7 +16,9 @@ Open `index.html` through any web server (for example `npx serve`). There is no 
 | `js/game` | Title, placing armies, controlling a fighter, settings, start-up |
 | `js/work` | Builds costumes on a second thread |
 | `js/data` | The body model, measurements, balance, names, ready battles |
-| `tools` | Scripts that made `js/vendor` and `js/data/model.js` |
+| `js/sound` | The sound player, which event makes which sound, and the music player (notes in `js/data/score.js`) |
+| `assets/sound` | All sounds and instruments, made by `tools/make-sounds.py` from five short MP3 files and calculated sounds |
+| `tools` | Scripts that made `js/vendor`, `js/data/model.js` and the sounds |
 
 ## Credits
 

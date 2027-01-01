@@ -5,7 +5,7 @@
   const R = 8.5, SW = 5, KERB = 0.14, B0 = R + SW; // half width of the street, pavement, height of the kerb, where the houses begin
   const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
   DW.addMap('city', {
-    name: 'Rain City', text: 'A crossing at night. Wet asphalt, neon, and cars that burn.', seed: 99, half: [44, 40], grid: [50, 50], zone: [7, 9, 30], cam: 58, top: 34, border: false, sunR: 54, wind: [0.6, 1, 0.3, 1.3], view: [[-7.5, 4.2, -24], [1.5, 2.2, 2]], dust: [0.3, 0.31, 0.34], rock: [0.3, 0.3, 0.32],
+    name: 'Rain City', text: 'A crossing at night. Wet asphalt, neon, and cars that burn.', seed: 99, half: [44, 40], grid: [50, 50], zone: [7, 9, 30], cam: 58, top: 34, border: false, sunR: 54, wind: [0.6, 1, 0.3, 1.3], floor: 'wet', music: 'city', sound: { room: { t: 1.9, wet: 0.24, hi: 0.5, slap: [[0.07, 0.9], [0.13, 0.6]] }, air: { rain: 0.06, hum: 0.07 } }, view: [[-7.5, 4.2, -24], [1.5, 2.2, 2]], dust: [0.3, 0.31, 0.34], rock: [0.3, 0.3, 0.32],
     sky: { sun: [205, 52], sunCol: 0x9fb6e8, sunK: 1.0, top: 0x10172a, hor: 0x38364e, low: 0x12131a, ground: 0x1a1c24, groundK: 0.6, envK: 1.1, hemi: 0.7, hemiTop: 0x56689a, fog: [0.0105, 0.045, 0, 0.1], fogCol: 0x2a2c40, exposure: 1.5, glow: 0.1, disc: 0, cloud: 0x3a3a50, cloudS: 0x14151f, cover: 0.85, puff: 1.3, soft: 0.5, sat: 1.12, rays: 0, grade: { lift: [0.004, 0.006, 0.014], gamma: [1, 1, 1.02], gain: [1, 1, 1.05] } },
     weather: [{ kind: 'rain', n: 1 }],
     build(k) {
