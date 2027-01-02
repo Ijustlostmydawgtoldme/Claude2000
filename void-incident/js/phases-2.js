@@ -20,10 +20,10 @@
   ];
   G.BAR = BAR;
 
-  VI.PHASE[2] = function* () {
-    const B = F.boss; F.floor = 500; F.cap = 52; F.dmg = 5; F.rotk = 0.5; F.bhp = min(F.bhp, 750);
+  VI.PHASE[2] = function* (o) {
+    const B = F.boss; F.floor = 500; F.cap = 52; F.dmg = 4; F.rotk = 0.25; F.bhp = min(F.bhp, 750); if (F.hp < F.max) F.heal(F.max - F.hp);
     // he stops pretending
-    F.hold = true; F.box.ton = 1; F.stats = 1; VI.mus.duck(1, 0.05); VI.mus.play('p2', { out: 0.05 }); B.face.hurt('crack', max(0.3, B.face.keep.crack || 0)); B.face.hurt('mblood', 0.7); G.look({ void: 0.72, rays: 0.35 }, [0.95, 0.22, 0.3], true); P.flash = 0.8; cam.hit(16); P.wave(320, 110, 30); snd('scream', { v: 0.6 }); face('scream', 20); for (let i = 0; i < 9; i++) VI.stains.add(R(20, 620), R(10, 250), R(6, 20)); yield 0.8; yield* tell('* He stops pretending that this is a game.');
+    F.hold = true; F.box.ton = 1; F.stats = 1; VI.mus.duck(1, 0.05); VI.mus.play('p2', { out: 0.05 }); B.face.hurt('crack', max(0.3, B.face.keep.crack || 0)); B.face.hurt('mblood', 0.7); G.look({ void: 0.72, rays: 0.35 }, [0.95, 0.22, 0.3], true); P.flash = 0.8; cam.hit(16); P.wave(320, 110, 30); snd('scream', { v: 0.6 }); face('scream', 20); for (let i = 0; i < 9; i++) VI.stains.add(R(20, 620), R(10, 250), R(6, 20)); yield 0.8; if (o.again) yield* G.hi(); else yield* tell('* He stops pretending that this is a game.');
     const L = [
       { id: 'clock', text: '* The box is sweating. He is poking at your buttons.', line: ["Do you know what time it is? It's TEETH o'clock. No. It's _HANDS_ o'clock.", 'grin'], atk: G.poke(1.7, 0.95) },
       { id: 'dark', text: '* You can hear him blinking.', line: ['Shhh. I turned it off. The _everything._ So that we can _talk._', 'sweet'], atk: G.poke(1.5, 0.85), eat: 3, eaten: ['Mmf. MERCY. It tastes like _giving up._', 'grin'] },

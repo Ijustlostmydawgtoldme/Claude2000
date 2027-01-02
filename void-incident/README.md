@@ -1,6 +1,6 @@
 # The VOID Incident
 
-A nigh-impossible boss fight in the style of Undertale hell fangames. You are Trollface. VOID Trollge is what is left of
+An extreme boss fight in the style of Undertale hell fangames. You are Trollface. VOID Trollge is what is left of
 you after everybody stopped laughing.
 
 **Play:** open `index.html` in a browser. Nothing to install, nothing to build.
@@ -14,8 +14,9 @@ you after everybody stopped laughing.
 
 White always hurts. Blue hurts if you move, orange hurts if you stand still. Green heals. Yellow is for you.
 
-**Dying** starts the whole fight over, but your head adapts to the thing that killed you and keeps that. There are ten
-causes of death and three steps for each. Attacks you have met can be practised in the training room.
+**Dying** puts you back at the start of the phase with all your items, and your head adapts to the thing that killed you
+and keeps that. There are ten causes of death and three steps for each. The title page remembers your phase too
+("Continue"). Attacks you have met can be practised in the training room.
 
 <details><summary>Spoilers: phases and endings</summary>
 
@@ -37,6 +38,9 @@ eight deaths on the death screen), or put `TROLLGE.EXE` into the recycle bin thr
 - `attacks-*`, `phases*`, `desktop`, `endings`: the fight itself, in order
 - `evo`, `death`, `menu`: adaptation, dying, title, training room, pause
 - `sfx`, `audio`, `assets/audio`: sounds made in code, and the original soundtrack
+
+**Too hard, too easy?** Two numbers at the top of `js/fight.js` change the whole fight: `F.PACE` is how fast his attacks
+are, `F.EARLY` is how much longer every warning shows than it was first written.
 
 **Credits.** Trollface was drawn by Carlos Ramirez (Whynne) in 2008. Trollge was made by people on the internet. Inspired
 by UNDERTALE by Toby Fox and by every hell fangame. Music, sounds and code here are original.

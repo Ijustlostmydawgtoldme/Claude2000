@@ -1,4 +1,4 @@
-// Dying. Everything goes away except your head, your head learns something, and the fight starts from the beginning.
+// Dying. Everything goes away except your head, your head learns something, and you get back up at the start of the phase.
 'use strict';
 (() => {
   const VI = window.VI, I = VI.ink, U = VI.u, F = VI.F, P = VI.page, cam = VI.cam, S = VI.save, IN = VI.input, { sin, cos, PI, abs, min, max, floor } = Math, STEP = VI.STEP, R = U.rnd, snd = (n, o) => VI.snd(n, o);
@@ -32,7 +32,7 @@
         if (d.name) { const q = d.got; I.text(c, q.spill ? 'YOUR BODY LEARNED SOMETHING ELSE INSTEAD' : 'YOUR BODY LEARNED SOMETHING', 320, 318, 11, { al: 0.5, w: 1.8, a: 0.2 }); let x = 320 - (I.width(q.name, 24) + 16 + I.width('I'.repeat(q.lv), 24)) / 2; x = I.text(c, q.name, x, 350, 24, { w: 4, col: I.GREEN, n: floor(d.n) }); I.text(c, 'I'.repeat(q.lv), x + 16, 350, 24, { w: 4, col: I.GREEN, n: floor(d.n - q.name.length) }); I.wrap(q.text, 14, 470).forEach((l, i, L) => I.text(c, l, 320, 376 + i * 19, 14, { al: 0.5, w: 2.1, a: 0.2, n: floor(d.n - 12 - (i ? L.slice(0, i).join('').length : 0)) })); }
         else if (!d.got) { I.text(c, 'YOUR BODY HAS NOTHING LEFT TO LEARN.', 320, 340, 16, { al: 0.5, w: 2.4 }); I.text(c, 'You are on your own now.', 320, 366, 14, { al: 0.5, w: 2.1, a: 0.2 }); }
       }
-      if (d.ready) { const on = (i) => (d.can ? d.sel === i : true); if (d.can) { I.text(c, 'GET BACK UP', 215, 432, 17, { al: 0.5, w: 2.7, col: on(0) ? I.YELLOW : I.ORANGE }); I.text(c, 'STAY DOWN', 425, 432, 17, { al: 0.5, w: 2.7, col: on(1) ? I.YELLOW : I.ORANGE }); VI.drawSoul(c, { x: d.sel ? 425 - I.width('STAY DOWN', 17) / 2 - 20 : 215 - I.width('GET BACK UP', 17) / 2 - 20, y: 424, inv: 0 }); } else if (floor(d.t * 1.7) % 4) I.text(c, KEYTXT('Z: GET BACK UP', 'TAP: GET BACK UP'), 320, 438, 16, { al: 0.5, w: 2.5, col: I.YELLOW }); I.text(c, `DEATH ${S.deaths}     LV ${VI.level()}     HP ${VI.maxHp()}`, 320, 466, 10.5, { al: 0.5, w: 1.7, a: 0.2, col: I.GREY }); }
+      if (d.ready) { const on = (i) => (d.can ? d.sel === i : true); if (d.can) { I.text(c, 'GET BACK UP', 215, 432, 17, { al: 0.5, w: 2.7, col: on(0) ? I.YELLOW : I.ORANGE }); I.text(c, 'STAY DOWN', 425, 432, 17, { al: 0.5, w: 2.7, col: on(1) ? I.YELLOW : I.ORANGE }); VI.drawSoul(c, { x: d.sel ? 425 - I.width('STAY DOWN', 17) / 2 - 20 : 215 - I.width('GET BACK UP', 17) / 2 - 20, y: 424, inv: 0 }); } else if (floor(d.t * 1.7) % 4) I.text(c, KEYTXT('Z: GET BACK UP', 'TAP: GET BACK UP'), 320, 438, 16, { al: 0.5, w: 2.5, col: I.YELLOW }); I.text(c, `DEATH ${S.deaths}     LV ${VI.level()}     HP ${VI.maxHp()}     PHASE ${S.cp ? S.cp.p : 1}`, 320, 466, 10.5, { al: 0.5, w: 1.7, a: 0.2, col: I.GREY }); }
     },
     leave() { P.inv = 0; },
   };

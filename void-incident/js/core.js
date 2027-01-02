@@ -4,8 +4,9 @@
   const VI = window.VI, U = VI.u, { hypot, min, max, abs } = Math;
 
   // ---- what he remembers about you (this browser only) ----
-  const KEY = 'void-incident.v1', DEF = () => ({ deaths: 0, runs: 0, evo: {}, cause: {}, met: {}, ends: {}, tips: {}, last: null, seen: 0, left: 0, far: 0, seenIntro: 0, lastEvo: 0, time: 0, hits: 0, opt: { mus: 0.8, sfx: 0.9, calm: null } });
+  const KEY = 'void-incident.v1', DEF = () => ({ deaths: 0, runs: 0, evo: {}, cause: {}, met: {}, ends: {}, tips: {}, last: null, cp: null, seen: 0, left: 0, far: 0, seenIntro: 0, lastEvo: 0, time: 0, hits: 0, opt: { mus: 0.8, sfx: 0.9, calm: null } });
   const S = (VI.save = DEF()); try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in S) if (d[k] !== undefined) S[k] = typeof S[k] === 'object' && S[k] && d[k] ? { ...S[k], ...d[k] } : d[k]; } catch (e) { /* private window: he forgets you when you leave */ }
+  if (!S.tips.cp) { S.tips.cp = 1; if (!S.cp && S.far > 1 && !Object.keys(S.ends).length) S.cp = { p: S.far }; } // whoever got further before there were save points starts there
   VI.store = () => { try { S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* fine */ } };
   VI.forget = () => { const o = S.opt; Object.assign(S, DEF()); S.opt = o; VI.store(); };
 

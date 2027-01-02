@@ -66,6 +66,8 @@
     const C = CAUSE[L.fam]; if (C) return [C[d % C.length], ['laugh', 'grin', 'sweet', 'cackle'][d % 4]]; return ["Oh good, you're still dead. I mean _here._ You're still _here._", 'grin'];
   };
 
+  G.hi = function* (o) { const q = G.back(); yield* say(q[0], { face: q[1], ...o }); if (q[1] === 'laugh' || q[1] === 'cackle') G.ha(0.7); };
+
   // ---- the beginning ----
   const eyes = (o) => (c) => { const a = o.a; if (a < 0.01) return; for (const [x, y, r] of [[-50, 0, 9], [52, -2, 13]]) { I.glow(c, 320 + x, 118 + y, r * 6, I.RED, a * 0.8); c.beginPath(); c.ellipse(320 + x, 118 + y, r * 1.1, r * 0.7 * (o.open === undefined ? 1 : o.open), 0, 0, 7); c.globalAlpha = a; c.fillStyle = '#ff3348'; c.fill(); c.globalAlpha = 1; } };
   const intro = function* (o) {
@@ -82,7 +84,7 @@
     })();
     if (!S.deaths && !S.seenIntro && !o.skip) { const co = new VI.Co(scene); F.late.push((c) => { if (!out) I.text(c, VI.touch ? '' : 'HOLD X TO SKIP', 606, 466, 10, { al: 1, w: 1.6, a: 0.2, col: '#5a5a66' }); }); yield () => co.step(STEP) || skip(); F.late.length = 0; S.seenIntro = 1; VI.store(); if (!out) { F.man = null; F.bub = null; F.under.length = 0; } }
     F.man = null; for (const q of B.arms) q.front = false; P.light.a = 0; B.show = 1; B.legs = 0; B.fing = 0; B.rest(5); B.x = 320; if (out) B.y = 190; F.box.ton = 1; F.box.x = 320; F.box.y = 330; F.box.w = F.box.h = 30; F.setBox(184, 172, 320, 316); F.soul.x = 320; F.soul.y = 316; F.soul.on = F.showSoul = true; F.hold = true; G.look({ void: 0.45 }, [0.62, 0.68, 0.85]); F.run(G.over(0.5, (q) => (F.stats = U.ease(q))), 'ui');
-    if (out || (!S.deaths && !S.tips.end)) { yield 0.35; yield* say("There. Now you're _contained._", { face: 'sweet' }); } else { const q = G.back(); yield 0.25; yield* say(q[0], { face: q[1] }); if (q[1] === 'laugh' || q[1] === 'cackle') G.ha(0.7); } F.showSoul = false;
+    if (out || (!S.deaths && !S.tips.end)) { yield 0.35; yield* say("There. Now you're _contained._", { face: 'sweet' }); } else { yield 0.25; yield* G.hi(); } F.showSoul = false;
   };
 
   // after an attack he comments on it. Not every time
@@ -92,8 +94,8 @@
   };
   G.react = function* (h0, p = 0.55) { const got = F.hits - h0, W = G.R[F.phase] || G.R[1]; if (F.dead || R() > p) return; const k = F.hp <= F.max * 0.3 ? 'low' : got ? 'hit' : 'miss', L = W[k], i = n('r' + F.phase + k) - 1; if (i >= L.length) return; yield* say(L[i], { face: got ? 'laugh' : U.pick(['stare', 'rage', 'sweet']), hold: 0.7 }); };
 
-  VI.PHASE[1] = function* () {
-    F.floor = 750; F.cap = 64; F.dmg = 4; VI.mus.play('p1'); face('grin'); yield* F.attack('hello'); yield* say('Hello. Hello! HELLO. Three times. That is how _MANNERS_ work.', { face: 'sweet' });
+  VI.PHASE[1] = function* (o) {
+    F.floor = 750; F.cap = 64; F.dmg = 3; VI.mus.play('p1'); face('grin'); yield* F.attack('hello'); if (!o.again) yield* say('Hello. Hello! HELLO. Three times. That is how _MANNERS_ work.', { face: 'sweet' });
     const L = [
       ['rain', '* VOID Trollge blocks the way. There is no way.', "It's raining! It's RAINING! ...no, wait. That's _me._", 'hollow'],
       ['throw', '* He is smiling. He has been smiling for a very long time.', 'Do you want to FLY? Everybody wants to fly. Nobody wants to _LAND._', 'sweet'],
@@ -108,7 +110,13 @@
     F.bhp = F.floor; yield* say('...it _tickled._', { face: 'lost', sp: 14 }); yield* say("Do it again. No. _MY_ turn. My turn. _MY TURN. MY TURN. MY TURN._", { face: 'rage', sp: 46 });
   };
 
-  VI.story = function* (o = {}) { F.n = {}; if (!o.from || o.from === 1) yield* intro(o); else { F.boss.legs = 0; F.hold = true; } for (let i = o.from || 1; VI.PHASE[i]; i++) { F.phase = i; S.far = max(S.far, i); yield* VI.PHASE[i](o); } VI.go('title'); };
+  // Save points: every phase remembers how the fight stood when it began. A death brings you back to that moment with all your items, and so does "Continue" on the title page.
+  const keep = (p) => { S.cp = { p, bhp: F.bhp, jokes: F.jokes, jk2: F.jk2, n: { ...F.n } }; VI.store(); };
+  const bring = (q) => { if (q.bhp) F.bhp = q.bhp; F.jokes = q.jokes || 0; F.jk2 = q.jk2 || 0; F.n = { ...q.n }; };
+  VI.story = function* (o = {}) {
+    const q = o.from ? { p: o.from } : (o.retry || o.cont) && S.cp, p0 = q ? q.p : 1; F.n = {}; if (q) bring(q); F.phase = p0; if (p0 === 1) yield* intro(o); else { F.boss.legs = 0; F.hold = true; }
+    for (let i = p0; VI.PHASE[i]; i++) { F.phase = i; S.far = max(S.far, i); if (!F.god) keep(i); yield* VI.PHASE[i]({ ...o, again: !!(o.retry || o.cont) && i === p0 }); } VI.go('title');
+  };
 
   // ---- the scene ----
   VI.scenes.fight = {

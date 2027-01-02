@@ -4,6 +4,8 @@
   const VI = window.VI, I = VI.ink, U = VI.u, P = VI.page, cam = VI.cam, IN = VI.input, S = VI.save, { sin, cos, PI, abs, min, max, hypot, atan2, floor, round, sign } = Math, TAU = PI * 2, STEP = VI.STEP;
   const F = (VI.F = {}), snd = (n, o) => VI.snd(n, o), RS = 4.6, PAD = 11;
   F.SPEED = 152; F.RS = RS;
+  // Time to react. During an attack his clock runs slower than yours (PACE), and every warning is longer than the number in the attack (EARLY).
+  F.PACE = 0.85; F.EARLY = 1.275;
   const newSoul = (x, y) => ({ x, y, vx: 0, vy: 0, mode: 'free', g: 0, ground: false, jumps: 0, hold: 0, vn: 0, inv: 0, mv: 0, rot: 0, lean: 0, sqx: 1, sqy: 1, size: 1, on: true, lim: null, mir: 1, line: 1, dir: 0, flash: 0, half: 0, air: 0 });
   const BTN = [['FIGHT', 32], ['ACT', 181], ['ITEM', 330], ['MERCY', 479]];
 
@@ -11,7 +13,7 @@
     VI.stains.clear(); Object.assign(F, {
       t: 0, ts: 1, tt: 1, hz: [], fx: [], cos: [], warns: [], nums: [], words: [], plats: [], cuts: [], box: { x: 320, y: 322, w: 576, h: 136, r: 0, tx: 320, ty: 322, tw: 576, th: 136, tr: 0, k: 13, on: 1, ton: 1 }, souls: [newSoul(320, 322)], max: VI.maxHp(), rot: 0, rotT: 0, name: 'TROLLFACE', label: null, dmg: 4, rotk: 0, phase: 1, boss: new VI.Boss(), troll: new VI.Troll(), man: null, bub: null, txt: null,
       ui: { mode: 'none', sel: 0 }, btn: BTN.map(([k, x]) => ({ k, x, y: 436, w: 129, h: 40, ox: 0, oy: 0, r: 0, dead: 0, bite: 0 })), fam: 'blood', atk: null, rev: 0, spd: 1, pull: null, ctl: false, menu: false, god: false, bhp: 1000, bmax: 1000, floor: 0, bar: 0, barT: 0, boost: 1, jokes: 0, used: {}, strings: null, hold: false, stats: 1, dead: false, title: null, late: [], under: [], stopT: 0, turnNo: 0, taunt: 0,
-      hits: 0, spdB: 1, len: 1, rage: 0, oil: 0, fast: 0, grav: 1, frozen: false, upright: false, onSlam: null, cover: null, tick: null, desk: null, bossTop: false, halt: false, showSoul: false, jk3: 0, seg: 0, laughed: false, lastB: 0, hidePause: false, hits: 0, nohit: 0, tookT: 0, hurtF: 0, over: null, len: 1, rage: 0, oil: 0, fast: 0, cover: null, desk: null, bossTop: false, halt: false, showSoul: false, cap: 1e9, look: { void: 0.45, rays: 0, zoom: 0, red: 0, crt: 0, glitch: 0, bright: 1, glow: 1, spin: 1, inv: 0, shatter: 0 }, hue: [0.62, 0.68, 0.85], ...o,
+      pace: 1, beat: 0, jk2: 0, spdB: 1, grav: 1, frozen: false, upright: false, onSlam: null, cover: null, tick: null, desk: null, bossTop: false, halt: false, showSoul: false, jk3: 0, seg: 0, laughed: false, lastB: 0, hidePause: false, hits: 0, nohit: 0, tookT: 0, hurtF: 0, over: null, len: 1, rage: 0, oil: 0, fast: 0, cover: null, desk: null, bossTop: false, halt: false, showSoul: false, cap: 1e9, look: { void: 0.45, rays: 0, zoom: 0, red: 0, crt: 0, glitch: 0, bright: 1, glow: 1, spin: 1, inv: 0, shatter: 0 }, hue: [0.62, 0.68, 0.85], ...o,
     }); F.hp = F.max; F.soul = F.souls[0]; F.boss.legs = 0; F.items = F.startItems ? F.startItems() : []; F.main = null;
   };
   F.run = (g, tag = 'atk') => { const c = new VI.Co(g, tag); F.cos.push(c); return c; };
@@ -30,9 +32,10 @@
   F.clampSoul = clamp;
 
   // ---- hazards ----
+  // w0: seconds it still hangs in the air before it starts moving
   // r circle | L half length of a capsule along rot | w,h box | sd(x,y,t) own shape. warm: harmless that long. rule 1: hurts only who moves, 2: only who stands still
   F.add = (b) => { const d = { x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, r: 4, rot: 0, vr: 0, age: 0, life: 14, warm: 0, dmg: F.dmg, fam: F.fam, rule: 0, clip: true, z: 0, off: 90, t0: F.t, tag: 'atk', ...b }; F.hz.push(d); return d; };
-  F.sd = (b, x, y, t = 0) => { if (b.sd) return b.sd(x, y, t, b); const k = b.ts === 0 ? 0 : t, px = b.x + b.vx * k + 0.5 * b.ax * k * k, py = b.y + b.vy * k + 0.5 * b.ay * k * k, a = b.rot + b.vr * k; if (b.L) { const dx = cos(a), dy = sin(a), q = U.clamp((x - px) * dx + (y - py) * dy, -b.L, b.L); return hypot(x - px - dx * q, y - py - dy * q) - b.r; } if (b.w) { const ca = cos(a), sa = sin(a), u = abs((x - px) * ca + (y - py) * sa) - b.w / 2, v = abs(-(x - px) * sa + (y - py) * ca) - b.h / 2; return hypot(max(u, 0), max(v, 0)) + min(max(u, v), 0); } return hypot(x - px, y - py) - b.r; };
+  F.sd = (b, x, y, t = 0) => { if (b.sd) return b.sd(x, y, t, b); const k = b.ts === 0 ? 0 : b.w0 > 0 ? max(0, t - b.w0) : t, px = b.x + b.vx * k + 0.5 * b.ax * k * k, py = b.y + b.vy * k + 0.5 * b.ay * k * k, a = b.rot + b.vr * k; if (b.L) { const dx = cos(a), dy = sin(a), q = U.clamp((x - px) * dx + (y - py) * dy, -b.L, b.L); return hypot(x - px - dx * q, y - py - dy * q) - b.r; } if (b.w) { const ca = cos(a), sa = sin(a), u = abs((x - px) * ca + (y - py) * sa) - b.w / 2, v = abs(-(x - px) * sa + (y - py) * ca) - b.h / 2; return hypot(max(u, 0), max(v, 0)) + min(max(u, v), 0); } return hypot(x - px, y - py) - b.r; };
   F.charge = (k, n) => { const u = F.used[k] || 0; if (u >= n) return false; F.used[k] = u + 1; return true; };
   const touch = (b, s) => {
     if (b.hit) { const r = b.hit(b, s); if (r === false) return; } const lv = VI.lv(b.fam);
@@ -48,7 +51,7 @@
     F.hurt(b.dmg, b.fam, s, b); if (b.once) b.dead = true;
   };
   F.hurt = (d, fam, s = F.soul, b) => {
-    if (s.inv > 0 || F.dead) return; d = max(1, round(d * VI.resist(fam))); for (const q of F.souls) q.inv = 0.72; s.inv = 0.72; s.flash = 0.12; F.hits++; F.tookT = F.t; F.lastFam = fam; F.nohit = 0; F.hurtF = 0.5; snd('hurt'); cam.hit(5); F.troll.set('hurt', 30); F.puff('ink', s.x, s.y, 7); if (S.hits !== undefined) S.hits++;
+    if (s.inv > 0 || F.dead) return; d = max(1, round(d * VI.resist(fam))); for (const q of F.souls) q.inv = 0.9; s.inv = 0.9; s.flash = 0.12; F.hits++; F.tookT = F.t; F.lastFam = fam; F.nohit = 0; F.hurtF = 0.5; snd('hurt'); cam.hit(5); F.troll.set('hurt', 30); F.puff('ink', s.x, s.y, 7); if (S.hits !== undefined) S.hits++;
     if (F.god) { F.num(s.x, s.y - 16, 'HIT ' + F.hits, I.RED, 14); return; } F.hp -= d; if (F.rotk && F.hp > 1) F.rot = min(F.hp - 1, F.rot + round(d * F.rotk)); F.num(s.x + U.rnd(-6, 6), s.y - 16, '-' + d, I.RED, 15); if (F.onHurt) F.onHurt(d, fam); if (F.hp <= 0) { F.hp = 0; F.die(fam); }
   };
   F.heal = (n, quiet) => { const h = min(n, F.max - F.hp); F.hp += h; F.rot = max(0, F.rot - n); if (!quiet) { snd('heal'); F.num(F.soul.x, F.soul.y - 16, '+' + n, I.GREEN, 15); } };
@@ -63,15 +66,16 @@
   F.ringAt = (x, y, r = 6, v = 260, col = I.INK) => F.fx.push({ k: 'ring', x, y, r, v, t: 0, l: 0.4, col, vx: 0, vy: 0, g: 0 });
   // red pencil marks that show where something will happen
   F.warn = (b) => { const w = { t: 0, l: 0.5, clip: true, ...b }; F.warns.push(w); if (!b.mute) snd('warn', { v: 0.32, r: b.rate || 1, gap: 0.05 }); return w; };
-  F.early = (t) => t + [0, 0.12, 0.26, 0.26][VI.lv('cuts')];
+  F.early = (t) => t * F.EARLY + [0, 0.12, 0.26, 0.26][VI.lv('cuts')];
 
   // ---- moving ----
   const G = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // gravity: down, left, up, right
   const move = (s, dt) => {
-    let ax = IN.ax * s.mir, ay = IN.ay; if (F.rev > 0) { ax = -ax; ay = -ay; } let sp = F.SPEED * F.spd * (IN.focus && s.mode !== 'heavy' ? 0.5 : 1); if (F.stopT > 0 || F.frozen) sp *= [0, 0.36, 0.7, 1][VI.lv('time')]; const ox = s.x, oy = s.y, D = IN.drag && VI.touch ? IN.drag : null;
+    const real = dt, pc = F.pace;    let ax = IN.ax * s.mir, ay = IN.ay; if (F.rev > 0) { ax = -ax; ay = -ay; } let sp = F.SPEED * F.spd * (IN.focus && s.mode !== 'heavy' ? 0.5 : 1); if (F.stopT > 0 || F.frozen) sp *= [0, 0.36, 0.7, 1][VI.lv('time')]; const ox = s.x, oy = s.y, D = IN.drag && VI.touch ? IN.drag : null;
     if (s.mode === 'free') {
-      let vx = ax * sp, vy = ay * sp; if (D) { let dx = D.dx * s.mir, dy = D.dy; if (F.rev > 0) { dx = -dx; dy = -dy; } const d = hypot(dx, dy), m = min(d, sp * dt); if (d > 0.01) { vx = (dx / d) * (m / dt); vy = (dy / d) * (m / dt); if (s === F.souls[F.souls.length - 1]) { D.dx *= 1 - m / d; D.dy *= 1 - m / d; } } } if (F.pull) { const q = F.pull(s); vx += q[0]; vy += q[1]; } s.vx = vx; s.vy = vy; s.x += vx * dt; s.y += vy * dt; clamp(s);
+      let vx = ax * sp, vy = ay * sp; if (D) { let dx = D.dx * s.mir, dy = D.dy; if (F.rev > 0) { dx = -dx; dy = -dy; } const d = hypot(dx, dy), m = min(d, sp * dt); if (d > 0.01) { vx = (dx / d) * (m / dt); vy = (dy / d) * (m / dt); if (s === F.souls[F.souls.length - 1]) { D.dx *= 1 - m / d; D.dy *= 1 - m / d; } } } if (F.pull) { const q = F.pull(s); vx += q[0] * pc; vy += q[1] * pc; } s.vx = vx; s.vy = vy; s.x += vx * dt; s.y += vy * dt; clamp(s);
     } else if (s.mode === 'heavy') {
+      dt *= pc; sp /= pc; // falling and jumping belong to his clock, walking to yours
       const g = G[s.g], a = F.box.r, gx = g[0] * cos(a) - g[1] * sin(a), gy = g[0] * sin(a) + g[1] * cos(a), tx = -gy, ty = gx; let run = F.upright ? ax * sign(tx) : ax * tx + ay * ty, up = F.upright ? ay < -0.4 : -(ax * gx + ay * gy) > 0.4; if (D) { const X = (D.x - D.ox) * s.mir, Y = D.y - D.oy; run = U.clamp((F.upright ? X * sign(tx) : X * tx + Y * ty) / 20, -1, 1); up = (F.upright ? -Y : -(X * gx + Y * gy)) > 17; if (abs(run) < 0.25) run = 0; } else run = run ? sign(run) : 0;
       if (F.frozen) { up = false; run *= [0, 0.36, 0.7, 1][VI.lv('time')]; }
       const jmax = 1 + [0, 1, 1, 2][VI.lv('throw')]; if (s.ground) { s.jumps = 0; s.air = 0; } else s.air += dt; if (up && !s.hold) { if (s.ground || s.air < 0.06 || s.jumps < jmax) { if (!s.ground && s.air >= 0.06 && s.jumps === 0) s.jumps = 1; if (s.jumps < jmax) { s.jumps++; s.vn = -262; s.ground = false; s.air = 1; snd('jump', { v: 0.35, r: 1 + 0.15 * s.jumps }); s.sqx = 0.8; s.sqy = 1.2; } } } if (!up && s.hold && s.vn < -70) s.vn *= 0.45; s.hold = up;
@@ -84,20 +88,22 @@
     } else if (s.mode === 'bite') {
       const q = IN.ax || IN.ay ? (abs(IN.ax) > abs(IN.ay) ? (IN.ax > 0 ? 1 : 3) : IN.ay > 0 ? 2 : 0) : D && hypot(D.x - D.ox, D.y - D.oy) > 9 ? (abs(D.x - D.ox) > abs(D.y - D.oy) ? (D.x > D.ox ? 1 : 3) : D.y > D.oy ? 2 : 0) : -1; if (q >= 0 && q !== s.dir) { s.dir = q; } s.rot = U.damp(s.rot, s.rot + U.ang((s.dir * PI) / 2 - s.rot), 30, dt); s.vx = s.vy = 0; clamp(s);
     }
-    s.mv = hypot(s.x - ox, s.y - oy) / dt; if (s.mode === 'free') { s.lean = U.damp(s.lean, U.clamp(s.vx / 900, -0.16, 0.16), 12, dt); s.rot = U.damp(s.rot, 0, 12, dt); }
+    s.mv = hypot(s.x - ox, s.y - oy) / real; if (s.mode === 'free') { s.lean = U.damp(s.lean, U.clamp(s.vx / 900, -0.16, 0.16), 12, dt); s.rot = U.damp(s.rot, 0, 12, dt); }
   };
 
   // ---- one step ----
   F.step = (dt) => {
     if (F.halt) { if (F.main) F.main.step(dt); return; }
-    F.t += dt; F.ts = U.damp(F.ts, F.tt, 30, dt); if (F.frozen) F.ts = 0; for (let i = 0; i < F.cos.length; i++) F.cos[i].step(dt); F.cos = F.cos.filter((q) => !q.done); if (F.main) F.main.step(dt);
+    // things that fly get a shorter step (da). His plans count whole steps, so they skip one now and then to stay together with them
+    const da = dt * F.pace; F.beat += F.pace; const go = F.beat > 0.999 || IN.ok || IN.no || IN.taps.length > 0; if (go) F.beat -= 1;
+    F.t += da; F.ts = U.damp(F.ts, F.tt, 30, dt); if (F.frozen) F.ts = 0; for (let i = 0; i < F.cos.length; i++) if (go || F.cos[i].tag === 'ui') F.cos[i].step(dt); F.cos = F.cos.filter((q) => !q.done); if (F.main && go) F.main.step(dt);
     const b = F.box; for (const k of ['x', 'y', 'w', 'h', 'r']) b[k] = U.damp(b[k], b['t' + k], b.k, dt); b.on = U.damp(b.on, b.ton, 10, dt); F.boss.step(dt); if (F.hold) { const q = F.boss.s / 0.62; F.boss.arm(0, (b.x - b.w / 2 - F.boss.x) / q, (b.y - b.h / 2 - F.boss.y) / q, 26, 14); F.boss.arm(1, (b.x + b.w / 2 - F.boss.x) / q, (b.y - b.h / 2 - F.boss.y) / q, -26, 14); } F.troll.step(dt); if (F.man) F.man.step(dt);
-    F.rev = max(0, F.rev - dt * [1, 2, 2, 99][VI.lv('mind')]); F.hurtF = max(0, F.hurtF - dt); if (!F.hurtF && F.troll.name === 'hurt') F.troll.set(F.mood || 'grin', 8); F.nohit += dt; F.pitT = max(0, (F.pitT || 0) - dt);
+    F.rev = max(0, F.rev - da * [1, 2, 2, 99][VI.lv('mind')]); F.hurtF = max(0, F.hurtF - dt); if (!F.hurtF && F.troll.name === 'hurt') F.troll.set(F.mood || 'grin', 8); F.nohit += dt; F.pitT = max(0, (F.pitT || 0) - dt);
     for (const s of F.souls) { s.inv = max(0, s.inv - dt); s.flash = max(0, s.flash - dt); s.sqx = U.damp(s.sqx, 1, 13, dt); s.sqy = U.damp(s.sqy, 1, 13, dt); if (F.ctl && !F.dead) move(s, dt); }
-    const h = dt * F.ts; for (const a of F.hz) { const d = a.ts === undefined ? h : a.ts === 1 ? dt : dt * a.ts; a.age += d; if (a.warm > 0) a.warm -= d; if (a.up) a.up(a, d); if (!a.sd || a.mov) { a.vx += a.ax * d; a.vy += a.ay * d; a.x += a.vx * d; a.y += a.vy * d; a.rot += a.vr * d; } if (a.age > a.life) a.dead = true; else if (!a.sd && !a.stay && (a.x < b.x - b.w / 2 - a.off || a.x > b.x + b.w / 2 + a.off || a.y < b.y - b.h / 2 - a.off || a.y > b.y + b.h / 2 + a.off) && a.age > 0.3) a.dead = true; }
+    const h = da * F.ts; for (const a of F.hz) { const d = a.ts === undefined ? h : da * a.ts; a.age += d; if (a.warm > 0) a.warm -= d; if (a.up) a.up(a, d); if (a.w0 > 0) a.w0 -= d; else if (!a.sd || a.mov) { a.vx += a.ax * d; a.vy += a.ay * d; a.x += a.vx * d; a.y += a.vy * d; a.rot += a.vr * d; } if (a.age > a.life) a.dead = true; else if (!a.sd && !a.stay && (a.x < b.x - b.w / 2 - a.off || a.x > b.x + b.w / 2 + a.off || a.y < b.y - b.h / 2 - a.off || a.y > b.y + b.h / 2 + a.off) && a.age > 0.3) a.dead = true; }
     if ((F.ctl || F.menu) && !F.dead) for (const s of F.souls) if (s.on) for (const a of F.hz) if (!a.dead && a.warm <= 0 && a.dmg !== 0 && F.sd(a, s.x, s.y, 0) < (a.rs || RS) * s.size) touch(a, s);
     for (const a of F.hz) if (a.dead && a.end) a.end(a); F.hz = F.hz.filter((a) => !a.dead);
-    for (const a of F.warns) a.t += a.ts === 1 ? dt : h || (F.frozen ? 0 : dt); F.warns = F.warns.filter((a) => a.t < a.l && !a.dead);
+    for (const a of F.warns) a.t += a.ts === 1 ? da : h || (F.frozen ? 0 : da); F.warns = F.warns.filter((a) => a.t < a.l && !a.dead);
     for (const a of F.fx) { a.t += dt; a.vy += a.g * dt; a.x += a.vx * dt; a.y += a.vy * dt; if (a.vr) a.rot += a.vr * dt; if (a.k === 'ring') a.r += a.v * dt; if (a.k === 'blood' && a.t > a.l * 0.9 && Math.random() < 0.1) VI.stains.add(a.x, a.y, a.r * 1.4); } F.fx = F.fx.filter((a) => a.t < a.l); for (const a of F.nums) { a.t += dt; a.vy += 210 * dt; a.x += a.vx * dt; a.y += a.vy * dt; } F.nums = F.nums.filter((a) => a.t < 0.85); for (const a of F.words) a.t += dt; F.words = F.words.filter((a) => a.t < a.l);
     if (F.rot > 0 && !F.dead && !F.god) { F.rotT += dt; if (F.rotT > 0.42) { F.rotT = 0; F.rot--; if (F.hp > 1) F.hp--; } }
     F.bar = max(0, F.bar - dt); F.barV = U.damp(F.barV === undefined ? F.bhp : F.barV, F.bhp, 6, dt); typed(F.txt, dt); typed(F.bub, dt); if (F.title) { F.title.t += dt; if (F.title.t > 2.6) F.title = null; } if (F.tick) F.tick(dt);
@@ -151,9 +157,9 @@
 
   // ---- run one attack ----
   F.attack = function* (id, o = {}) {
-    const A = VI.ATK[id]; if (!F.god) S.met[id] = (S.met[id] || 0) + 1; F.atk = id; F.fam = A.fam; F.used = {}; F.txt = null; F.bub = null; F.ui.mode = 'none'; F.menu = false; F.title = o.quiet ? null : { s: A.name, t: 0 }; if (A.box) F.setBox(A.box[0], A.box[1], A.box[2] || 320, A.box[3] || 322); const s = F.soul; if (!o.keep) { s.x = F.box.tx; s.y = F.box.ty; } s.mode = A.mode || 'free'; s.vn = 0; s.on = true; F.hold = A.hold !== false; F.tt = F.rage ? 1.16 : 1; if (!o.keep) { if (A.pre) A.pre(); yield () => F.boxReady(); } F.ctl = true; yield* A.run(VI.lv(A.fam), o); if (!o.chain) { F.clear(); F.len = 1; F.rage = 0; if (F.oil) F.oil--; if (F.fast && !--F.fast) { F.spdB = 1; F.spd = 1; F.say2('the magnet is tired'); } }
+    const A = VI.ATK[id]; if (!F.god) S.met[id] = (S.met[id] || 0) + 1; F.atk = id; F.fam = A.fam; F.used = {}; F.txt = null; F.bub = null; F.ui.mode = 'none'; F.menu = false; F.title = o.quiet ? null : { s: A.name, t: 0 }; if (A.box) F.setBox(A.box[0], A.box[1], A.box[2] || 320, A.box[3] || 322); const s = F.soul; if (!o.keep) { s.x = F.box.tx; s.y = F.box.ty; } s.mode = A.mode || 'free'; s.vn = 0; s.on = true; F.hold = A.hold !== false; F.tt = F.rage ? 1.16 : 1; if (!o.keep) { if (A.pre) A.pre(); yield () => F.boxReady(); } F.ctl = true; F.pace = F.PACE; yield* A.run(VI.lv(A.fam), o); if (!o.chain) { F.clear(); F.len = 1; F.rage = 0; if (F.oil) F.oil--; if (F.fast && !--F.fast) { F.spdB = 1; F.spd = 1; F.say2('the magnet is tired'); } }
   };
-  F.clear = () => { F.ctl = false; F.kill('atk'); for (const h of F.hz) { if (h.tag !== 'atk') continue; if (!h.sd && F.fx.length < 120) F.puff('ink', h.x, h.y, 1, { l: 0.6 }); h.dead = true; h.end = null; } F.warns.length = 0; F.cuts.length = 0; F.plats.length = 0; F.souls.length = 1; const s = F.souls[0]; s.lim = null; s.mir = 1; s.half = 0; s.mode = 'free'; s.size = 1; F.frozen = false; F.tt = 1; F.ts = 1; F.rev = 0; F.pull = null; F.strings = null; F.grav = 1; F.upright = false; F.onSlam = null; F.box.tr = 0; F.spd = F.spdB || 1; P.light.a = 0; P.inv = 0; F.late.length = F.under.length = 0; F.cover = null; if (!F.desk) F.boss.show = 1; F.boss.rest(); F.boss.fing = 0; F.boss.br = 0; F.boss.glow = 0; F.boss.face.k = 10; P.fx(F.look, 4); P.setTint(...F.hue); cam.home(6); F.words.length = 0; };
+  F.clear = () => { F.ctl = false; F.pace = 1; F.kill('atk'); for (const h of F.hz) { if (h.tag !== 'atk') continue; if (!h.sd && F.fx.length < 120) F.puff('ink', h.x, h.y, 1, { l: 0.6 }); h.dead = true; h.end = null; } F.warns.length = 0; F.cuts.length = 0; F.plats.length = 0; F.souls.length = 1; const s = F.souls[0]; s.lim = null; s.mir = 1; s.half = 0; s.mode = 'free'; s.size = 1; F.frozen = false; F.tt = 1; F.ts = 1; F.rev = 0; F.pull = null; F.strings = null; F.grav = 1; F.upright = false; F.onSlam = null; F.box.tr = 0; F.spd = F.spdB || 1; P.light.a = 0; P.inv = 0; F.late.length = F.under.length = 0; F.cover = null; if (!F.desk) F.boss.show = 1; F.boss.rest(); F.boss.fing = 0; F.boss.br = 0; F.boss.glow = 0; F.boss.face.k = 10; P.fx(F.look, 4); P.setTint(...F.hue); cam.home(6); F.words.length = 0; };
 
   // ---- drawing ----
   const spr = {}; // small things are drawn once per boil frame and then stamped
