@@ -62,9 +62,8 @@ void main(){
       float w = sqrt(b) - sqrt(a), on = step(h1(id + i2), CR * 1.05), th = .05 + .25 * SH; line = on * smoothstep(th, th * .35, w * (.75 + .5 * n1(s * .3))); s = s / (1. + SH * .5) + (h2(id + 5.) - .5) * (SH * 70. + CR * 2.5) ; if (SH > .01) s = rot(s, (h1(id + 9.) - .5) * SH * 1.5); if (SH > .5 && h1(id + 3.) < SH - .5) { gl_FragColor = vec4(0.); return; } }
     vec4 f = skin(s, 0.); float ink = f.r, cov = f.g, l = 1. - ink;
     for (int i = 1; i < 3; i++) if (X[i].w > .01) { vec2 e = (s - X[i].xy) / X[i].z; if (dot(e, e) < 12000.) { vec4 g = skin(rot(e, sin(T * 1.3 + float(i) * 2.) * .35), 1.); float k = smoothstep(.3, .7, g.g) * min(1., X[i].w) * step(.5, cov); l = mix(l, 1. - g.r, k); l *= 1. - .7 * smoothstep(.97, .5, g.b) * k; } }
-    l = mix(l, 1. - l, NG); float in1 = smoothstep(.5, .97, f.b), rim = smoothstep(.86, .5, f.b);
+    l = mix(l, 1. - l, NG); if (PL > .01) l = mix(l, 1. - l, PL * step(s.x, s.y < -54. ? -45. : s.y < 20. ? 3. : s.y < 40. ? -13. : -16.)); /* the dark half turns white, and its eye black: a whole face */ float in1 = smoothstep(.5, .97, f.b), rim = smoothstep(.86, .5, f.b);
     vec3 lit = vec3(.93, .935, .96) * mix(.42, 1., in1) * (1. - .22 * smoothstep(-40., 95., s.y)) * (.95 + .07 * n1(s * .55)); vec3 shade = mix(vec3(.012, .012, .016), vec3(.34, .37, .47) + vec3(.4, -.2, -.25) * RD, rim * .95);
-    if (PL > .01) shade = mix(shade, lit * .93, PL * step(length((s - vec2(-50., 5.)) / vec2(1., 1.6)), 300.));
     col = mix(shade, lit, l); al = cov;
     float eyeL = smoothstep(.5, .8, l) * step(s.x, -12.) * step(s.y, 2.) * step(-46., s.y) * step(-70., s.x); float hot = max(eyeL, f.a); col = mix(col, vec3(1., .07, .12) * (1. + .15 * sin(T * 17.)), hot * RD);
     if (line > 0.) { col = mix(col, l > .5 ? vec3(.03, .0, .01) : vec3(.75, .78, .85), line); col += vec3(.9, .0, .05) * line * max(0., CR - .55) * 1.6; if (SH > .05) al *= 1. - line; }
@@ -122,4 +121,6 @@ void main(){
     }
   }
   VI.Ge = Ge;
+  // small screaming heads are drawn once, in five stages of open mouth, and then used as often as needed
+  let jaws = null; VI.geJaws = () => { if (jaws) return jaws; const g = new Ge(), L = []; g.t = 3; for (let i = 0; i < 5; i++) { const q = document.createElement('canvas'); q.width = q.height = 288; g.p = { ...BASE, ...VI.EX.scream, noise: 2, inner: 0, sx: 1, sy: 1, long: 0.2, jaw: [0, 0.22, 0.48, 0.72, 0.92][i], red: 1, mblood: 0.6 }; g.tw = g.fl = 0; const k = VI.cam.z; g.draw(q.getContext('2d'), 144, 144, 0.9, 0, { px: 288 }); VI.cam.z = k; L.push(q); } if (gl) jaws = L; return L; };
 })();

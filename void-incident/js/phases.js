@@ -84,11 +84,14 @@
   };
 
   // after an attack he comments on it. Not every time
-  const HIT = ['Did that hurt? It LOOKED like it hurt. Do it again. No, _I_ do it again.', 'You should see your FACE. It is almost _MINE._', 'I felt that one in MY teeth!'], MISS = ['You moved. I told you to die and you _MOVED._', 'Stand STILL. Nobody ever stands _still._', "(Did we get him?) No. (Why not?) He keeps _LIVING._"], LOW = ["You're nearly empty! I can see right _through_ you!", 'One more. One more. One more. One _MORE._'];
-  G.react = function* (h0, p = 0.55) { const got = F.hits - h0; if (F.dead || R() > p) return; const L = F.hp <= F.max * 0.3 ? LOW : got ? HIT : MISS, k = L === LOW ? 'low' : got ? 'hit' : 'miss', i = n('r' + k) - 1; if (i >= L.length) return; yield* say(L[i], { face: got ? 'laugh' : U.pick(['stare', 'rage', 'sweet']), hold: 0.7 }); };
+  G.R = {
+    1: { hit: ['Did that hurt? It LOOKED like it hurt. Do it again. No, _I_ do it again.', 'You should see your FACE. It is almost _MINE._', 'I felt that one in MY teeth!'], miss: ['You moved. I told you to die and you _MOVED._', 'Stand STILL. Nobody ever stands _still._', "(Did we get him?) No. (Why not?) He keeps _LIVING._"], low: ["You're nearly empty! I can see right _through_ you!", 'One more. One more. One more. One _MORE._'] },
+    2: { hit: ['That one is still IN you. Can you feel it going _down?_', "You're turning PURPLE. I love purple. I love it so _MUCH._", 'I heard something break. It was YOU. It sounded like _me._'], miss: ['How. _How._ HOW.', "You're doing the FACE. Stop doing the face. STOP _DOING THE FACE._", "(He's good.) He is NOT good. (He's better than _you_ were.)"], low: ["Shhh. It's almost over. It's always _almost_ over.", "I'm going to miss you. I'm going to miss you for about _nine seconds._"] },
+  };
+  G.react = function* (h0, p = 0.55) { const got = F.hits - h0, W = G.R[F.phase] || G.R[1]; if (F.dead || R() > p) return; const k = F.hp <= F.max * 0.3 ? 'low' : got ? 'hit' : 'miss', L = W[k], i = n('r' + F.phase + k) - 1; if (i >= L.length) return; yield* say(L[i], { face: got ? 'laugh' : U.pick(['stare', 'rage', 'sweet']), hold: 0.7 }); };
 
   VI.PHASE[1] = function* () {
-    F.floor = 750; F.dmg = 4; VI.mus.play('p1'); face('grin'); yield* F.attack('hello'); yield* say('Hello. Hello! HELLO. Three times. That is how _MANNERS_ work.', { face: 'sweet' });
+    F.floor = 750; F.cap = 64; F.dmg = 4; VI.mus.play('p1'); face('grin'); yield* F.attack('hello'); yield* say('Hello. Hello! HELLO. Three times. That is how _MANNERS_ work.', { face: 'sweet' });
     const L = [
       ['rain', '* VOID Trollge blocks the way. There is no way.', "It's raining! It's RAINING! ...no, wait. That's _me._", 'hollow'],
       ['throw', '* He is smiling. He has been smiling for a very long time.', 'Do you want to FLY? Everybody wants to fly. Nobody wants to _LAND._', 'sweet'],

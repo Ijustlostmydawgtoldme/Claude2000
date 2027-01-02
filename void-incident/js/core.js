@@ -4,7 +4,7 @@
   const VI = window.VI, U = VI.u, { hypot, min, max, abs } = Math;
 
   // ---- what he remembers about you (this browser only) ----
-  const KEY = 'void-incident.v1', DEF = () => ({ deaths: 0, runs: 0, evo: {}, cause: {}, met: {}, ends: {}, tips: {}, last: null, seen: 0, left: 0, far: 0, time: 0, hits: 0, opt: { mus: 0.8, sfx: 0.9, calm: null } });
+  const KEY = 'void-incident.v1', DEF = () => ({ deaths: 0, runs: 0, evo: {}, cause: {}, met: {}, ends: {}, tips: {}, last: null, seen: 0, left: 0, far: 0, seenIntro: 0, lastEvo: 0, time: 0, hits: 0, opt: { mus: 0.8, sfx: 0.9, calm: null } });
   const S = (VI.save = DEF()); try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in S) if (d[k] !== undefined) S[k] = typeof S[k] === 'object' && S[k] && d[k] ? { ...S[k], ...d[k] } : d[k]; } catch (e) { /* private window: he forgets you when you leave */ }
   VI.store = () => { try { S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* fine */ } };
   VI.forget = () => { const o = S.opt; Object.assign(S, DEF()); S.opt = o; VI.store(); };
@@ -46,9 +46,9 @@
 
   // ---- scenes and loop ----
   const scenes = (VI.scenes = {}); let cur = null, acc = 0, last = 0; const STEP = 1 / 120; VI.STEP = STEP;
-  VI.go = (name, a) => { if (cur && cur.leave) cur.leave(); cur = scenes[name]; VI.sceneName = name; IN.taps = []; for (const k in edge) delete edge[k]; if (cur.enter) cur.enter(a); };
-  VI.advance = (dt, first = true) => { IN.read(first); VI.ink.tick(dt); VI.cam.step(dt); cur.step(dt); };
-  VI.render = () => { const c = VI.page.begin(); cur.draw(c); VI.page.end(); };
+  VI.go = (name, a) => { if (cur && cur.leave) cur.leave(); cur = scenes[name]; VI.sceneName = name; VI.halt = false; IN.taps = []; for (const k in edge) delete edge[k]; if (cur.enter) cur.enter(a); };
+  VI.advance = (dt, first = true) => { IN.read(first); if (!VI.halt) { VI.ink.tick(dt); VI.cam.step(dt); } cur.step(dt); };
+  VI.render = () => { if (VI.halt) return; const c = VI.page.begin(); cur.draw(c); VI.page.end(); };
   const frame = (ts) => {
     requestAnimationFrame(frame); if (VI.testing === 'manual' || !cur) { last = ts; return; } const ms = ts - last; last = ts; VI.page.watch(ms); acc += min(0.1, ms / 1000); let first = true; while (acc >= STEP) { acc -= STEP; VI.advance(STEP, first); first = false; } VI.render(); if (VI.mus) VI.mus.step(ms / 1000);
   };
