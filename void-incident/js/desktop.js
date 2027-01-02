@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const VI = window.VI, I = VI.ink, U = VI.u, F = VI.F, K = VI.K, G = VI.G, P = VI.page, cam = VI.cam, S = VI.save, IN = VI.input, { sin, cos, PI, abs, min, max, hypot, atan2, floor, round } = Math, TAU = PI * 2, STEP = VI.STEP, R = U.rnd;
-  const snd = (n, o) => VI.snd(n, o), face = (n, k, m) => F.boss.face.set(n, k, m), D = (VI.desk = { wins: [], notes: [], icons: [], held: null, live: false }), A = VI.ATK, D3 = { phase: 3, song: 'p3', fam: 'code', box: [592, 424, 320, 228], hold: false };
+  const snd = (n, o) => VI.snd(n, o), face = (n, k, m) => F.boss.face.set(n, k, m), D = (VI.desk = { wins: [], notes: [], icons: [], held: null, live: false }), A = VI.ATK, D3 = { phase: 3, song: 'p3', fam: 'code', box: [592, 424, 320, 228], hold: false, setup: () => { if (!F.desk) D.open(); else if (!F.late.includes(D.top)) F.late.push(D.top); D.live = false; F.showSoul = true; } }; // setup: for the training room
   const GREY = '#aeb2bd', LITE = '#e6e8f0', DARK = '#565a66', BLK = '#121216', NAVY = ['#101a6e', '#3f6cd8'], BLOOD = ['#3d000a', '#c0122c'], key = (a, b) => (VI.touch ? b : a);
   const txt = (c, s, x, y, z = 12, col = BLK, o) => I.text(c, s, x, y, z, { w: z * 0.145, a: 0.1, col, ...o });
   const bevel = (c, x, y, w, h, down, fill = GREY) => { c.fillStyle = fill; c.fillRect(x, y, w, h); c.lineWidth = 2; c.lineJoin = 'miter'; c.strokeStyle = down ? DARK : LITE; c.beginPath(); c.moveTo(x + 1, y + h - 1); c.lineTo(x + 1, y + 1); c.lineTo(x + w - 1, y + 1); c.stroke(); c.strokeStyle = down ? LITE : DARK; c.beginPath(); c.moveTo(x + w - 1, y + 1); c.lineTo(x + w - 1, y + h - 1); c.lineTo(x + 1, y + h - 1); c.stroke(); };
@@ -79,7 +79,7 @@
   A.select = { ...D3, name: 'SELECT ALL',
     *run() {
       const s = F.soul; face('stare'); const at = (w, h, t) => { const x = U.clamp(s.x + R(-0.32, 0.32) * w, F.L() + w * 0.3, F.R() - w * 0.3), y = U.clamp(s.y + R(-0.32, 0.32) * h, F.T() + h * 0.3, F.B() - h * 0.3), fx = R() < 0.5 ? 1 : -1, fy = R() < 0.5 ? 1 : -1; sel(x - (fx * w) / 2, y - (fy * h) / 2, x + (fx * w) / 2, y + (fy * h) / 2, t); };
-      for (let i = 0; i < 9; i++) { at(R(130, 190) + i * 4, R(120, 170), U.lerp(0.8, 0.6, i / 9)); yield U.lerp(0.6, 0.44, i / 9); } yield 0.45;
+      for (let i = 0; i < 8; i++) { at(R(130, 190) + i * 4, R(120, 170), U.lerp(0.84, 0.66, i / 8)); yield U.lerp(0.62, 0.48, i / 8); } yield 0.45;
       for (let i = 0; i < 4; i++) { const v = i % 2; if (v) { const w = 150; sel(s.x - w / 2, F.T(), s.x + w / 2, F.B(), 0.8); yield 0.36; sel(F.L(), s.y - 62, F.R(), s.y + 62, 0.8); } else { const r = s.x > 320; sel(r ? 320 : F.L(), F.T(), r ? F.R() : 320, F.B(), 1.25); yield 0.34; at(170, 150, 0.9); } yield 0.95; } yield 0.5;
       F.shout('CTRL + A', I.RED, { size: 30, l: 1.1, y: 90 }); snd('growl', { v: 0.6 }); const g = [U.clamp(s.x + R(70, 150) * (s.x > 320 ? -1 : 1), 80, 560), U.clamp(s.y + R(-90, 90), 70, 390)], m = 34; sel(F.L(), F.T(), g[0] - m, F.B(), 1.5); sel(F.R(), F.T(), g[0] + m, F.B(), 1.5); sel(g[0] - m, F.T(), g[0] + m, g[1] - m, 1.5); sel(g[0] + m, F.B(), g[0] - m, g[1] + m, 1.5); yield 2.1;
     },

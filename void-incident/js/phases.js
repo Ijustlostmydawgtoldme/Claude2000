@@ -57,9 +57,11 @@
     time: ["You died while the clock was stopped. So you're _still_ dying. Right now. _Look._", "I had so much TIME with you. You didn't _notice._"], dark: ['You were afraid of the dark. The dark is _me_ with my eyes closed.', 'I saw you the whole time. I _always_ see you.'], void: ['I put you where NOTHING is. And you came BACK. Why do _YOU_ get to come back?', 'Was it cold in there? It was cold when _I_ was in there.'], mind: ["I was in your head. It's very _roomy._", 'You hit YOURSELF. With your own HEAD. I only _asked_ nicely!'], cuts: ['I kept the piece I cut off. I gave it a name. It has _your_ name.', 'You came apart so EASILY. Like _paper._'], code: ['Your computer killed you. I only _ASKED_ it to.', 'Have you tried turning yourself off? And _OFF?_ And _OFF?_'],
   };
   const COUNT = { 1: ["Again? AGAIN! He wants to go _AGAIN!_", 'sweet'], 3: ["Three! That's a PATTERN. I love patterns. I can't _stop_ seeing them.", 'stare'], 5: ['Five times now. You and me. People get MARRIED for less.', 'sweet'], 10: ['Ten. I started drawing you on the wall. With _you._', 'grin'], 15: ["Fifteen. They told me I was the crazy one. _They_ told me. Before I _ate_ them.", 'cackle'], 20: ["Twenty. Do you dream about me? I don't dream. I just _wait._", 'stare'], 30: ["Thirty times you died and you are still SMILING. What is _WRONG_ with you?", 'rage'], 40: ["Forty. I don't remember what I did before this. I think there was a _before._", 'lost'], 50: ['FIFTY! I made a cake! I made it out of _the other forty-nine!_', 'laugh'], 75: ["Seventy-five. We're the only two people who still _care_ about this.", 'lost'], 100: ['One hundred. ...who is trolling _who,_ at this point?', 'kind'] };
+  // you already saw how it ends. He remembers that too
+  const AFTER = { 1: ['You told the LAST joke. The LAST one! So why am I still _HERE?_ Who keeps _PRESSING_ that?', 'stare'], 2: ['You came back! You SAID you would! ...do I have to be bad again? I think I have to be _BAD_ again.', 'sweet'], 3: ['Who are you? You have a very familiar face. Did somebody _LEAVE_ it here?', 'stare'], 4: ['It was SMALL in the bin. There were old pictures in there. Of _YOU._ Without the _SMILE._', 'rage'] };
   G.back = () => {
     const d = S.deaths, h = new Date().getHours(), away = S.seen ? (Date.now() - S.seen) / 864e5 : 0, L = S.last || {};
-    if (S.left) { S.left = 0; return ['You _closed_ me. I was _TALKING._', 'rage']; } if (away > 0.8) { const q = max(1, round(away)); return [`You were gone for ${q === 1 ? 'a whole day' : q + ' days'}. I didn't move. I didn't _blink._ My eyes are so _DRY._`, 'stare']; } if (COUNT[d] && S.tips.c !== d) { S.tips.c = d; return COUNT[d]; }
+    if (S.tips.end) { const e = S.tips.end; S.tips.end = 0; return AFTER[e]; } if (S.left) { S.left = 0; return ['You _closed_ me. I was _TALKING._', 'rage']; } if (away > 0.8) { const q = max(1, round(away)); return [`You were gone for ${q === 1 ? 'a whole day' : q + ' days'}. I didn't move. I didn't _blink._ My eyes are so _DRY._`, 'stare']; } if (COUNT[d] && S.tips.c !== d) { S.tips.c = d; return COUNT[d]; }
     if (h < 5 && R() < 0.3) return [`It's ${h === 0 ? 'midnight' : h + ' at night'}. Everybody is asleep. Nobody would _hear_ it.`, 'sweet']; if (S.lastEvo && R() < 0.35) return ['What is THAT on your face? Did you GROW that? _DID I MAKE THAT?_', 'stare']; if (L.bhp && L.bhp < 130 && S.tips.near !== d) { S.tips.near = d; return ["You were SO close. You should have seen your face. I did. It's in my _hand._", 'laugh']; }
     const C = CAUSE[L.fam]; if (C) return [C[d % C.length], ['laugh', 'grin', 'sweet', 'cackle'][d % 4]]; return ["Oh good, you're still dead. I mean _here._ You're still _here._", 'grin'];
   };
@@ -80,7 +82,7 @@
     })();
     if (!S.deaths && !S.seenIntro && !o.skip) { const co = new VI.Co(scene); F.late.push((c) => { if (!out) I.text(c, VI.touch ? '' : 'HOLD X TO SKIP', 606, 466, 10, { al: 1, w: 1.6, a: 0.2, col: '#5a5a66' }); }); yield () => co.step(STEP) || skip(); F.late.length = 0; S.seenIntro = 1; VI.store(); if (!out) { F.man = null; F.bub = null; F.under.length = 0; } }
     F.man = null; for (const q of B.arms) q.front = false; P.light.a = 0; B.show = 1; B.legs = 0; B.fing = 0; B.rest(5); B.x = 320; if (out) B.y = 190; F.box.ton = 1; F.box.x = 320; F.box.y = 330; F.box.w = F.box.h = 30; F.setBox(184, 172, 320, 316); F.soul.x = 320; F.soul.y = 316; F.soul.on = F.showSoul = true; F.hold = true; G.look({ void: 0.45 }, [0.62, 0.68, 0.85]); F.run(G.over(0.5, (q) => (F.stats = U.ease(q))), 'ui');
-    if (out || !S.deaths) { yield 0.35; yield* say("There. Now you're _contained._", { face: 'sweet' }); } else { const q = G.back(); yield 0.25; yield* say(q[0], { face: q[1] }); if (q[1] === 'laugh' || q[1] === 'cackle') G.ha(0.7); } F.showSoul = false;
+    if (out || (!S.deaths && !S.tips.end)) { yield 0.35; yield* say("There. Now you're _contained._", { face: 'sweet' }); } else { const q = G.back(); yield 0.25; yield* say(q[0], { face: q[1] }); if (q[1] === 'laugh' || q[1] === 'cackle') G.ha(0.7); } F.showSoul = false;
   };
 
   // after an attack he comments on it. Not every time
@@ -106,7 +108,7 @@
     F.bhp = F.floor; yield* say('...it _tickled._', { face: 'lost', sp: 14 }); yield* say("Do it again. No. _MY_ turn. My turn. _MY TURN. MY TURN. MY TURN._", { face: 'rage', sp: 46 });
   };
 
-  VI.story = function* (o = {}) { F.n = {}; if (!o.from || o.from === 1) yield* intro(o); else { F.boss.legs = 0; F.hold = true; } for (let i = o.from || 1; VI.PHASE[i]; i++) { F.phase = i; S.far = max(S.far, i); yield* VI.PHASE[i](o); } if (!VI.PHASE[2]) { F.hold = true; yield* tell('* The rest of him is still loading. This is the first version: phase 1 of 5. More of him is on the way.'); } VI.go('title'); };
+  VI.story = function* (o = {}) { F.n = {}; if (!o.from || o.from === 1) yield* intro(o); else { F.boss.legs = 0; F.hold = true; } for (let i = o.from || 1; VI.PHASE[i]; i++) { F.phase = i; S.far = max(S.far, i); yield* VI.PHASE[i](o); } VI.go('title'); };
 
   // ---- the scene ----
   VI.scenes.fight = {
