@@ -41,8 +41,13 @@
   // hatching inside a clip, used for warnings
   I.hatch = (c, x, y, w, h, gap = 9, lw = 1.5, col = I.RED, off = 0) => { c.beginPath(); for (let d = -h + (off % gap); d < w; d += gap) { c.moveTo(x + d, y + h); c.lineTo(x + d + h, y); } c.lineWidth = lw; c.strokeStyle = col; c.stroke(); };
 
+  // small pictures that are drawn once and then used often. Everybody who keeps some adds a function to VI.fresh that throws them away:
+  // when the graphics chip gives up, they are empty and have to be drawn again
+  I.sheet = (w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.g = q.getContext('2d', VI.page && VI.page.soft ? { willReadFrequently: true } : undefined); return q; };
+  VI.fresh = [() => { for (const k in glows) delete glows[k]; }];
+
   // soft light, stamped from a small picture. add: shines through everything under it
-  const glows = {}; I.glow = (c, x, y, r, col = I.INK, a = 1, add = true) => { let g = glows[col]; if (!g) { g = glows[col] = document.createElement('canvas'); g.width = g.height = 128; const q = g.getContext('2d'), m = /^#(..)(..)(..)$/.exec(col.length === 4 ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] : col).slice(1).map((v) => parseInt(v, 16)).join(','), d = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 8; i++) { const t = i / 8; d.addColorStop(t, `rgba(${m},${(Math.pow(1 - t, 2.4) * 0.9).toFixed(3)})`); } q.fillStyle = d; q.fillRect(0, 0, 128, 128); } const o = c.globalCompositeOperation, w = c.globalAlpha; if (add) c.globalCompositeOperation = 'lighter'; c.globalAlpha = w * a; c.drawImage(g, x - r, y - r, r * 2, r * 2); c.globalAlpha = w; c.globalCompositeOperation = o; };
+  const glows = {}; I.glow = (c, x, y, r, col = I.INK, a = 1, add = true) => { let g = glows[col]; if (!g) { g = glows[col] = I.sheet(128, 128); const q = g.g, m = /^#(..)(..)(..)$/.exec(col.length === 4 ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] : col).slice(1).map((v) => parseInt(v, 16)).join(','), d = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 8; i++) { const t = i / 8; d.addColorStop(t, `rgba(${m},${(Math.pow(1 - t, 2.4) * 0.9).toFixed(3)})`); } q.fillStyle = d; q.fillRect(0, 0, 128, 128); } const o = c.globalCompositeOperation, w = c.globalAlpha; if (add) c.globalCompositeOperation = 'lighter'; c.globalAlpha = w * a; c.drawImage(g, x - r, y - r, r * 2, r * 2); c.globalAlpha = w; c.globalCompositeOperation = o; };
 
   // ---- lettering: every glyph is a few pen strokes on an 8 x 12 grid (base 17 digits: x then y). "~" means a smooth curve ----
   const G = {

@@ -3,13 +3,14 @@
 'use strict';
 (() => {
   const VI = window.VI, I = VI.ink, U = VI.u, { max, min, round, cos, sin } = Math;
-  const P = (VI.page = { goal: {}, ok: false, calm: false, k: 1, light: { x: 320, y: 320, r: 60, a: 0 }, waves: [], eye: [320, 108], tint: [0.62, 0.68, 0.85], tintTo: [0.62, 0.68, 0.85] });
+  const P = (VI.page = { goal: {}, ok: false, soft: false, hold: 0, note: 0, drops: 0, calm: false, k: 1, light: { x: 320, y: 320, r: 60, a: 0 }, waves: [], eye: [320, 108], tint: [0.62, 0.68, 0.85], tintTo: [0.62, 0.68, 0.85] });
   // what each number does: void = how alive the background is, spin = its speed, ab = colour fringes, zoom = blur towards his face, red = red edges
   const ZERO = { void: 0.4, spin: 1, glitch: 0, shatter: 0, inv: 0, crt: 0, flash: 0, red: 0, ab: 0, zoom: 0, rays: 0, bright: 1, glow: 1 };
   Object.assign(P, ZERO);
   const cam = (VI.cam = { x: 320, y: 240, z: 1, r: 0, shake: 0, sx: 0, sy: 0, tx: 320, ty: 240, tz: 1, tr: 0, k: 7, sway: 0, t: 0 });
   const view = (VI.view = { W: 1, H: 1, s: 1, cx: 0, cy: 0, portrait: false });
-  let out, gl, ink, c, pr, tS, fb = {}, slow = 0, qual = 1;
+  // host: the canvas in the page, it also gets the mouse and the fingers. out: where the shader picture goes. ink: what everything is drawn on. easy: see below
+  let host, out, gl, ink, c, pr, tS, easy, fb = {}, avg = 16, since = 0, qual = 1, again = 0; const now = () => performance.now(), opt = () => VI.save.opt;
   const NOISE = `float h1(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
@@ -60,19 +61,35 @@ void main(){
     pr = { bg: prog(BG), down: prog(DOWN), blur: prog(BLUR), fin: prog(FIN) }; if (!pr.bg || !pr.down || !pr.blur || !pr.fin) return false;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); tS = tex(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); fb = {}; return true;
   };
+  const open = (q) => { let g = null; try { g = q.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: !!VI.testing }); } catch (e) { g = null; } if (g) q.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (q === out) P.lose(); }); return g; };
+  const pen = (q, o) => { ink = P.ink = q; c = q.getContext('2d', o); };
   P.init = (canvas) => {
-    out = canvas; ink = document.createElement('canvas'); c = ink.getContext('2d');
-    try { gl = out.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!VI.testing }); } catch (e) { gl = null; }
-    P.ok = !!gl && mk(); if (gl) { out.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P.ok = false; }); out.addEventListener('webglcontextrestored', () => { P.ok = mk(); if (P.ok) targets(); }); } else P.plain = out.getContext('2d', { alpha: false });
-    P.size(); addEventListener('resize', P.size); addEventListener('orientationchange', () => setTimeout(P.size, 200)); P.c = c; P.ink = ink;
+    host = out = canvas; qual = U.clamp((opt().q || 1) * 1.1, 0.6, 1); pen(document.createElement('canvas')); gl = open(out); P.ok = !!gl && mk(); if (!P.ok) { P.lose(); P.hold = P.note = 0; }
+    P.size(); addEventListener('resize', P.size); addEventListener('orientationchange', () => setTimeout(P.size, 200));
+  };
+
+  // ---- when the graphics chip gives up ----
+  // That can happen at any time: too much work, a new driver, another program. The browser then shows an empty white canvas, and sometimes it never
+  // gives the picture back. So there is a second canvas on top that needs no graphics chip. It takes over at once with a simple look, after a short stop so that
+  // nobody dies blind. The full look comes back by itself, with fewer pixels, and waits longer each time it breaks.
+  const layer = (z) => { const q = document.createElement('canvas'); q.style.cssText = `position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:#000;z-index:${z}`; q.setAttribute('aria-hidden', 'true'); document.body.appendChild(q); return q; };
+  const swap = (soft) => { P.soft = soft; for (const f of VI.fresh) f(); P.size(); };
+  P.lose = () => {
+    if (P.soft) return; P.ok = false; P.hold = 1.1; P.note = 5; again = now() + (document.hidden ? 1 : [9, 70, 180][min(P.drops++, 2)]) * 1000; qual = opt().q = max(0.6, qual * 0.8); VI.store();
+    easy = easy || layer(2); easy.style.display = 'block'; pen(easy, { alpha: false, willReadFrequently: true }); swap(true); for (const s of (VI.F && VI.F.souls) || []) s.inv = max(s.inv || 0, 0.8);
+  };
+  // called for every frame. Never comes back while you are dodging, unless that takes too long
+  P.mend = () => {
+    if (!P.soft || now() < again || (VI.F && VI.F.ctl && now() < again + 20000)) return; let q = out; if (!gl || gl.isContextLost()) { q = layer(1); gl = open(q); } if (!gl || !mk()) { if (q !== out) q.remove(); gl = null; again = now() + 20000; return; }
+    if (q !== out) { if (out === host) host.width = host.height = 1; else out.remove(); out = q; } P.ok = true; fb = {}; pen(document.createElement('canvas')); swap(false); easy.style.display = 'none'; P.hold = 0.3; P.note = 0;
   };
   P.size = () => {
     const W = max(1, innerWidth), H = max(1, innerHeight), dpr = min(window.devicePixelRatio || 1, 2); view.W = W; view.H = H; view.portrait = H > W * 1.05 && VI.touch; const top = view.portrait ? 46 : 0;
-    view.s = view.portrait ? min(W / 648, (H * 0.66) / 486) : min(W / 664, H / 502); view.cx = W / 2; view.cy = view.portrait ? top + view.s * 243 : H / 2; P.k = max(0.6, min(dpr, Math.sqrt(2200000 / (W * H))) * qual);
-    const w = round(W * P.k), h = round(H * P.k); if (ink.width !== w || ink.height !== h || (P.ok && !fb.bg)) { ink.width = out.width = w; ink.height = out.height = h; if (P.ok) targets(); }
+    view.s = view.portrait ? min(W / 648, (H * 0.66) / 486) : min(W / 664, H / 502); view.cx = W / 2; view.cy = view.portrait ? top + view.s * 243 : H / 2; P.k = P.soft ? max(0.5, min(1, Math.sqrt(640000 / (W * H)))) : max(0.6, min(dpr, Math.sqrt(1600000 / (W * H))) * qual);
+    const w = round(W * P.k), h = round(H * P.k); if (ink.width !== w || ink.height !== h) { ink.width = w; ink.height = h; } if (P.ok && (out.width !== w || out.height !== h || !fb.bg)) { out.width = w; out.height = h; targets(); }
   };
-  // slow machine: fewer pixels
-  P.watch = (ms) => { if (VI.testing) return; slow = slow * 0.985 + (ms > 24 ? 0.015 : 0); if (slow > 0.55 && qual > 0.5) { qual *= 0.82; slow = 0; P.size(); } };
+  // slow machine: fewer pixels, and the next time it starts with them
+  P.watch = (ms) => { if (VI.testing || P.soft) return; avg += (min(ms, 60) - avg) * 0.03; since += ms; if (avg > 21 && since > 1200 && qual > 0.6) { qual = opt().q = max(0.6, qual * 0.84); avg = 16; since = 0; VI.store(); P.size(); } };
   P.toStage = (x, y) => { const d = view.s * cam.z, X = (x - view.cx) / d, Y = (y - view.cy) / d, a = cam.r, ca = cos(a), sa = sin(a); return [X * ca + Y * sa + cam.x, -X * sa + Y * ca + cam.y]; };
   // visible area in stage units
   P.bounds = () => { const d = view.s * cam.z; return { l: cam.x - view.cx / d, r: cam.x + (view.W - view.cx) / d, t: cam.y - view.cy / d, b: cam.y + (view.H - view.cy) / d }; };
@@ -85,13 +102,19 @@ void main(){
   cam.to = (x, y, z = 1, r = 0, k = 7) => { cam.tx = x; cam.ty = y; cam.tz = z; cam.tr = r; cam.k = k; }; cam.home = (k = 7) => cam.to(320, 240, 1, 0, k); cam.cut = () => { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; cam.r = cam.tr; }; cam.hit = (a) => { cam.shake = max(cam.shake, a); P.ab = max(P.ab, a * 0.16); };
   // a ripple that runs through the picture
   P.wave = (x, y, a = 12, v = 620, l = 0.6) => { P.waves.push({ x, y, r: 4, a, v, l, t: 0 }); if (P.waves.length > 4) P.waves.shift(); };
-  P.begin = () => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, ink.width, ink.height); xf(c, P.k); return c; };
+  P.begin = () => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (P.soft) { c.fillStyle = '#000'; c.fillRect(0, 0, ink.width, ink.height); } else c.clearRect(0, 0, ink.width, ink.height); xf(c, P.k); if (P.soft) I.glow(c, P.eye[0], P.eye[1], 360, '#' + P.tint.map((v) => ('0' + (min(4, round(v * 4)) * 60).toString(16)).slice(-2)).join(''), 0.1 + 0.35 * P.void); return c; };
   P.screen = (g = c) => { g.setTransform(P.k, 0, 0, P.k, 0, 0); }; P.world = () => xf(c, P.k);
   const use = (q, to) => { gl.useProgram(q.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : out.width, to ? to.h : out.height); return q.loc; }, bind = (u, t, l) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(l, u); }, go = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // the simple look: no smoke, no glow around bright things, no broken glass. What matters for the fight stays: darkness, flashes, turned colours, red edges
+  const simple = () => {
+    const b = P.bounds(), L = P.light, all = (s, a) => { if (a < 0.005) return; c.globalAlpha = min(1, a); c.fillStyle = s; c.fillRect(b.l - 40, b.t - 40, b.r - b.l + 80, b.b - b.t + 80); c.globalAlpha = 1; }, ring = (x, y, r1, r2, col) => { const g = c.createRadialGradient(x, y, r1, x, y, r2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, col); return g; }; xf(c, P.k); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (L.a > 0.01) all(ring(L.x, L.y, max(1, L.r) * 0.72, max(1, L.r) * 1.08, '#000'), L.a); if (P.inv > 0.02 && !P.calm) { c.globalCompositeOperation = 'difference'; all('#fff', P.inv); c.globalCompositeOperation = 'source-over'; } if (P.red > 0.02) all(ring(320, 240, 190, 520, '#c0000c'), P.red); all('#fff', P.calm ? min(0.12, P.flash) : P.flash * 0.9); all('#000', 1 - P.bright);
+    if (P.note > 0) { c.fillStyle = '#000'; c.fillRect(76, 0, 488, 16); I.text(c, 'THE PICTURE BROKE. THIS TIME IT WAS NOT HIM. SIMPLE LOOK FOR A WHILE.', 320, 11.5, 9.5, { al: 0.5, w: 1.7, col: I.YELLOW, a: 0.2 }); }
+  };
   P.end = () => {
-    if (!P.ok) { if (P.plain) { P.plain.fillStyle = '#000'; P.plain.fillRect(0, 0, out.width, out.height); P.plain.drawImage(ink, 0, 0); out.style.filter = P.inv > 0.5 ? 'invert(1)' : ''; } return; }
+    if (!P.ok) { simple(); return; }
     const k = P.k, soft = P.calm ? 0.35 : 1, T = I.t % 600, x = ox(), y = oy(), r = or(); let l;
-    gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ink);
+    gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tS); if (tS.w !== ink.width || tS.h !== ink.height) { tS.w = ink.width; tS.h = ink.height; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ink); } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ink); // into the same memory again
     l = use(pr.bg, fb.bg); gl.uniform2f(l.R, out.width, out.height); gl.uniform2f(l.C, view.cx * k, view.cy * k); gl.uniform2f(l.X, x * 0.82 + 320 * 0.18, y * 0.82 + 240 * 0.18); gl.uniform2f(l.Y, P.eye[0], P.eye[1]); gl.uniform1f(l.T, T); gl.uniform1f(l.S, view.s * k); gl.uniform1f(l.Z, 1 + (cam.z - 1) * 0.5); gl.uniform1f(l.A, r * 0.7); gl.uniform1f(l.V, P.void); gl.uniform1f(l.N, P.spin); gl.uniform1f(l.J, P.rays); gl.uniform3f(l.K, P.tint[0], P.tint[1], P.tint[2]); go();
     l = use(pr.down, fb.a); bind(0, tS, l.I); gl.uniform2f(l.D, 1 / out.width, 1 / out.height); go(); const blur = (a, b, n = 1) => { const q = use(pr.blur, b); for (let i = 0; i < n; i++) { use(pr.blur, b); bind(0, a.t, q.I); gl.uniform2f(q.D, 1 / a.w, 0); go(); use(pr.blur, a); bind(0, b.t, q.I); gl.uniform2f(q.D, 0, 1 / a.h); go(); } }, copy = (a, b) => { const q = use(pr.blur, b); bind(0, a.t, q.I); gl.uniform2f(q.D, 0.7 / b.w, 0.7 / b.h); go(); };
     blur(fb.a, fb.at); copy(fb.a, fb.b); blur(fb.b, fb.bt); copy(fb.b, fb.c); blur(fb.c, fb.ct);
@@ -105,6 +128,6 @@ void main(){
   P.setTint = (r, g, b, now) => { P.tintTo = [r, g, b]; if (now) P.tint = [r, g, b]; };
 
   // blood that stays where it landed
-  const st = (VI.stains = { cv: null, g: null, n: 0 }); st.init = () => { st.cv = document.createElement('canvas'); st.cv.width = 960; st.cv.height = 720; st.g = st.cv.getContext('2d'); st.g.scale(1.5, 1.5); }; st.clear = () => { st.g.clearRect(0, 0, 640, 480); st.n = 0; };
+  const st = (VI.stains = { cv: null, g: null, n: 0 }); st.init = () => { st.cv = I.sheet(960, 720); st.g = st.cv.g; st.g.scale(1.5, 1.5); st.n = 0; }; VI.fresh.push(st.init); st.clear = () => { st.g.clearRect(0, 0, 640, 480); st.n = 0; };
   st.add = (x, y, r, col = I.BLOOD) => { I.splat(st.g, x, y, r, col, U.rnd(999)); st.n++; }; st.drip = (x, y, l, w = 3, col = I.BLOOD) => I.brush(st.g, [x, y, x + U.rnd(-1, 1), y + l * 0.5, x, y + l], w, { fill: col, t1: 1, t0: 0.7 }); st.draw = (g) => { if (st.n) g.drawImage(st.cv, 0, 0, 640, 480); };
 })();

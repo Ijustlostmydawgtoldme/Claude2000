@@ -46,12 +46,15 @@
   VI.Co = Co;
 
   // ---- scenes and loop ----
-  const scenes = (VI.scenes = {}); let cur = null, acc = 0, last = 0; const STEP = 1 / 120; VI.STEP = STEP;
+  const scenes = (VI.scenes = {}); let cur = null, acc = 0, last = 0, drawn = 0; const STEP = 1 / 120; VI.STEP = STEP;
   VI.go = (name, a) => { if (cur && cur.leave) cur.leave(); cur = scenes[name]; VI.sceneName = name; VI.halt = false; IN.taps = []; for (const k in edge) delete edge[k]; if (cur.enter) cur.enter(a); };
   VI.advance = (dt, first = true) => { IN.read(first); if (!VI.halt) { VI.ink.tick(dt); VI.cam.step(dt); } cur.step(dt); };
   VI.render = () => { if (VI.halt) return; const c = VI.page.begin(); cur.draw(c); VI.page.end(); };
   const frame = (ts) => {
-    requestAnimationFrame(frame); if (VI.testing === 'manual' || !cur) { last = ts; return; } const ms = ts - last; last = ts; VI.page.watch(ms); acc += min(0.1, ms / 1000); let first = true; while (acc >= STEP) { acc -= STEP; VI.advance(STEP, first); first = false; } VI.render(); if (VI.mus) VI.mus.step(ms / 1000);
+    requestAnimationFrame(frame); if (VI.testing === 'manual' || !cur) { last = ts; return; } const P = VI.page, ms = ts - last; last = ts; P.watch(ms); P.mend(); if (P.note > 0) P.note -= ms / 1000;
+    // hold: the picture just broke or came back, the fight waits for a moment
+    if (P.hold > 0) { P.hold -= min(0.1, ms / 1000); acc = 0; } else { acc += min(0.1, ms / 1000); let first = true; while (acc >= STEP) { acc -= STEP; VI.advance(STEP, first); first = false; } }
+    if (ts - drawn > 9 || ts < drawn) { drawn = ts; VI.render(); } /* a 144 Hz screen does not need 144 pictures */ if (VI.mus) VI.mus.step(ms / 1000);
   };
   VI.boot = (canvas) => { VI.page.init(canvas); VI.stains.init(); IN.bind(canvas); requestAnimationFrame((t) => { last = t; frame(t); }); };
 })();

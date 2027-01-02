@@ -73,7 +73,7 @@ void main(){
   gl_FragColor = vec4(col * al, al);
 }`;
   const VS = 'attribute vec2 a; varying vec2 v; void main(){ v = vec2(a.x, -a.y) * 160.; gl_Position = vec4(a, 0., 1.); }';
-  let cv = null, gl = null, loc = null, still = null, bad = false; const N = 1024, HALF = 160;
+  let cv = null, gl = null, loc = null, still = null, jaws = null, bad = false, tries = 0, idle = 0; const N = 1024, HALF = 160; VI.fresh.push(() => { still = jaws = null; bad = false; if (gl && gl.isContextLost()) gl = null; });
 
   // the picture, drawn big once: red = black ink, green = where the head is
   const sheet = () => {
@@ -84,17 +84,26 @@ void main(){
   let tx = [], small = null, soft = null; const half = (a, n) => { let q = a; while (q.width > n) { const w = q.width / 2, b = document.createElement('canvas'); b.width = b.height = w; const c = b.getContext('2d'); c.imageSmoothingEnabled = true; c.drawImage(q, 0, 0, w, w); q = b; } return q; };
   const put = (q) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, q); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
   const init = () => {
-    if (gl || bad) return !!gl; cv = document.createElement('canvas'); cv.width = cv.height = N; try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; } if (!gl) { bad = true; return false; }
+    if (P.soft || bad) return false; if (gl) return true; const own = (cv = document.createElement('canvas')); cv.width = cv.height = 512; try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; } if (!gl) { bad = true; return false; }
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn(gl.getShaderInfoLog(o)); return o; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { gl = null; bad = true; return false; } gl.useProgram(p);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     loc = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(p, i).name.replace('[0]', ''); loc[k] = gl.getUniformLocation(p, k); }
     // the same picture in several sizes, so it never flickers when it is small, and once blurred for the soft edges
     const big = sheet(); tx = [1024, 512, 256].map((n) => put(half(big, n))); small = put(half(big, 256)); const b = document.createElement('canvas'); b.width = b.height = 64; const bc = b.getContext('2d'); bc.fillStyle = '#000'; bc.fillRect(0, 0, 64, 64); const m = half(big, 64); bc.globalCompositeOperation = 'lighter'; for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) { bc.globalAlpha = [0.4, 0.24, 0.06][abs(x)] * [0.4, 0.24, 0.06][abs(y)]; bc.drawImage(m, x, y); } soft = put(b);
     gl.uniform1i(loc.F, 0); gl.uniform1i(loc.Q, 1); gl.uniform1i(loc.M, 2); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, small); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, soft); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.BLEND);
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; loc = null; }); cv.addEventListener('webglcontextrestored', () => { gl = null; }); return true;
+    cv.addEventListener('webglcontextlost', () => { if (own === cv) { gl = null; if (++tries > 4) bad = true; } }); return true;
   };
   // the untouched face as a plain picture: for tiny copies and for machines without WebGL
-  VI.geStill = () => { if (still) return still; still = document.createElement('canvas'); still.width = still.height = 640; const c = still.getContext('2d'); c.translate(320, 320); c.scale(2, 2); c.beginPath(); I.curve(c, FT.head, true); c.fillStyle = '#f6f6fa'; c.fill(); c.save(); c.clip(); c.beginPath(); for (const p of FT.ink) I.curve(c, p, true); c.fillStyle = '#050507'; c.fill('evenodd'); c.lineCap = 'round'; c.strokeStyle = '#333'; for (const d of FT.dash) { c.beginPath(); c.moveTo(d[0], d[1]); c.lineTo(d[2], d[3]); c.lineWidth = d[4]; c.stroke(); } c.restore(); c.beginPath(); I.curve(c, FT.head, true); c.lineWidth = 2; c.strokeStyle = '#8a90a4'; c.stroke(); return still; };
+  VI.geStill = () => { if (still) return still; still = I.sheet(640, 640); const c = still.g; c.translate(320, 320); c.scale(2, 2); c.beginPath(); I.curve(c, FT.head, true); c.fillStyle = '#f6f6fa'; c.fill(); c.save(); c.clip(); c.beginPath(); for (const p of FT.ink) I.curve(c, p, true); c.fillStyle = '#050507'; c.fill('evenodd'); c.lineCap = 'round'; c.strokeStyle = '#333'; for (const d of FT.dash) { c.beginPath(); c.moveTo(d[0], d[1]); c.lineTo(d[2], d[3]); c.lineWidth = d[4]; c.stroke(); } c.restore(); c.beginPath(); I.curve(c, FT.head, true); c.lineWidth = 2; c.strokeStyle = '#8a90a4'; c.stroke(); return still; };
+  // the same face without a graphics chip: it still opens its mouth and bleeds. Jaw, hinge and drops are where the shader has them
+  const CUT = []; { const m = (a, b, x) => { const t = U.sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }; for (let x = -170; x <= 170; x += 10) CUT.push([x, U.lerp(U.lerp(U.lerp(U.lerp(2, 26.7, m(-110, -20, x)), 29, m(-20, 15, x)), 35, m(15, 47, x)), 33, m(60, 100, x))]); }
+  const DROPS = [[[-47, -13, 66, 4.2], [-36, -4, 40, 3.4], [-58, -22, 30, 2.6], [26, -19, 34, 3.2], [45, -18, 82, 4.4], [57, -22, 36, 2.8]], [[8, 31, 34, 3], [31, 37, 50, 4], [53, 38, 32, 3.2], [70, 42, 46, 3.8]]];
+  const plain = (c, ja, p) => {
+    const q = VI.geStill(), all = () => c.drawImage(q, -HALF, -HALF, HALF * 2, HALF * 2), bleed = (i, k) => { if (!(k > 0.02)) return; c.strokeStyle = '#c8001e'; c.lineCap = 'round'; for (const [x, y, l, w] of DROPS[i]) { c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + l * k); c.stroke(); } };
+    if (ja < 0.02) { all(); bleed(0, p.blood); bleed(1, p.mblood); return; }
+    c.beginPath(); c.moveTo(-98, 4); c.arc(-98, 4, 178, 0.16 - ja * 0.68, 0.16 + ja * 0.32); c.fillStyle = '#1c0005'; c.fill();
+    for (const i of [0, 1]) { c.save(); c.translate(-98, 4); c.rotate(i ? ja * 0.32 : -ja * 0.68); c.translate(98, -4); c.beginPath(); c.moveTo(-170, i ? 170 : -170); for (const e of CUT) c.lineTo(e[0], e[1]); c.lineTo(170, i ? 170 : -170); c.clip(); all(); bleed(i, i ? p.mblood : p.blood); c.restore(); }
+  };
 
   class Ge {
     constructor() { this.p = { ...BASE }; this.to = { ...BASE }; this.k = 11; this.lx = this.ly = this.tx = this.ty = 0; this.name = 'calm'; this.talk = 0; this.ha = 0; this.tw = 0; this.tws = 1; this.dents = []; this.keep = {}; this.t = U.rnd(50); this.fl = 0; }
@@ -111,16 +120,17 @@ void main(){
     }
     draw(c, X, Y, S = 1, R = 0, o = {}) {
       const p = this.p, t = this.t; c.save(); c.translate(X, Y); c.rotate(R); if (o.flip) c.scale(-1, 1);
-      if (!init() || o.still) { const q = VI.geStill(); c.scale(S * p.sx, S * p.sy); c.drawImage(q, -HALF, -HALF, HALF * 2, HALF * 2); c.restore(); return; }
-      const want = o.px || 2 * HALF * S * VI.view.s * P.k * VI.cam.z, n = U.clamp(ceil(want / 64) * 64, 128, N), hb = this.ha > 0 ? abs(sin(t * 21)) : 0, tw = this.tw;
+      const hb = this.ha > 0 ? abs(sin(t * 21)) : 0, tw = this.tw; if (!init() || o.still) { c.scale(S * p.sx * (1 + hb * 0.03), S * p.sy * (1 - hb * 0.05)); c.transform(1, 0, p.skew + tw * 0.03, 1, 0, 0); c.rotate(-p.twist * 0.25); if (o.add) c.globalCompositeOperation = 'lighter'; plain(c, o.still ? 0 : max(0, p.jaw + hb * 0.3 + this.talk * 0.13), o.still ? {} : p); c.restore(); return; }
+      // the canvas is only as big as the face needs: every frame a copy of all of it goes to the picture
+      const want = o.px || 2 * HALF * S * VI.view.s * P.k * VI.cam.z, n = U.clamp(ceil(want / 64) * 64, 128, N); if (n > cv.width - 192) idle = 0; if (n > cv.width || ++idle > 300) { cv.width = cv.height = min(N, ceil(n / 128) * 128); idle = 0; }
       gl.viewport(0, 0, n, n); const u1 = (k, x) => gl.uniform1f(loc[k], x); u1('T', t % 400); u1('JA', max(0, p.jaw + hb * 0.3 + this.talk * 0.13)); u1('TW', p.twist + tw * 0.12); u1('ML', p.melt); u1('SL', p.slice + this.fl * 4); u1('CR', p.crack); u1('SH', p.shard); u1('BL', p.blood); u1('MB', p.mblood); u1('NG', p.neg); u1('RD', p.red); u1('NO', p.noise); u1('GT', p.glint); u1('PL', p.pale); u1('IN', p.inner); gl.bindTexture(gl.TEXTURE_2D, tx[n > 700 ? 0 : n > 340 ? 1 : 2]); u1('SK', p.skew + tw * 0.03); gl.uniform2f(loc.LK, this.lx, this.ly); gl.uniform2f(loc.SC, p.sx * (1 + hb * 0.03), p.sy * (1 - hb * 0.05));
       const g = p.grin, d = p.droop, b = p.brow, D = [72, 22, 14 * g - 3 * d, -34 * g + 26 * d, 30, -48, -3 * b, 17 * b, -36, -44, 6 * b, 15 * b, 30, 78, 2 * p.long, 46 * p.long, 84, -8, 5 * g, -9 * g], Q = [50, 36, 36, 84, 34]; for (let i = 0; i < 3; i++) { const e = this.dents[i]; if (!e) { D.push(0, 0, 0, 0); Q.push(1); continue; } const a = e.t < 0.05 ? e.t / 0.05 : cos((e.t - 0.05) * 16) * exp(-(e.t - 0.05) * 5); D.push(e.x, e.y, e.a * a, e.b * a); Q.push(e.r + abs(e.a)); } gl.uniform4fv(loc.D, D); gl.uniform1fv(loc.R, Q);
       const w = t * 0.9, cr = p.crawl; gl.uniform4fv(loc.B, [37, -31, 46, U.clamp(p.eye + tw * 0.15, -0.9, 0.9), -39, -23, 42, U.clamp(p.eyeL - tw * 0.12, -0.9, 0.9), 34, 30, 62, U.clamp(p.mouth, -0.9, 0.9), 12, -2, 36, U.clamp(p.nose, -0.9, 0.9), sin(w) * 62, cos(w * 1.37) * 58, 24, 0.75 * cr, sin(w * 0.8 + 2.4) * 58, cos(w * 1.1 + 1) * 62, 18, 0.7 * cr]);
       gl.uniform4fv(loc.X, [0, 0, 1, 0, 14, -66, 0.23, U.sat(p.faces), 32, 66, 0.2, U.sat(p.faces - 1)]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3); c.imageSmoothingQuality = 'high'; if (o.add) c.globalCompositeOperation = 'lighter'; c.drawImage(cv, 0, N - n, n, n, -HALF * S, -HALF * S, HALF * 2 * S, HALF * 2 * S); c.restore();
+      gl.drawArrays(gl.TRIANGLES, 0, 3); if (o.add) c.globalCompositeOperation = 'lighter'; c.drawImage(cv, 0, cv.height - n, n, n, -HALF * S, -HALF * S, HALF * 2 * S, HALF * 2 * S); c.restore();
     }
   }
   VI.Ge = Ge;
   // small screaming heads are drawn once, in five stages of open mouth, and then used as often as needed
-  let jaws = null; VI.geJaws = () => { if (jaws) return jaws; const g = new Ge(), L = []; g.t = 3; for (let i = 0; i < 5; i++) { const q = document.createElement('canvas'); q.width = q.height = 288; g.p = { ...BASE, ...VI.EX.scream, noise: 2, inner: 0, sx: 1, sy: 1, long: 0.2, jaw: [0, 0.22, 0.48, 0.72, 0.92][i], red: 1, mblood: 0.6 }; g.tw = g.fl = 0; const k = VI.cam.z; g.draw(q.getContext('2d'), 144, 144, 0.9, 0, { px: 288 }); VI.cam.z = k; L.push(q); } if (gl) jaws = L; return L; };
+  VI.geJaws = () => { if (jaws) return jaws; const g = new Ge(), L = []; g.t = 3; for (let i = 0; i < 5; i++) { const q = I.sheet(288, 288); g.p = { ...BASE, ...VI.EX.scream, noise: 2, inner: 0, sx: 1, sy: 1, long: 0.2, jaw: [0, 0.22, 0.48, 0.72, 0.92][i], red: 1, mblood: 0.6 }; g.tw = g.fl = 0; const k = VI.cam.z; g.draw(q.g, 144, 144, 0.9, 0, { px: 288 }); VI.cam.z = k; L.push(q); } return (jaws = L); };
 })();

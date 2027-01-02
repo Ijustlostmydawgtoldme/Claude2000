@@ -39,6 +39,9 @@ eight deaths on the death screen), or put `TROLLGE.EXE` into the recycle bin thr
 - `evo`, `death`, `menu`: adaptation, dying, title, training room, pause
 - `sfx`, `audio`, `assets/audio`: sounds made in code, and the original soundtrack
 
+**If the graphics chip gives up** (the browser would show an empty white page), a second canvas that does not need it takes
+over with a simple look, and the full look comes back by itself when the browser allows it. See `js/screen.js`.
+
 **Too hard, too easy?** Two numbers at the top of `js/fight.js` change the whole fight: `F.PACE` is how fast his attacks
 are, `F.EARLY` is how much longer every warning shows than it was first written.
 

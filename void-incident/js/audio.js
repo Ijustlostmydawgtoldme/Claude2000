@@ -17,7 +17,8 @@
 
   // ---- music: files carry a little extra on both sides of the loop, so the seam is inaudible ----
   const songs = {}; let cur = null, tag = null;
-  const load = (f) => (songs[f] = songs[f] || fetch(`assets/audio/${f}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((a) => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).catch((e) => { delete songs[f]; return null; }));
+  const keep = []; // the last four songs stay in memory: unpacked, each of them takes more than 20 MB
+  const load = (f) => { const i = keep.indexOf(f); if (i >= 0) keep.splice(i, 1); keep.push(f); if (keep.length > 4) delete songs[keep.shift()]; return (songs[f] = songs[f] || fetch(`assets/audio/${f}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((a) => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).catch((e) => { delete songs[f]; return null; })); };
   const info = (f) => (VI.songs && VI.songs[f]) || { bpm: 120, len: 0 };
   M.load = (f) => { if (ctx) load(f); };
   M.play = (f, o = {}) => {
