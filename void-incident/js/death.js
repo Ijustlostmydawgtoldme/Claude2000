@@ -28,7 +28,7 @@
       for (const b of d.bits) if (d.stage < 4) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = b.c; c.beginPath(); c.ellipse(0, 0, b.r * 1.5, b.r, 0, 0, 7); c.fill(); c.restore(); }
       if (d.head) I.text(c, d.head, 320, 62, 30, { al: 0.5, w: 5, col: I.RED, a: 1.1, n: floor(d.headN) });
       if (d.stage >= 4) {
-        const k = 1 + d.pop * 0.35, g = d.grow && !d.name ? 3 : 0; I.glow(c, 320, 196, 190, d.name ? I.RED : '#8890a8', 0.35 + d.pop * 0.4); VI.drawTroll(c, d.troll, 320 + R(-g, g), 196 + R(-g, g), 0.9 * k, sin(I.t * 1.2) * 0.02, { evo: d.show, j: 0.9 });
+        const k = 1 + d.pop * 0.35, g = d.grow && !d.name ? 3 : 0; I.glow(c, 320, 196, 190, d.name ? I.RED : '#8890a8', 0.35 + d.pop * 0.4); VI.drawTroll(c, d.troll, 320 + R(-g, g), (d.show.throw ? 180 : 196) + R(-g, g), (d.show.throw ? 0.82 : 0.9) * k, sin(I.t * 1.2) * 0.02, { evo: d.show, j: 0.9 });
         if (d.name) { const q = d.got; I.text(c, q.spill ? 'YOUR BODY LEARNED SOMETHING ELSE INSTEAD' : 'YOUR BODY LEARNED SOMETHING', 320, 318, 11, { al: 0.5, w: 1.8, a: 0.2 }); let x = 320 - (I.width(q.name, 24) + 16 + I.width('I'.repeat(q.lv), 24)) / 2; x = I.text(c, q.name, x, 350, 24, { w: 4, col: I.GREEN, n: floor(d.n) }); I.text(c, 'I'.repeat(q.lv), x + 16, 350, 24, { w: 4, col: I.GREEN, n: floor(d.n - q.name.length) }); I.wrap(q.text, 14, 470).forEach((l, i, L) => I.text(c, l, 320, 376 + i * 19, 14, { al: 0.5, w: 2.1, a: 0.2, n: floor(d.n - 12 - (i ? L.slice(0, i).join('').length : 0)) })); }
         else if (!d.got) { I.text(c, 'YOUR BODY HAS NOTHING LEFT TO LEARN.', 320, 340, 16, { al: 0.5, w: 2.4 }); I.text(c, 'You are on your own now.', 320, 366, 14, { al: 0.5, w: 2.1, a: 0.2 }); }
       }

@@ -46,8 +46,8 @@ void main(){
   col = mix(col, vec3(0.), hole); col += edge * vec3(.5, .52, .6);
   float l = smoothstep(L.z * 1.08, L.z * .72, length(p - L.xy) + (n1(p * .09 + T) - .5) * 9.); col *= mix(1., l, L.w);
   if (Q > .002) { col *= 1. - Q * .22 * (.5 + .5 * sin(px.y * 3.14159 / max(1., floor(S * 1.1)))); col += Q * .02 * sin(p.y * .02 + T * 3.); if (abs(uv.x - .5) > .5 || abs(uv.y - .5) > .5) col *= 1. - Q; }
-  float y = dot(col, vec3(.3, .55, .15)); col = mix(col, clamp(col + 1. - 2. * y, 0., 1.), N);
-  vec2 q = v - .5; float vg = smoothstep(.34, .86, length(q * vec2(1., .92))); col *= 1. - .5 * vg; col += vec3(.75, .0, .03) * W * vg * 1.3; col = mix(col, vec3(1.), F); col = col * L1 + (h1(px + fract(T) * 91.) - .5) * .028;
+  float y = dot(col, vec3(.3, .55, .15)); col = mix(col, clamp(col + 1. - 2. * y, 0., 1.), N * (1. - smoothstep(486., 640., p.y)));
+  vec2 q = v - .5; float vg = smoothstep(.34, .86, length(q * vec2(1., .92))); col *= 1. - .5 * vg; col += vec3(.75, .0, .03) * W * vg * 1.3; col = mix(col, vec3(1.), F * (1. - .8 * smoothstep(486., 640., p.y))); col = col * L1 + (h1(px + fract(T) * 91.) - .5) * .028;
   gl_FragColor = vec4(col, 1.);
 }`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn(gl.getShaderInfoLog(o)); return o; };

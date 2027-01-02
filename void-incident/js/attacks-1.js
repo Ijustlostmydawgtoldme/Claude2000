@@ -11,7 +11,7 @@
   A.hello = {
     name: 'HELLO', fam: 'hands', box: [184, 172, 320, 316], hold: false,
     *run(lv, o) {
-      const s = F.soul; face('grin', 12, { jaw: 0.08 }); F.boss.rest(9); let r0 = R(TAU); const star = (n, w, h, rule = 0) => { r0 += 0.9; for (let i = 0; i < n; i++) K.reach(s.x, s.y, r0 + (i * PI) / n + (i % 2 ? PI : 0), { warn: w, hold: h, rule, mute: i > 0, shake: i ? 0 : 6 }); };
+      const s = F.soul; if (!VI.save.tips.mv) { VI.save.tips.mv = 1; F.shout(VI.touch ? 'DRAG ANYWHERE' : 'ARROWS OR WASD', I.YELLOW, { x: 520, y: 320, size: 14, l: 3.2 }); } face('grin', 12, { jaw: 0.08 }); F.boss.rest(9); let r0 = R(TAU); const star = (n, w, h, rule = 0) => { r0 += 0.9; for (let i = 0; i < n; i++) K.reach(s.x, s.y, r0 + (i * PI) / n + (i % 2 ? PI : 0), { warn: w, hold: h, rule, mute: i > 0, shake: i ? 0 : 6 }); };
       star(2, 0.66, 0.3); yield 0.82; star(3, 0.56, 0.3); yield 0.78; face('laugh'); F.boss.face.ha = 0.8; snd('laugh1', { v: 0.6 }); star(3, 0.46, 0.25); yield 0.66; star(4, 0.46, 0.25); yield 0.9;
       const comb = (dir, n, w, h) => { const side = dir % 2, L = K.lane(side, n), g = U.clamp(L + U.pick([-1, 1, 1, -1, 2, -2]), 0, n - 1); K.comb(dir, n, g === L ? (L ? L - 1 : 1) : g, 1, { warn: w, hold: h, shake: 7 }); };
       face('cackle', 14); comb(0, 5, 0.66, 0.3); yield 0.94; comb(U.pick([1, 3]), 5, 0.6, 0.3); yield 0.9; comb(2, 5, 0.54, 0.25); yield 0.52; comb(3, 5, 0.6, 0.3); yield 0.98;
