@@ -14,8 +14,8 @@ you after everybody stopped laughing.
 
 White always hurts. Blue hurts if you move, orange hurts if you stand still. Green heals. Yellow is for you.
 
-**Dying** puts you back at the start of the phase with all your items, and your head adapts to the thing that killed you
-and keeps that. There are ten causes of death and three steps for each. The title page remembers your phase too
+**Dying** puts you back at the attack that killed you, with full HP and all your items, and your head adapts to the thing that killed you
+and keeps that. There are ten causes of death and three steps for each. The title page remembers that place too
 ("Continue"). Attacks you have met can be practised in the training room.
 
 <details><summary>Spoilers: phases and endings</summary>

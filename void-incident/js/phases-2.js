@@ -22,8 +22,6 @@
 
   VI.PHASE[2] = function* (o) {
     const B = F.boss; F.floor = 500; F.cap = 52; F.dmg = 4; F.rotk = 0.25; F.bhp = min(F.bhp, 750); if (F.hp < F.max) F.heal(F.max - F.hp);
-    // he stops pretending
-    F.hold = true; F.box.ton = 1; F.stats = 1; VI.mus.duck(1, 0.05); VI.mus.play('p2', { out: 0.05 }); B.face.hurt('crack', max(0.3, B.face.keep.crack || 0)); B.face.hurt('mblood', 0.7); G.look({ void: 0.72, rays: 0.35 }, [0.95, 0.22, 0.3], true); P.flash = 0.8; cam.hit(16); P.wave(320, 110, 30); snd('scream', { v: 0.6 }); face('scream', 20); for (let i = 0; i < 9; i++) VI.stains.add(R(20, 620), R(10, 250), R(6, 20)); yield 0.8; if (o.again) yield* G.hi(); else yield* tell('* He stops pretending that this is a game.');
     const L = [
       { id: 'clock', text: '* The box is sweating. He is poking at your buttons.', line: ["Do you know what time it is? It's TEETH o'clock. No. It's _HANDS_ o'clock.", 'grin'], atk: G.poke(1.7, 0.95) },
       { id: 'dark', text: '* You can hear him blinking.', line: ['Shhh. I turned it off. The _everything._ So that we can _talk._', 'sweet'], atk: G.poke(1.5, 0.85), eat: 3, eaten: ['Mmf. MERCY. It tastes like _giving up._', 'grin'] },
@@ -33,11 +31,17 @@
       { id: 'erase', text: '* There is only one button left. It is shaking.', line: ["I keep forgetting _pieces._ Of me. Of the floor. You don't NEED the floor. Do you?", 'hollow'], shake: 2 },
       { id: 'wrong', text: '* FIGHT wants to go home.', line: ["Which way is up? They keep changing it. _I_ keep changing it. WHO KEEPS _CHANGING_ IT?", 'cackle'], shake: 4, names: 1 },
     ];
-    for (let i = 0; i < L.length; i++) {
-      const q = L[i]; let t = 0, o = F.btn.map((b, k) => k); const alive = () => F.btn.filter((b) => b.dead < 1), NAMES = ['FIGHT', 'FLIGHT', 'FRIGHT', 'FRUIT', 'FIGHT?', 'FAKE', 'FINE'];
+    for (const q of L.slice(0, o.a)) { if (q.eat !== undefined) F.btn[q.eat].dead = 1; if (q.items) F.items = []; } // what he has already eaten
+    // he stops pretending
+    F.hold = true; F.box.ton = 1; F.stats = 1; VI.mus.duck(1, 0.05); VI.mus.play('p2', { out: 0.05 }); B.face.hurt('crack', max(0.3, B.face.keep.crack || 0)); B.face.hurt('mblood', 0.7); G.look({ void: 0.72, rays: 0.35 }, [0.95, 0.22, 0.3], true); P.flash = 0.8; cam.hit(16); P.wave(320, 110, 30); snd('scream', { v: 0.6 }); face('scream', 20); for (let i = 0; i < 9; i++) VI.stains.add(R(20, 620), R(10, 250), R(6, 20)); yield 0.8; if (o.again) yield* G.hi(); else yield* tell('* He stops pretending that this is a game.');
+    for (let i = o.a; i < L.length; i++) {
+      const q = L[i]; let t = 0; const alive = () => F.btn.filter((b) => b.dead < 1), NAMES = ['FIGHT', 'FLIGHT', 'FRIGHT', 'FRUIT', 'FIGHT?', 'FAKE', 'FINE'];
       const trick = (u, sel) => { t += STEP; if (q.lie && floor(t / 0.75) !== floor((t - STEP) / 0.75)) { const A = alive(), N = U.shuffle(A.map((b) => b.k)); A.forEach((b, k) => (b.lab = N[k])); snd('click', { v: 0.3 }); } if (q.jump) F.btn.forEach((b, k) => { b.oy = -abs(sin(t * 3.4 + k * 1.3)) * 16; b.ox = sin(t * 2.1 + k * 2) * 15; }); if (q.shake) { const b = F.btn[0]; b.ox = R(-1, 1) * q.shake + (q.names ? 150 + 150 * sin(t * 1.1 - 1.57) : 0); b.oy = R(-1, 1) * q.shake; if (q.names) b.lab = NAMES[floor(t * 3) % NAMES.length]; } };
-      yield* F.turn({ text: q.text, acts: G.acts, hold: true, atk: q.atk, trick, bar: BAR[i] }); for (const b of F.btn) { b.lab = null; b.ox = b.oy = 0; } if (F.bhp <= F.floor && i >= 4) break; F.lastB = 0;
-      yield* say(q.line[0], { face: q.line[1] }); const h = F.hits; yield* F.attack(q.id); yield 0.25; yield* G.react(h, 0.5);
+      if (!(o.m && i === o.a)) {
+        G.mark(i); yield* F.turn({ text: q.text, acts: G.acts, hold: true, atk: q.atk, trick, bar: BAR[i] }); for (const b of F.btn) { b.lab = null; b.ox = b.oy = 0; } if (F.bhp <= F.floor && i >= 4) break; F.lastB = 0;
+        yield* say(q.line[0], { face: q.line[1] });
+      }
+      G.mark(i, 1); const h = F.hits; yield* F.attack(q.id); yield 0.25; yield* G.react(h, 0.5);
       if (q.eat !== undefined) { yield* G.eat(q.eat); if (q.eaten) yield* say(q.eaten[0], { face: q.eaten[1] }); if (q.items) { const bomb = F.items.some((a) => a.n === 'Not a Bomb'); yield* say(F.items.length ? 'Your POCKETS! They were full of _STUFF!_' : 'There was nothing in there. Just a little bit of _you._', { face: 'grin' }); F.items = []; if (bomb) { snd('tick'); yield 0.35; yield* say('...why is it _ticking._', { face: 'lost', hold: 0.5 }); snd('tick', { r: 1.3 }); yield 0.2; snd('tick', { r: 1.6 }); yield 0.15; face('grin', 50, { sx: 1.35, sy: 1.25, eye: 0.9, eyeL: 0.9 }); snd('boom'); cam.hit(20); P.flash = 1; const e = B.head(); P.wave(e[0], e[1], 36, 760, 0.9); F.puff('blood', e[0], e[1] + 20, 34, { v: 2.4 }); F.bossHurt(50, true); B.face.hurt('crack', min(0.9, (B.face.keep.crack || 0) + 0.15)); yield 0.7; yield* say('...that one was _GOOD._', { face: 'kind', fk: 4, sp: 14 }); F.jokes += 0.5; } } }
     }
     // the last button

@@ -132,12 +132,16 @@
     }
   };
 
+  // a quiet moment, and the save point for the attack after it. Coming back from a death starts with a short one, so there is always another chance to do something stupid
+  const quiet = function* (k, T) { G.mark(k); yield* D.calm(T); if (!D.solved) G.mark(k); return D.solved; };
   VI.PHASE[3] = function* (o) {
-    F.floor = 400; F.cap = 1e9; F.dmg = 5; F.bhp = min(F.bhp, 500); D.del = 0; D.solved = false; VI.mus.load('p3'); if (o && (o.quick || o.again)) VI.mus.stop(0.1); else yield* crash(); D.open(); F.bmax = 1000; snd('bell', { v: 0.5 }); P.flash = 0.5; yield 0.5; D.note(key('You are the cursor now. Move with the arrows. Z clicks.', 'You are the cursor now. Drag to move. Tap to click.')); D.live = true; F.ctl = true; yield o && o.again ? 1 : 2.3; F.ctl = false;
-    if (o && o.again) { const q = G.back(); yield* D.say(q[0], { face: q[1] }); } else yield* D.say("Hi. It got so QUIET out there. So I live in _here_ now. In the little lights.", { face: 'sweet' }); VI.mus.play('p3'); yield* attack('popup'); D.note(key('He does not answer. Hold on to things with Z.', 'He does not answer. Tap things to hold them.')); yield* D.calm(8); if (D.solved) return yield* solved();
-    yield* D.say("You shouldn't click on things. You don't know where they have _BEEN._ I do. I put them there.", { face: 'stare' }); yield* attack('select'); yield* captcha(); if (F.dead) { yield 9; return; } yield* D.calm(7); if (D.solved) return yield* solved();
-    yield* D.say('I found all your FILES. I read them. I read them to the _bin._', { face: 'grin' }); yield* attack('bin'); yield* D.calm(7.5); if (D.solved) return yield* solved();
-    yield* D.say("You want to TURN ME OFF? I'll show you _OFF._ I have it in _two colours._", { face: 'rage' }); yield* attack('bsod'); F.bhp = F.floor;
+    F.floor = 400; F.cap = 1e9; F.dmg = 5; F.bhp = min(F.bhp, 500); D.del = o.del || 0; D.solved = false; VI.mus.load('p3'); if (o.quick || o.again) VI.mus.stop(0.1); else yield* crash(); D.open(); F.bmax = 1000; snd('bell', { v: 0.5 }); P.flash = 0.5; yield 0.5; D.note(key('You are the cursor now. Move with the arrows. Z clicks.', 'You are the cursor now. Drag to move. Tap to click.')); if (o.a) { if (yield* quiet(o.a, 3)) return yield* solved(); } else { D.live = true; F.ctl = true; yield o.again ? 1 : 2.3; F.ctl = false; }
+    if (o.again && !o.a) { const q = G.back(); yield* D.say(q[0], { face: q[1] }); } else if (!o.a) yield* D.say("Hi. It got so QUIET out there. So I live in _here_ now. In the little lights.", { face: 'sweet' }); VI.mus.play('p3');
+    if (o.a < 1) { yield* attack('popup'); D.note(key('He does not answer. Hold on to things with Z.', 'He does not answer. Tap things to hold them.')); if (yield* quiet(1, 8)) return yield* solved(); yield* D.say("You shouldn't click on things. You don't know where they have _BEEN._ I do. I put them there.", { face: 'stare' }); }
+    if (o.a < 2) { yield* attack('select'); G.mark(2); }
+    if (o.a < 3) { yield* captcha(); if (F.dead) { yield 9; return; } if (yield* quiet(3, 7)) return yield* solved(); yield* D.say('I found all your FILES. I read them. I read them to the _bin._', { face: 'grin' }); }
+    if (o.a < 4) { yield* attack('bin'); if (yield* quiet(4, 7.5)) return yield* solved(); yield* D.say("You want to TURN ME OFF? I'll show you _OFF._ I have it in _two colours._", { face: 'rage' }); }
+    yield* attack('bsod'); F.bhp = F.floor;
     // it cannot hold him
     D.wall = 0.3; yield* D.say("I'm not IN the computer.", { face: 'lost', sp: 18, y: 90 }); VI.mus.stop(0.6); F.run((function* () { for (;;) { D.wall = U.damp(D.wall, 1, 1.4, STEP); yield null; } })(), 'wall'); yield* D.say('The computer is in _ME._', { face: 'void', sp: 14, fk: 2, y: 90, hold: 1 }); D.wins = []; D.icons = D.icons.map((i) => ({ ...i, gone: true })); snd('crack', { v: 0.9 }); cam.hit(14); P.fx({ shatter: 0.16 }, 20); yield 0.55; snd('crack', { v: 1, r: 0.8 }); cam.hit(18); P.fx({ shatter: 0.34, glitch: 0.4 }, 20); yield 0.5; snd('boom'); cam.hit(26); P.flash = 1; F.kill('wall'); D.shut(); P.fx({ shatter: 0, glitch: 0 }, 2.4);
   };

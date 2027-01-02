@@ -95,7 +95,7 @@
   G.react = function* (h0, p = 0.55) { const got = F.hits - h0, W = G.R[F.phase] || G.R[1]; if (F.dead || R() > p) return; const k = F.hp <= F.max * 0.3 ? 'low' : got ? 'hit' : 'miss', L = W[k], i = n('r' + F.phase + k) - 1; if (i >= L.length) return; yield* say(L[i], { face: got ? 'laugh' : U.pick(['stare', 'rage', 'sweet']), hold: 0.7 }); };
 
   VI.PHASE[1] = function* (o) {
-    F.floor = 750; F.cap = 64; F.dmg = 3; VI.mus.play('p1'); face('grin'); yield* F.attack('hello'); if (!o.again) yield* say('Hello. Hello! HELLO. Three times. That is how _MANNERS_ work.', { face: 'sweet' });
+    F.floor = 750; F.cap = 64; F.dmg = 3; VI.mus.play('p1'); face('grin'); if (!o.a) { yield* F.attack('hello'); if (!o.again) yield* say('Hello. Hello! HELLO. Three times. That is how _MANNERS_ work.', { face: 'sweet' }); }
     const L = [
       ['rain', '* VOID Trollge blocks the way. There is no way.', "It's raining! It's RAINING! ...no, wait. That's _me._", 'hollow'],
       ['throw', '* He is smiling. He has been smiling for a very long time.', 'Do you want to FLY? Everybody wants to fly. Nobody wants to _LAND._', 'sweet'],
@@ -104,18 +104,23 @@
       ['arms', '* He is talking to somebody behind you. Do not look.', 'I have two hands. That is the normal number. Right? _RIGHT?_', 'lost'],
       ['laugh', '* He forgot what he was laughing about. He is laughing anyway.', "HA HA HA! ...why aren't YOU laughing? You used to laugh at _EVERYTHING._", 'cackle'],
     ];
-    for (const [id, text, line, f] of L) { yield* F.turn({ text, acts: G.acts, hold: true }); if (F.bhp <= F.floor) break; yield* say(line, { face: f }); const h = F.hits; yield* F.attack(id); yield 0.25; yield* G.react(h); }
+    for (let i = max(1, o.a); i <= L.length; i++) { const [id, text, line, f] = L[i - 1]; if (!(o.m && i === o.a)) { G.mark(i); yield* F.turn({ text, acts: G.acts, hold: true }); if (F.bhp <= F.floor) break; yield* say(line, { face: f }); } G.mark(i, 1); const h = F.hits; yield* F.attack(id); yield 0.25; yield* G.react(h); }
     // the end of phase 1
     F.hold = true; F.setBox(576, 136); VI.mus.duck(0.2, 0.6); if (F.bhp > F.floor) { yield* say("You're not even HITTING me. Hit me. HIT. ME. ...fine. _I'll do it._", { face: 'stare' }); F.boss.fing = 1; for (let i = 0; i < 3; i++) { F.boss.arm(1, 24, -46, -70, 30); yield 0.14; snd('hit'); cam.hit(9); F.boss.face.dent(60, 0, -40, 46); F.puff('blood', F.boss.head()[0] + 30, F.boss.head()[1], 8); F.bossHurt(max(1, round((F.bhp - F.floor) / (3 - i)))); F.boss.arm(1, 104, 60, -22, 20); yield 0.2; } F.boss.fing = 0; }
     F.bhp = F.floor; yield* say('...it _tickled._', { face: 'lost', sp: 14 }); yield* say("Do it again. No. _MY_ turn. My turn. _MY TURN. MY TURN. MY TURN._", { face: 'rage', sp: 46 });
   };
 
-  // Save points: every phase remembers how the fight stood when it began. A death brings you back to that moment with all your items, and so does "Continue" on the title page.
-  const keep = (p) => { S.cp = { p, bhp: F.bhp, jokes: F.jokes, jk2: F.jk2, n: { ...F.n } }; VI.store(); };
-  const bring = (q) => { if (q.bhp) F.bhp = q.bhp; F.jokes = q.jokes || 0; F.jk2 = q.jk2 || 0; F.n = { ...q.n }; };
+  // Save points: every attack is one, and every part of the very last attack. A death brings you back to the attack that killed you, with full HP and all your items, and so does "Continue" on the title page.
+  // p: phase, a: which attack in it, m: your turn before it is already over, id: its name where he picks one himself, fx: what you did in that turn and still have (oil, magnet, ...)
+  const FX = ['oil', 'fast', 'spdB', 'spd', 'rage', 'boost', 'len'];
+  G.mark = (a = 0, m = 0, id = null) => { if (F.god) return; S.cp = { p: F.phase, a, m, id, bhp: F.bhp, jokes: F.jokes, jk2: F.jk2, jk3: F.jk3, del: VI.desk.del || 0, n: { ...F.n }, fx: FX.map((k) => F[k]) }; VI.store(); };
+  const bring = (q) => { if (q.bhp) F.bhp = q.bhp; F.jokes = q.jokes || 0; F.jk2 = q.jk2 || 0; F.jk3 = q.jk3 || 0; F.n = { ...q.n }; if (q.fx) FX.forEach((k, i) => (F[k] = q.fx[i])); };
+  // what you did to him stays, even in the try that killed you
+  G.died = () => { const q = S.cp; if (!q || F.god) return; q.bhp = min(q.bhp || F.bhp, F.bhp); q.jk3 = F.jk3; };
+  G.where = () => { const q = S.cp || { p: 1 }, a = (q.a || 0) + 1, N = [0, 7, 7, 5, 7, 4][q.p]; return `PHASE ${q.p}, ${q.p === 5 ? 'PART' : 'ATTACK'} ${a}${a > N ? '' : ' OF ' + N}`; };
   VI.story = function* (o = {}) {
-    const q = o.from ? { p: o.from } : (o.retry || o.cont) && S.cp, p0 = q ? q.p : 1; F.n = {}; if (q) bring(q); F.phase = p0; if (p0 === 1) yield* intro(o); else { F.boss.legs = 0; F.hold = true; }
-    for (let i = p0; VI.PHASE[i]; i++) { F.phase = i; S.far = max(S.far, i); if (!F.god) keep(i); yield* VI.PHASE[i]({ ...o, again: !!(o.retry || o.cont) && i === p0 }); } VI.go('title');
+    const q = o.from ? { p: o.from, a: o.a, m: o.m, id: o.id } : (o.retry || o.cont) && S.cp, p0 = q ? q.p : 1; F.n = {}; if (q) bring(q); F.phase = p0; if (p0 === 1) yield* intro(o); else { F.boss.legs = 0; F.hold = true; }
+    for (let i = p0; VI.PHASE[i]; i++) { const e = (q && i === p0 && q) || {}; F.phase = i; S.far = max(S.far, i); if (!e.a && !e.m) G.mark(); yield* VI.PHASE[i]({ ...o, again: !!(o.retry || o.cont) && i === p0, a: e.a || 0, m: e.m || 0, id: e.id, del: e.del || 0 }); } VI.go('title');
   };
 
   // ---- the scene ----
