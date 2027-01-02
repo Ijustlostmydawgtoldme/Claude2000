@@ -39,6 +39,10 @@ eight deaths on the death screen), or put `TROLLGE.EXE` into the recycle bin thr
 - `evo`, `death`, `menu`: adaptation, dying, title, training room, pause
 - `sfx`, `audio`, `assets/audio`: sounds made in code, and the original soundtrack
 
+**Soundtrack.** `soundtrack/` is the music as an album by John Troll, two MP3s with their covers inside: the boss fight as one
+song (all five stages, 5:05), and "PROBLEMA?", the melodies of the same five stages played by a bossa nova band (3:55).
+To make them again: `node tools/render-covers.mjs`, then `node tools/render-album.mjs`.
+
 **If the graphics chip gives up** (the browser would show an empty white page), a second canvas that does not need it takes
 over with a simple look, and the full look comes back by itself when the browser allows it. See `js/screen.js`.
 
